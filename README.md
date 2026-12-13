@@ -34,6 +34,14 @@ In alternativa: apri la cartella con Android Studio → Run.
 - Un pallino `•` accanto a un'app vuol dire che ci sono notifiche.
 - Il tasto Indietro in home non fa nulla, non c'è un elenco di tutte le app: è voluto.
 
+## Aggiornamenti automatici
+
+Satori controlla da solo le Release di questo repo, al massimo ogni 3 ore. Quando c'è una versione nuova, in home compare "aggiornamento disponibile": basta un tocco. La prima volta Android chiede di permettere a Satori di installare app. Il repo deve essere **pubblico**, altrimenti Satori non lo vede.
+
+## Schermata di blocco
+
+Quando spegni lo schermo, Satori mette la sua schermata nera sopra quella di sistema: ora, data, batteria e chi ti ha scritto. Scorri in su per sbloccare. Serve il permesso "Mostra sopra altre app". Per evitare due blocchi uno sopra l'altro, imposta il blocco schermo di sistema su "Scorrimento" o "Nessuno". Durante le chiamate non compare.
+
 ## Perché i messaggi WhatsApp si vedano
 
 - In WhatsApp → Impostazioni → Notifiche, lascia attive le notifiche dei messaggi (e dei gruppi se ti servono).

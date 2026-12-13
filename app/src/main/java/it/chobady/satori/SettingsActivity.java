@@ -32,6 +32,7 @@ public class SettingsActivity extends Base {
 
     private Set<String> home;
     private Set<String> notif;
+    private Switch lockSwitch;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -80,6 +81,42 @@ public class SettingsActivity extends Base {
         barsHint.setPadding(dp(14), 0, 0, dp(8));
         col.addView(barsHint);
 
+        Switch lock = new Switch(this);
+        lock.setText("Schermata di blocco Satori");
+        lock.setTextColor(Prefs.FG);
+        lock.setTextSize(16);
+        lock.setTypeface(Prefs.REGULAR);
+        lock.setChecked(Prefs.lockScreen(this) && overlayOk());
+        lock.setPadding(dp(14), dp(10), dp(4), dp(10));
+        lock.setOnCheckedChangeListener((s, on) -> {
+            Prefs.setLockScreen(this, on);
+            if (on && !overlayOk()) {
+                toast("Attiva \"Mostra sopra altre app\" per Satori, poi torna qui");
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName())));
+                } catch (Exception ignored) { }
+            }
+        });
+        col.addView(lock);
+        lockSwitch = lock;
+        TextView lockHint = text("Compare quando spegni lo schermo. Per non avere due blocchi uno sopra l'altro, imposta il blocco schermo di sistema su \"Scorrimento\" o \"Nessuno\".", 13, Prefs.DIM, Prefs.LIGHT);
+        lockHint.setPadding(dp(14), 0, 0, dp(12));
+        col.addView(lockHint);
+
+        TextView update = button("Cerca aggiornamenti  (versione " + Updater.currentVersion(this) + ")", null);
+        update.setOnClickListener(v -> {
+            update.setText("Cerco…");
+            Updater.check(this, true, () -> {
+                if (Updater.pendingUrl != null) {
+                    update.setText("Installa la versione " + Updater.pendingVersion);
+                    update.setOnClickListener(x -> Updater.install(this));
+                } else {
+                    update.setText("Sei già aggiornato (versione " + Updater.currentVersion(this) + ")");
+                }
+            });
+        });
+        col.addView(update);
+
         col.addView(button("Fatto", v -> finish()));
 
         col.addView(space(24));
@@ -123,6 +160,16 @@ public class SettingsActivity extends Base {
         col.addView(text("Consiglio: in Opzioni sviluppatore → \"Simula spazio colore\" → Monocromia, il telefono diventa in scala di grigi ed è molto meno attraente da usare.",
                 13, Prefs.DIM, Prefs.LIGHT));
         return scroll;
+    }
+
+    private boolean overlayOk() {
+        return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (lockSwitch != null) lockSwitch.setChecked(Prefs.lockScreen(this) && overlayOk());
     }
 
     private void setBlackWallpaper() {

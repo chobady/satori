@@ -1,5 +1,9 @@
 package it.chobady.satori;
 
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Handler;
 import android.os.Looper;
 import android.service.notification.NotificationListenerService;
@@ -9,10 +13,18 @@ import android.service.notification.StatusBarNotification;
 public class NotifService extends NotificationListenerService {
 
     private static NotifService instance;
-    private static Runnable onChange;
+    private static final java.util.List<Runnable> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private boolean screenRxOn;
+    private final BroadcastReceiver screenRx = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) LockActivity.maybeShow(c);
+        }
+    };
     private static final Handler main = new Handler(Looper.getMainLooper());
 
-    static void setOnChange(Runnable r) { onChange = r; }
+    static void addListener(Runnable r) { if (!listeners.contains(r)) listeners.add(r); }
+
+    static void removeListener(Runnable r) { listeners.remove(r); }
 
     static boolean connected() { return instance != null; }
 
@@ -49,12 +61,24 @@ public class NotifService extends NotificationListenerService {
     private static void changed() {
         main.removeCallbacksAndMessages(null);
         // piccolo ritardo: WhatsApp spesso pubblica più notifiche di fila
-        main.postDelayed(() -> { Runnable r = onChange; if (r != null) r.run(); }, 150);
+        main.postDelayed(() -> { for (Runnable r : listeners) r.run(); }, 150);
     }
 
-    @Override public void onListenerConnected() { instance = this; changed(); }
+    @Override public void onListenerConnected() {
+        instance = this;
+        if (!screenRxOn) {
+            try { registerReceiver(screenRx, new IntentFilter(Intent.ACTION_SCREEN_OFF)); screenRxOn = true; } catch (Exception ignored) { }
+        }
+        changed();
+    }
 
-    @Override public void onListenerDisconnected() { instance = null; changed(); }
+    @Override public void onListenerDisconnected() { instance = null; stopScreenRx(); changed(); }
+
+    private void stopScreenRx() {
+        if (!screenRxOn) return;
+        try { unregisterReceiver(screenRx); } catch (Exception ignored) { }
+        screenRxOn = false;
+    }
 
     @Override public void onNotificationPosted(StatusBarNotification sbn) { changed(); }
 
@@ -62,5 +86,5 @@ public class NotifService extends NotificationListenerService {
 
     @Override public void onInterruptionFilterChanged(int f) { changed(); }
 
-    @Override public void onDestroy() { instance = null; super.onDestroy(); }
+    @Override public void onDestroy() { instance = null; stopScreenRx(); super.onDestroy(); }
 }

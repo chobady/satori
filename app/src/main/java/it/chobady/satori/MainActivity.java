@@ -40,6 +40,7 @@ public class MainActivity extends Base {
     private LinearLayout notifBox;
     private LinearLayout appsBox;
     private TextView battView;
+    private final Runnable refresher = this::refresh;
     private final SimpleDateFormat hhmm = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
     private final BroadcastReceiver battRx = new BroadcastReceiver() {
@@ -55,19 +56,20 @@ public class MainActivity extends Base {
     @Override
     protected void onResume() {
         super.onResume();
-        NotifService.setOnChange(this::refresh);
+        NotifService.addListener(refresher);
         Intent sticky = registerReceiver(battRx, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (sticky != null) showBattery(sticky);
         if (Prefs.listenerEnabled(this) && !NotifService.connected() && Build.VERSION.SDK_INT >= 24) {
             try { NotificationListenerService.requestRebind(new ComponentName(this, NotifService.class)); } catch (Exception ignored) { }
         }
         refresh();
+        Updater.check(this, false, this::refresh);
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        NotifService.setOnChange(null);
+        NotifService.removeListener(refresher);
         try { unregisterReceiver(battRx); } catch (Exception ignored) { }
     }
 
@@ -159,45 +161,23 @@ public class MainActivity extends Base {
     }
 
     private List<StatusBarNotification> visibleNotifications() {
-        List<StatusBarNotification> out = new ArrayList<>();
-        if (!NotifService.connected()) return out;
-        Set<String> allowed = Prefs.notifApps(this);
-        StatusBarNotification[] all = NotifService.current();
-
-        // i gruppi che hanno già notifiche singole: il "riassunto" del gruppo si salta
-        Set<String> groupsWithChildren = new HashSet<>();
-        for (StatusBarNotification s : all) {
-            if ((s.getNotification().flags & Notification.FLAG_GROUP_SUMMARY) == 0 && s.getGroupKey() != null) {
-                groupsWithChildren.add(s.getGroupKey());
-            }
-        }
-        for (StatusBarNotification s : all) {
-            if (!allowed.contains(s.getPackageName())) continue;
-            if (getPackageName().equals(s.getPackageName())) continue;
-            Notification n = s.getNotification();
-            if ((n.flags & Notification.FLAG_ONGOING_EVENT) != 0) continue;
-            if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0 && groupsWithChildren.contains(s.getGroupKey())) continue;
-            CharSequence title = n.extras.getCharSequence(Notification.EXTRA_TITLE);
-            CharSequence body = n.extras.getCharSequence(Notification.EXTRA_TEXT);
-            if (TextUtils.isEmpty(title) && TextUtils.isEmpty(body)) continue;
-            out.add(s);
-        }
-        // WhatsApp prima, poi le più recenti
-        Collections.sort(out, (a, b) -> {
-            int wa = Boolean.compare(isWhatsApp(b), isWhatsApp(a));
-            if (wa != 0) return wa;
-            return Long.compare(b.getPostTime(), a.getPostTime());
-        });
-        return out;
+        return Notifs.visible(this);
     }
 
-    private static boolean isWhatsApp(StatusBarNotification s) {
-        String p = s.getPackageName();
-        return Prefs.WHATSAPP.equals(p) || Prefs.WHATSAPP_BIZ.equals(p);
-    }
+    private static boolean isWhatsApp(StatusBarNotification s) { return Notifs.isWhatsApp(s); }
 
     private void renderNotifications(List<StatusBarNotification> list) {
         notifBox.removeAllViews();
+
+        if (Updater.pendingUrl != null) {
+            TextView up = text("aggiornamento disponibile · tocca per installare", 14, Prefs.FG, Prefs.MEDIUM);
+            up.setBackground(card(true));
+            up.setPadding(dp(16), dp(12), dp(16), dp(12));
+            up.setOnClickListener(v -> Updater.install(this));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = dp(14);
+            notifBox.addView(up, lp);
+        }
 
         if (!Prefs.listenerEnabled(this)) {
             TextView t = text("Tocca qui per permettere a Satori di leggere le notifiche (serve per vedere i messaggi WhatsApp).",

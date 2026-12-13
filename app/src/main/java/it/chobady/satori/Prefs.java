@@ -62,6 +62,10 @@ final class Prefs {
 
     static void setHideBars(Context c, boolean v) { sp(c).edit().putBoolean("hideBars", v).apply(); }
 
+    static boolean lockScreen(Context c) { return sp(c).getBoolean("lockScreen", true); }
+
+    static void setLockScreen(Context c, boolean v) { sp(c).edit().putBoolean("lockScreen", v).apply(); }
+
     static void setHomeApps(Context c, Set<String> s) { sp(c).edit().putStringSet("home", new HashSet<>(s)).apply(); }
 
     static void setNotifApps(Context c, Set<String> s) { sp(c).edit().putStringSet("notif", new HashSet<>(s)).apply(); }
