@@ -65,6 +65,13 @@
             android:screenOrientation="portrait" />
 
         <activity
+            android:name=".ReplyActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize|stateVisible" />
+
+        <activity
             android:name=".IperzenActivity"
             android:exported="false"
             android:excludeFromRecents="true"

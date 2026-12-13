@@ -177,6 +177,13 @@ public class MainActivity extends Base {
     private void renderNotifications(List<StatusBarNotification> list) {
         notifBox.removeAllViews();
 
+        View player = musicCard();
+        if (player != null) {
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            mlp.bottomMargin = dp(14);
+            notifBox.addView(player, mlp);
+        }
+
         if (Updater.pendingUrl != null) {
             TextView up = text("aggiornamento disponibile · tocca per installare", 14, Prefs.FG, Prefs.MEDIUM);
             up.setBackground(card(true));
@@ -211,7 +218,7 @@ public class MainActivity extends Base {
             lp.bottomMargin = Prefs.dp(this, 10);
             notifBox.addView(v, lp);
         }
-        TextView hint = text("tocca per aprire · tieni premuto per archiviare", 12, Prefs.DIM, Prefs.LIGHT);
+        TextView hint = text("tocca per leggere e rispondere · tieni premuto per archiviare", 12, Prefs.DIM, Prefs.LIGHT);
         hint.setGravity(Gravity.CENTER_HORIZONTAL);
         hint.setPadding(0, Prefs.dp(this, 4), 0, 0);
         notifBox.addView(hint);
@@ -225,7 +232,7 @@ public class MainActivity extends Base {
         CharSequence title = ex.getCharSequence(Notification.EXTRA_TITLE);
         CharSequence conv = Build.VERSION.SDK_INT >= 24 ? ex.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE) : null;
         String who = !TextUtils.isEmpty(conv) ? conv.toString() : (title != null ? title.toString() : "");
-        List<String> lines = extractLines(ex, !TextUtils.isEmpty(conv));
+        List<String> lines = Notifs.lines(ex, !TextUtils.isEmpty(conv), 4);
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -254,7 +261,13 @@ public class MainActivity extends Base {
         }
 
         final String key = s.getKey();
-        box.setOnClickListener(v -> openNotification(s));
+        box.setOnClickListener(v -> {
+            if (Notifs.replyAction(n) != null || Notifs.readAction(n) != null) {
+                startActivity(new Intent(this, ReplyActivity.class).putExtra(ReplyActivity.EXTRA_KEY, s.getKey()));
+            } else {
+                openNotification(s);
+            }
+        });
         box.setOnLongClickListener(v -> {
             NotifService.dismiss(key);
             v.animate().alpha(0f).setDuration(180).withEndAction(this::refresh).start();
@@ -263,40 +276,55 @@ public class MainActivity extends Base {
         return box;
     }
 
-    /** Estrae il testo: i singoli messaggi per WhatsApp, altrimenti il testo normale. */
-    private List<String> extractLines(Bundle ex, boolean isGroupChat) {
-        List<String> out = new ArrayList<>();
-        if (Build.VERSION.SDK_INT >= 24) {
-            Parcelable[] msgs = null;
-            try { msgs = ex.getParcelableArray(Notification.EXTRA_MESSAGES); } catch (Exception ignored) { }
-            if (msgs != null) {
-                for (Parcelable pa : msgs) {
-                    if (!(pa instanceof Bundle)) continue;
-                    Bundle m = (Bundle) pa;
-                    CharSequence t = m.getCharSequence("text");
-                    if (TextUtils.isEmpty(t)) continue;
-                    CharSequence sender = m.getCharSequence("sender");
-                    if (sender == null && Build.VERSION.SDK_INT >= 28) {
-                        Object person = m.get("sender_person");
-                        if (person instanceof android.app.Person) sender = ((android.app.Person) person).getName();
-                    }
-                    out.add(isGroupChat && !TextUtils.isEmpty(sender) ? sender + ": " + t : t.toString());
-                }
-            }
-        }
-        if (out.isEmpty()) {
-            CharSequence[] tl = ex.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
-            if (tl != null) for (CharSequence c : tl) if (!TextUtils.isEmpty(c)) out.add(c.toString());
-        }
-        if (out.isEmpty()) {
-            CharSequence big = ex.getCharSequence(Notification.EXTRA_BIG_TEXT);
-            CharSequence txt = ex.getCharSequence(Notification.EXTRA_TEXT);
-            CharSequence use = !TextUtils.isEmpty(big) ? big : txt;
-            if (!TextUtils.isEmpty(use)) out.add(use.toString());
-        }
-        // al massimo gli ultimi 4 messaggi
-        if (out.size() > 4) out = new ArrayList<>(out.subList(out.size() - 4, out.size()));
-        return out;
+    /** Mini lettore: cosa suona + indietro / pausa / avanti. */
+    private View musicCard() {
+        android.media.session.MediaController mc = Music.current(this);
+        if (mc == null || mc.getMetadata() == null) return null;
+        android.media.MediaMetadata md = mc.getMetadata();
+        CharSequence title = md.getText(android.media.MediaMetadata.METADATA_KEY_TITLE);
+        CharSequence artist = md.getText(android.media.MediaMetadata.METADATA_KEY_ARTIST);
+        if (TextUtils.isEmpty(title)) return null;
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setBackground(card(false));
+        box.setPadding(dp(16), dp(10), dp(8), dp(10));
+
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        TextView t = text("♪  " + title, 15, Prefs.FG, Prefs.MEDIUM);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        info.addView(t);
+        String sub = (artist != null ? artist + "  ·  " : "") + Prefs.label(this, mc.getPackageName()).toLowerCase(Locale.getDefault());
+        TextView a = text(sub, 12, Prefs.DIM, Prefs.LIGHT);
+        a.setSingleLine(true);
+        a.setEllipsize(TextUtils.TruncateAt.END);
+        info.addView(a);
+        info.setOnClickListener(v -> {
+            try {
+                if (mc.getSessionActivity() != null) { mc.getSessionActivity().send(); return; }
+            } catch (Exception ignored) { }
+            launch(mc.getPackageName());
+        });
+        box.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        android.media.session.MediaController.TransportControls tc = mc.getTransportControls();
+        box.addView(musicButton("«", v -> tc.skipToPrevious()));
+        box.addView(musicButton(Music.isPlaying(mc) ? "pausa" : "play", v -> { if (Music.isPlaying(mc)) tc.pause(); else tc.play(); }));
+        box.addView(musicButton("»", v -> tc.skipToNext()));
+        return box;
+    }
+
+    private TextView musicButton(String label, View.OnClickListener l) {
+        TextView b = text(label, 16, Prefs.FG, Prefs.LIGHT);
+        b.setPadding(dp(10), dp(8), dp(10), dp(8));
+        b.setOnClickListener(v -> {
+            try { l.onClick(v); } catch (Exception ignored) { }
+            notifBox.postDelayed(this::refresh, 400);
+        });
+        return b;
     }
 
     private void openNotification(StatusBarNotification s) {

@@ -34,6 +34,11 @@ In alternativa: apri la cartella con Android Studio → Run.
 - Un pallino `•` accanto a un'app vuol dire che ci sono notifiche.
 - Il tasto Indietro in home non fa nulla, non c'è un elenco di tutte le app: è voluto.
 
+## Rispondere ai messaggi e musica
+
+- Tocca un messaggio in home: lo leggi per intero e puoi **rispondere** (o segnarlo come letto) senza aprire WhatsApp.
+- Se stai ascoltando musica (Apple Music, Spotify…), in cima alla home compare un mini lettore: indietro, pausa/play, avanti. Tocca il titolo per aprire l'app.
+
 ## Modalità IPERZEN
 
 Tocca "iperzen" in fondo alla home: schermo nero con solo l'ora, notifiche silenziate (non disturbare). Resta attiva anche se premi Home. Per uscire tieni premuto lo schermo per 2 secondi.

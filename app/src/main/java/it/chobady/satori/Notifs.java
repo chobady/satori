@@ -66,6 +66,67 @@ final class Notifs {
         return title != null ? title.toString() : "";
     }
 
+    /** Il testo: i singoli messaggi (WhatsApp), altrimenti il testo normale. Ultimi "max". */
+    static List<String> lines(Bundle ex, boolean isGroupChat, int max) {
+        List<String> out = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= 24) {
+            Parcelable[] msgs = null;
+            try { msgs = ex.getParcelableArray(Notification.EXTRA_MESSAGES); } catch (Exception ignored) { }
+            if (msgs != null) {
+                for (Parcelable pa : msgs) {
+                    if (!(pa instanceof Bundle)) continue;
+                    Bundle m = (Bundle) pa;
+                    CharSequence t = m.getCharSequence("text");
+                    if (TextUtils.isEmpty(t)) continue;
+                    CharSequence sender = m.getCharSequence("sender");
+                    if (sender == null && Build.VERSION.SDK_INT >= 28) {
+                        Object person = m.get("sender_person");
+                        if (person instanceof android.app.Person) sender = ((android.app.Person) person).getName();
+                    }
+                    out.add(isGroupChat && !TextUtils.isEmpty(sender) ? sender + ": " + t : t.toString());
+                }
+            }
+        }
+        if (out.isEmpty()) {
+            CharSequence[] tl = ex.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
+            if (tl != null) for (CharSequence c : tl) if (!TextUtils.isEmpty(c)) out.add(c.toString());
+        }
+        if (out.isEmpty()) {
+            CharSequence big = ex.getCharSequence(Notification.EXTRA_BIG_TEXT);
+            CharSequence txt = ex.getCharSequence(Notification.EXTRA_TEXT);
+            CharSequence use = !TextUtils.isEmpty(big) ? big : txt;
+            if (!TextUtils.isEmpty(use)) out.add(use.toString());
+        }
+        if (out.size() > max) out = new ArrayList<>(out.subList(out.size() - max, out.size()));
+        return out;
+    }
+
+    /** L'azione "Rispondi" della notifica, se c'è. */
+    static Notification.Action replyAction(Notification n) {
+        if (n.actions == null) return null;
+        Notification.Action any = null;
+        for (Notification.Action a : n.actions) {
+            if (a == null || a.actionIntent == null) continue;
+            android.app.RemoteInput[] ri = a.getRemoteInputs();
+            if (ri == null || ri.length == 0) continue;
+            if (Build.VERSION.SDK_INT >= 28 && a.getSemanticAction() == Notification.Action.SEMANTIC_ACTION_REPLY) return a;
+            if (any == null) any = a;
+        }
+        return any;
+    }
+
+    /** L'azione "Segna come letto", se c'è. */
+    static Notification.Action readAction(Notification n) {
+        if (n.actions == null) return null;
+        for (Notification.Action a : n.actions) {
+            if (a == null || a.actionIntent == null) continue;
+            if (Build.VERSION.SDK_INT >= 28 && a.getSemanticAction() == Notification.Action.SEMANTIC_ACTION_MARK_AS_READ) return a;
+            String t = a.title != null ? a.title.toString().toLowerCase() : "";
+            if (t.contains("letto") || t.contains("read")) return a;
+        }
+        return null;
+    }
+
     /** Quanti messaggi contiene la notifica (almeno 1). */
     static int count(StatusBarNotification s) {
         if (Build.VERSION.SDK_INT >= 24) {
