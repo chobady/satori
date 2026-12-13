@@ -65,6 +65,13 @@
             android:screenOrientation="portrait" />
 
         <activity
+            android:name=".IperzenActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".LockActivity"
             android:exported="false"
             android:excludeFromRecents="true"

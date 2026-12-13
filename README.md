@@ -34,6 +34,10 @@ In alternativa: apri la cartella con Android Studio → Run.
 - Un pallino `•` accanto a un'app vuol dire che ci sono notifiche.
 - Il tasto Indietro in home non fa nulla, non c'è un elenco di tutte le app: è voluto.
 
+## Modalità IPERZEN
+
+Tocca "iperzen" in fondo alla home: schermo nero con solo l'ora, notifiche silenziate (non disturbare). Resta attiva anche se premi Home. Per uscire tieni premuto lo schermo per 2 secondi.
+
 ## Aggiornamenti automatici
 
 Satori controlla da solo le Release di questo repo, al massimo ogni 3 ore. Quando c'è una versione nuova, in home compare "aggiornamento disponibile": basta un tocco. La prima volta Android chiede di permettere a Satori di installare app. Il repo deve essere **pubblico**, altrimenti Satori non lo vede.

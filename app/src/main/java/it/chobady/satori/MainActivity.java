@@ -56,6 +56,10 @@ public class MainActivity extends Base {
     @Override
     protected void onResume() {
         super.onResume();
+        if (Prefs.iperzen(this)) {
+            // modalità iperzen ancora attiva: si torna lì
+            startActivity(new Intent(this, IperzenActivity.class).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION));
+        }
         NotifService.addListener(refresher);
         Intent sticky = registerReceiver(battRx, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (sticky != null) showBattery(sticky);
@@ -130,6 +134,10 @@ public class MainActivity extends Base {
         tools.setPadding(0, dp(6), dp(32), dp(6));
         tools.setOnClickListener(v -> startActivity(new Intent(this, ToolsActivity.class)));
         links.addView(tools);
+        TextView zen = text("iperzen", 15, Prefs.DIM, Prefs.LIGHT);
+        zen.setPadding(0, dp(6), dp(32), dp(6));
+        zen.setOnClickListener(v -> IperzenActivity.start(this));
+        links.addView(zen);
         root.addView(links);
         return root;
     }

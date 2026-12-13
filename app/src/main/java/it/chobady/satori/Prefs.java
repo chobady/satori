@@ -66,6 +66,14 @@ final class Prefs {
 
     static void setLockScreen(Context c, boolean v) { sp(c).edit().putBoolean("lockScreen", v).apply(); }
 
+    static boolean iperzen(Context c) { return sp(c).getBoolean("iperzen", false); }
+
+    static void setIperzen(Context c, boolean v) { sp(c).edit().putBoolean("iperzen", v).apply(); }
+
+    static boolean iperzenDnd(Context c) { return sp(c).getBoolean("iperzenDnd", false); }
+
+    static void setIperzenDnd(Context c, boolean v) { sp(c).edit().putBoolean("iperzenDnd", v).apply(); }
+
     static void setHomeApps(Context c, Set<String> s) { sp(c).edit().putStringSet("home", new HashSet<>(s)).apply(); }
 
     static void setNotifApps(Context c, Set<String> s) { sp(c).edit().putStringSet("notif", new HashSet<>(s)).apply(); }
