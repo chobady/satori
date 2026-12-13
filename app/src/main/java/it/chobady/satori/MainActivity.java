@@ -40,6 +40,7 @@ public class MainActivity extends Base {
     private LinearLayout notifBox;
     private LinearLayout appsBox;
     private TextView battView;
+    private TextView statsLine;
     private final Runnable refresher = this::refresh;
     private final SimpleDateFormat hhmm = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
@@ -68,6 +69,7 @@ public class MainActivity extends Base {
         }
         refresh();
         Updater.check(this, false, this::refresh);
+        updateStatsLine();
     }
 
     @Override
@@ -110,6 +112,13 @@ public class MainActivity extends Base {
         sub.addView(battView);
         root.addView(sub);
 
+        statsLine = new TextView(this);
+        styleSmall(statsLine, 13);
+        statsLine.setPadding(0, dp(4), 0, 0);
+        statsLine.setVisibility(View.GONE);
+        statsLine.setOnClickListener(v -> startActivity(new Intent(this, StatsActivity.class)));
+        root.addView(statsLine);
+
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -140,6 +149,16 @@ public class MainActivity extends Base {
         links.addView(zen);
         root.addView(links);
         return root;
+    }
+
+    /** "oggi 1h 12m · 23 accensioni" sotto la data: tocca per le statistiche. */
+    private void updateStatsLine() {
+        if (!Stats.granted(this)) { statsLine.setVisibility(View.GONE); return; }
+        new Thread(() -> {
+            Stats.Day d = Stats.day(this, 0);
+            String s = "oggi " + Stats.fmt(d.screenMs) + (d.screenOns >= 0 ? "  ·  " + d.screenOns + " accensioni" : "");
+            runOnUiThread(() -> { statsLine.setText(s); statsLine.setVisibility(View.VISIBLE); });
+        }).start();
     }
 
     private void styleSmall(TextView t, float sp) {

@@ -17,7 +17,10 @@ public class NotifService extends NotificationListenerService {
     private boolean screenRxOn;
     private final BroadcastReceiver screenRx = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) LockActivity.maybeShow(c);
+            String a = i.getAction();
+            if (Intent.ACTION_SCREEN_OFF.equals(a)) LockActivity.maybeShow(c);
+            else if (Intent.ACTION_SCREEN_ON.equals(a)) Stats.countScreenOn(c);
+            else if (Intent.ACTION_USER_PRESENT.equals(a)) Stats.countUnlock(c);
         }
     };
     private static final Handler main = new Handler(Looper.getMainLooper());
@@ -67,7 +70,10 @@ public class NotifService extends NotificationListenerService {
     @Override public void onListenerConnected() {
         instance = this;
         if (!screenRxOn) {
-            try { registerReceiver(screenRx, new IntentFilter(Intent.ACTION_SCREEN_OFF)); screenRxOn = true; } catch (Exception ignored) { }
+            try { IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+                f.addAction(Intent.ACTION_SCREEN_ON);
+                f.addAction(Intent.ACTION_USER_PRESENT);
+                registerReceiver(screenRx, f); screenRxOn = true; } catch (Exception ignored) { }
         }
         changed();
     }

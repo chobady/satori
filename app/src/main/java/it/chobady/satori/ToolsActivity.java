@@ -97,6 +97,10 @@ public class ToolsActivity extends Base {
         row(col, "sveglie", v -> open(new Intent(AlarmClock.ACTION_SHOW_ALARMS))).setText("›");
 
         col.addView(space(28));
+        TextView stats = text("statistiche", 14, Prefs.DIM, Prefs.LIGHT);
+        stats.setPadding(0, dp(8), 0, dp(8));
+        stats.setOnClickListener(v -> startActivity(new Intent(this, StatsActivity.class)));
+        col.addView(stats);
         TextView sys = text("impostazioni di sistema", 14, Prefs.DIM, Prefs.LIGHT);
         sys.setPadding(0, dp(8), 0, dp(8));
         sys.setOnClickListener(v -> open(new Intent(Settings.ACTION_SETTINGS)));
