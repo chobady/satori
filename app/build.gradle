@@ -1,0 +1,39 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'it.chobady.satori'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'it.chobady.satori'
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // chiave fissa: così ogni nuova versione si installa sopra la precedente
+    signingConfigs {
+        fixed {
+            storeFile file('satori-debug.jks')
+            storePassword 'android'
+            keyAlias 'satori'
+            keyPassword 'android'
+        }
+    }
+
+    buildTypes {
+        debug { signingConfig signingConfigs.fixed }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.fixed
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

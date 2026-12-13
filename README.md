@@ -1,0 +1,41 @@
+# Satori
+
+Launcher Android minimale per un telefono "detox": ora, data, batteria, i messaggi (soprattutto WhatsApp) e massimo 8 app, solo testo, bianco su nero.
+
+## Come ottenere l'APK (senza installare niente sul PC)
+
+1. Crea un repo vuoto su GitHub (es. `chobady/satori`) e carica questa cartella:
+   ```
+   git init && git add . && git commit -m "Satori"
+   git branch -M main
+   git remote add origin https://github.com/chobady/satori.git
+   git push -u origin main
+   ```
+2. GitHub Actions compila da solo (circa 3–4 minuti). Ogni push crea una nuova **Release** con `Satori.apk`.
+3. Sul vecchio Android apri `github.com/chobady/satori/releases`, scarica `Satori.apk` e installalo (consenti "installa app sconosciute" al browser).
+
+In alternativa: apri la cartella con Android Studio → Run.
+
+## Primo avvio
+
+1. Premi il tasto Home → scegli **Satori** → "Sempre".
+2. Tocca il riquadro in alto per dare l'**accesso alle notifiche**.
+3. **Tieni premuto l'orologio** per aprire le impostazioni: scegli le app della home (HOME) e quali app possono mostrarti le notifiche (AVVISI). Di base: Telefono, Messaggi, WhatsApp e Fotocamera.
+
+## Uso
+
+- Tocca un messaggio → si apre la chat su WhatsApp.
+- Tieni premuto un messaggio → lo archivi.
+- Un pallino `•` accanto a un'app vuol dire che ci sono notifiche.
+- Il tasto Indietro in home non fa nulla, non c'è un elenco di tutte le app: è voluto.
+
+## Perché i messaggi WhatsApp si vedano
+
+- In WhatsApp → Impostazioni → Notifiche, lascia attive le notifiche dei messaggi (e dei gruppi se ti servono).
+- In Android, le notifiche di WhatsApp non devono essere disattivate.
+- Su alcuni telefoni (Xiaomi, Huawei, Samsung vecchi) escludi Satori dal risparmio energetico, altrimenti il sistema può staccare l'accesso alle notifiche.
+
+## Per un detox più forte
+
+- Opzioni sviluppatore → Simula spazio colore → **Monocromia** (schermo in scala di grigi).
+- Disattiva o disinstalla le app che non vuoi più (Impostazioni → App → Disattiva).
