@@ -33,6 +33,19 @@ public class NotifService extends NotificationListenerService {
         try { s.cancelNotification(key); } catch (Exception ignored) { }
     }
 
+    /** Stato "Non disturbare": -1 se non disponibile. */
+    static int filter() {
+        NotifService s = instance;
+        if (s == null) return -1;
+        try { return s.getCurrentInterruptionFilter(); } catch (Exception e) { return -1; }
+    }
+
+    static boolean setFilter(int f) {
+        NotifService s = instance;
+        if (s == null) return false;
+        try { s.requestInterruptionFilter(f); return true; } catch (Exception e) { return false; }
+    }
+
     private static void changed() {
         main.removeCallbacksAndMessages(null);
         // piccolo ritardo: WhatsApp spesso pubblica più notifiche di fila
@@ -46,6 +59,8 @@ public class NotifService extends NotificationListenerService {
     @Override public void onNotificationPosted(StatusBarNotification sbn) { changed(); }
 
     @Override public void onNotificationRemoved(StatusBarNotification sbn) { changed(); }
+
+    @Override public void onInterruptionFilterChanged(int f) { changed(); }
 
     @Override public void onDestroy() { instance = null; super.onDestroy(); }
 }

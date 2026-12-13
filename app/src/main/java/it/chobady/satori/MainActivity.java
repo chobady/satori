@@ -1,6 +1,5 @@
 package it.chobady.satori;
 
-import android.app.Activity;
 import android.app.ActivityOptions;
 import android.app.Notification;
 import android.app.PendingIntent;
@@ -9,7 +8,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.graphics.drawable.GradientDrawable;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -21,7 +19,6 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextClock;
@@ -38,7 +35,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /** La home: ora, notifiche essenziali, poche app. Nient'altro. */
-public class MainActivity extends Activity {
+public class MainActivity extends Base {
 
     private LinearLayout notifBox;
     private LinearLayout appsBox;
@@ -52,9 +49,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        Window w = getWindow();
-        w.setStatusBarColor(Prefs.BG);
-        w.setNavigationBarColor(Prefs.BG);
         setContentView(buildUi());
     }
 
@@ -122,6 +116,19 @@ public class MainActivity extends Activity {
         appsBox = new LinearLayout(this);
         appsBox.setOrientation(LinearLayout.VERTICAL);
         root.addView(appsBox);
+
+        LinearLayout links = new LinearLayout(this);
+        links.setOrientation(LinearLayout.HORIZONTAL);
+        links.setPadding(0, dp(14), 0, 0);
+        TextView contacts = text("rubrica", 15, Prefs.DIM, Prefs.LIGHT);
+        contacts.setPadding(0, dp(6), dp(32), dp(6));
+        contacts.setOnClickListener(v -> startActivity(new Intent(this, ContactsActivity.class)));
+        links.addView(contacts);
+        TextView tools = text("strumenti", 15, Prefs.DIM, Prefs.LIGHT);
+        tools.setPadding(0, dp(6), dp(32), dp(6));
+        tools.setOnClickListener(v -> startActivity(new Intent(this, ToolsActivity.class)));
+        links.addView(tools);
+        root.addView(links);
         return root;
     }
 
@@ -129,15 +136,6 @@ public class MainActivity extends Activity {
         t.setTextSize(sp);
         t.setTypeface(Prefs.LIGHT);
         t.setTextColor(Prefs.DIM);
-    }
-
-    private TextView text(CharSequence s, float sp, int color, android.graphics.Typeface tf) {
-        TextView t = new TextView(this);
-        t.setText(s);
-        t.setTextSize(sp);
-        t.setTextColor(color);
-        t.setTypeface(tf);
-        return t;
     }
 
     private void showBattery(Intent i) {
@@ -229,13 +227,6 @@ public class MainActivity extends Activity {
         hint.setGravity(Gravity.CENTER_HORIZONTAL);
         hint.setPadding(0, Prefs.dp(this, 4), 0, 0);
         notifBox.addView(hint);
-    }
-
-    private GradientDrawable card(boolean highlight) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(highlight ? Prefs.CARD_HI : Prefs.CARD);
-        g.setCornerRadius(Prefs.dp(this, 14));
-        return g;
     }
 
     private View notificationView(StatusBarNotification s) {

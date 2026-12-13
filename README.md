@@ -24,6 +24,11 @@ In alternativa: apri la cartella con Android Studio → Run.
 
 ## Uso
 
+- **rubrica** (in basso): cerca un contatto o scrivi un numero → chiama, WhatsApp o SMS.
+- **strumenti** (in basso): torcia, non disturbare, wi-fi, bluetooth, rete mobile, luminosità, volume, sveglia.
+- Le barre di sistema sono nascoste: scorri dal bordo per rivederle un attimo. Si può cambiare nelle impostazioni.
+- Nelle impostazioni: "Sfondo nero" rende nera anche la schermata di blocco.
+
 - Tocca un messaggio → si apre la chat su WhatsApp.
 - Tieni premuto un messaggio → lo archivi.
 - Un pallino `•` accanto a un'app vuol dire che ci sono notifiche.

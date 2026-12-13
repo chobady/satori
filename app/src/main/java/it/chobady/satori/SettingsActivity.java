@@ -1,10 +1,12 @@
 package it.chobady.satori;
 
-import android.app.Activity;
+import android.app.WallpaperManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.TextUtils;
@@ -14,8 +16,8 @@ import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,8 +27,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** Scegli le app della home e quali app possono mostrarti notifiche. */
-public class SettingsActivity extends Activity {
+/** Scegli le app della home, quali app possono mostrarti notifiche, e l'aspetto del telefono. */
+public class SettingsActivity extends Base {
 
     private Set<String> home;
     private Set<String> notif;
@@ -34,8 +36,6 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().setStatusBarColor(Prefs.BG);
-        getWindow().setNavigationBarColor(Prefs.BG);
         home = Prefs.homeApps(this);
         notif = Prefs.notifApps(this);
         setContentView(buildUi());
@@ -51,10 +51,7 @@ public class SettingsActivity extends Activity {
     private View buildUi() {
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Prefs.BG);
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        int pad = Prefs.dp(this, 22);
-        col.setPadding(pad, Prefs.dp(this, 32), pad, Prefs.dp(this, 32));
+        LinearLayout col = column();
         scroll.addView(col);
 
         col.addView(text("Impostazioni", 30, Prefs.FG, Prefs.THIN));
@@ -68,6 +65,21 @@ public class SettingsActivity extends Activity {
             try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
             catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
         }));
+        col.addView(button("Sfondo nero (home e schermata di blocco)", v -> setBlackWallpaper()));
+
+        Switch bars = new Switch(this);
+        bars.setText("Nascondi le barre di sistema");
+        bars.setTextColor(Prefs.FG);
+        bars.setTextSize(16);
+        bars.setTypeface(Prefs.REGULAR);
+        bars.setChecked(Prefs.hideBars(this));
+        bars.setPadding(dp(14), dp(10), dp(4), dp(10));
+        bars.setOnCheckedChangeListener((s, on) -> { Prefs.setHideBars(this, on); applyImmersive(); });
+        col.addView(bars);
+        TextView barsHint = text("Per rivederle per un attimo, scorri dal bordo alto o basso.", 13, Prefs.DIM, Prefs.LIGHT);
+        barsHint.setPadding(dp(14), 0, 0, dp(8));
+        col.addView(barsHint);
+
         col.addView(button("Fatto", v -> finish()));
 
         col.addView(space(24));
@@ -77,8 +89,7 @@ public class SettingsActivity extends Activity {
         col.addView(space(12));
 
         LinearLayout header = row();
-        TextView h0 = text("", 12, Prefs.DIM, Prefs.MEDIUM);
-        header.addView(h0, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        header.addView(text("", 12, Prefs.DIM, Prefs.MEDIUM), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(colLabel("HOME"));
         header.addView(colLabel("AVVISI"));
         col.addView(header);
@@ -95,7 +106,7 @@ public class SettingsActivity extends Activity {
             ch.setOnCheckedChangeListener((cb, on) -> {
                 if (on && !home.contains(pkg) && home.size() >= Prefs.MAX_HOME_APPS) {
                     cb.setChecked(false);
-                    Toast.makeText(this, "Massimo " + Prefs.MAX_HOME_APPS + " app: è un detox 🙂", Toast.LENGTH_SHORT).show();
+                    toast("Massimo " + Prefs.MAX_HOME_APPS + " app: è un detox 🙂");
                     return;
                 }
                 if (on) home.add(pkg); else home.remove(pkg);
@@ -112,6 +123,22 @@ public class SettingsActivity extends Activity {
         col.addView(text("Consiglio: in Opzioni sviluppatore → \"Simula spazio colore\" → Monocromia, il telefono diventa in scala di grigi ed è molto meno attraente da usare.",
                 13, Prefs.DIM, Prefs.LIGHT));
         return scroll;
+    }
+
+    private void setBlackWallpaper() {
+        try {
+            WallpaperManager wm = WallpaperManager.getInstance(this);
+            Bitmap bmp = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
+            bmp.eraseColor(Color.BLACK);
+            if (Build.VERSION.SDK_INT >= 24) {
+                wm.setBitmap(bmp, null, true, WallpaperManager.FLAG_SYSTEM | WallpaperManager.FLAG_LOCK);
+            } else {
+                wm.setBitmap(bmp);
+            }
+            toast("Sfondo nero impostato");
+        } catch (Exception e) {
+            toast("Non sono riuscito a cambiare lo sfondo");
+        }
     }
 
     private Map<String, String> launchableApps() {
@@ -133,43 +160,11 @@ public class SettingsActivity extends Activity {
         return out;
     }
 
-    // ---------- helper grafici ----------
-
-    private TextView text(CharSequence s, float sp, int color, android.graphics.Typeface tf) {
-        TextView t = new TextView(this);
-        t.setText(s);
-        t.setTextSize(sp);
-        t.setTextColor(color);
-        t.setTypeface(tf);
-        return t;
-    }
-
-    private View space(int dp) {
-        View v = new View(this);
-        v.setLayoutParams(new LinearLayout.LayoutParams(1, Prefs.dp(this, dp)));
-        return v;
-    }
-
-    private TextView button(String label, View.OnClickListener l) {
-        TextView t = text(label, 16, Prefs.FG, Prefs.REGULAR);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(Prefs.CARD_HI);
-        g.setCornerRadius(Prefs.dp(this, 12));
-        t.setBackground(g);
-        int p = Prefs.dp(this, 14);
-        t.setPadding(p, p, p, p);
-        t.setOnClickListener(l);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = Prefs.dp(this, 8);
-        t.setLayoutParams(lp);
-        return t;
-    }
-
     private LinearLayout row() {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(0, Prefs.dp(this, 2), 0, Prefs.dp(this, 2));
+        r.setPadding(0, dp(2), 0, dp(2));
         return r;
     }
 
@@ -181,7 +176,7 @@ public class SettingsActivity extends Activity {
     }
 
     private LinearLayout.LayoutParams cellParams() {
-        return new LinearLayout.LayoutParams(Prefs.dp(this, 64), ViewGroup.LayoutParams.WRAP_CONTENT);
+        return new LinearLayout.LayoutParams(dp(64), ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
     private CheckBox checkbox(boolean on) {

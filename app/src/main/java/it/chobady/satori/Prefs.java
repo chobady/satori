@@ -58,6 +58,10 @@ final class Prefs {
         return new HashSet<>(sp(c).getStringSet("notif", new HashSet<>()));
     }
 
+    static boolean hideBars(Context c) { return sp(c).getBoolean("hideBars", true); }
+
+    static void setHideBars(Context c, boolean v) { sp(c).edit().putBoolean("hideBars", v).apply(); }
+
     static void setHomeApps(Context c, Set<String> s) { sp(c).edit().putStringSet("home", new HashSet<>(s)).apply(); }
 
     static void setNotifApps(Context c, Set<String> s) { sp(c).edit().putStringSet("notif", new HashSet<>(s)).apply(); }
