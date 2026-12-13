@@ -42,6 +42,10 @@ public class MainActivity extends Base {
     private TextView battView;
     private TextView statsLine;
     private final Runnable refresher = this::refresh;
+    // in modalità svago aggiorna il contatore ogni minuto
+    private final Runnable minuteTick = new Runnable() {
+        @Override public void run() { refresh(); notifBox.postDelayed(this, 60_000); }
+    };
     private final SimpleDateFormat hhmm = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
     private final BroadcastReceiver battRx = new BroadcastReceiver() {
@@ -69,6 +73,14 @@ public class MainActivity extends Base {
         }
         refresh();
         Updater.check(this, false, this::refresh);
+        if (Svago.active(this)) {
+            Svago.schedule(this);
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3);
+            }
+            notifBox.removeCallbacks(minuteTick);
+            notifBox.postDelayed(minuteTick, 60_000);
+        }
         updateStatsLine();
     }
 
@@ -76,6 +88,7 @@ public class MainActivity extends Base {
     protected void onPause() {
         super.onPause();
         NotifService.removeListener(refresher);
+        notifBox.removeCallbacks(minuteTick);
         try { unregisterReceiver(battRx); } catch (Exception ignored) { }
     }
 
@@ -195,6 +208,21 @@ public class MainActivity extends Base {
 
     private void renderNotifications(List<StatusBarNotification> list) {
         notifBox.removeAllViews();
+
+        if (Svago.active(this)) {
+            LinearLayout sv = new LinearLayout(this);
+            sv.setOrientation(LinearLayout.VERTICAL);
+            sv.setBackground(card(true));
+            sv.setPadding(dp(18), dp(14), dp(18), dp(16));
+            sv.addView(text("profilo svago", 13, Prefs.DIM, Prefs.LIGHT));
+            sv.addView(text("aperto da " + Svago.elapsed(this), 28, Prefs.FG, Prefs.THIN));
+            TextView how = text("quando hai finito: menu utenti → Termina sessione", 12, Prefs.DIM, Prefs.LIGHT);
+            how.setPadding(0, dp(4), 0, 0);
+            sv.addView(how);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            slp.bottomMargin = dp(14);
+            notifBox.addView(sv, slp);
+        }
 
         View player = musicCard();
         if (player != null) {

@@ -91,6 +91,12 @@ public class SettingsActivity extends Base {
         emoji.setOnCheckedChangeListener((s, on) -> Prefs.setMonoEmoji(this, on));
         col.addView(emoji);
 
+        if (Svago.active(this)) {
+            TextView sv = button(svagoLabel(Svago.interval(this)), null);
+            sv.setOnClickListener(v -> sv.setText(svagoLabel(Svago.cycleInterval(this))));
+            col.addView(sv);
+        }
+
         Switch lock = new Switch(this);
         lock.setText("Schermata di blocco Satori");
         lock.setTextColor(Prefs.FG);
@@ -189,6 +195,10 @@ public class SettingsActivity extends Base {
             r.addView(cn, cellParams());
         }
         col.addView(r);
+    }
+
+    private static String svagoLabel(int min) {
+        return min <= 0 ? "Promemoria svago: spento" : "Promemoria svago: ogni " + min + " min";
     }
 
     private boolean overlayOk() {
