@@ -65,7 +65,7 @@ abstract class Base extends Activity {
 
     protected TextView text(CharSequence s, float sp, int color, Typeface tf) {
         TextView t = new TextView(this);
-        t.setText(s);
+        t.setText(Emoji.apply(this, s));
         t.setTextSize(sp);
         t.setTextColor(color);
         t.setTypeface(tf);

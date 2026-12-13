@@ -20,6 +20,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Scarica il font Noto Emoji (monocromatico, licenza OFL)
+        run: |
+          mkdir -p app/src/main/assets/fonts
+          curl -fsSL -o app/src/main/assets/fonts/NotoEmoji.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notoemoji/NotoEmoji%5Bwght%5D.ttf" \
+            && curl -fsSL -o app/src/main/assets/fonts/OFL.txt "https://raw.githubusercontent.com/google/fonts/main/ofl/notoemoji/OFL.txt" \
+            || echo "Font non scaricato: Satori userà le emoji di sistema"
+          ls -la app/src/main/assets/fonts
       - name: Compila
         run: gradle assembleDebug --no-daemon -Pvc=${{ github.run_number }}
       - name: Rinomina

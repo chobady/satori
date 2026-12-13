@@ -70,6 +70,11 @@ public class ReplyActivity extends Base {
         input.setBackground(card(false));
         int p = dp(14);
         input.setPadding(p, p, p, p);
+        input.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
+            @Override public void onTextChanged(CharSequence s, int a, int c, int d) { }
+            @Override public void afterTextChanged(android.text.Editable e) { Emoji.refresh(ReplyActivity.this, e); }
+        });
         boolean canReply = Notifs.replyAction(n) != null;
         if (canReply) col.addView(input);
 

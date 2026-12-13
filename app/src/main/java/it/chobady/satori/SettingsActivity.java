@@ -81,6 +81,16 @@ public class SettingsActivity extends Base {
         barsHint.setPadding(dp(14), 0, 0, dp(8));
         col.addView(barsHint);
 
+        Switch emoji = new Switch(this);
+        emoji.setText("Emoji monocromatiche");
+        emoji.setTextColor(Prefs.FG);
+        emoji.setTextSize(16);
+        emoji.setTypeface(Prefs.REGULAR);
+        emoji.setChecked(Prefs.monoEmoji(this));
+        emoji.setPadding(dp(14), dp(10), dp(4), dp(10));
+        emoji.setOnCheckedChangeListener((s, on) -> Prefs.setMonoEmoji(this, on));
+        col.addView(emoji);
+
         Switch lock = new Switch(this);
         lock.setText("Schermata di blocco Satori");
         lock.setTextColor(Prefs.FG);

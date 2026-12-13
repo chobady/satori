@@ -74,6 +74,10 @@ final class Prefs {
 
     static void setIperzenDnd(Context c, boolean v) { sp(c).edit().putBoolean("iperzenDnd", v).apply(); }
 
+    static boolean monoEmoji(Context c) { return sp(c).getBoolean("monoEmoji", true); }
+
+    static void setMonoEmoji(Context c, boolean v) { sp(c).edit().putBoolean("monoEmoji", v).apply(); }
+
     static void setHomeApps(Context c, Set<String> s) { sp(c).edit().putStringSet("home", new HashSet<>(s)).apply(); }
 
     static void setNotifApps(Context c, Set<String> s) { sp(c).edit().putStringSet("notif", new HashSet<>(s)).apply(); }

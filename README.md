@@ -43,6 +43,10 @@ In alternativa: apri la cartella con Android Studio → Run.
 
 Sotto la data compare "oggi 1h 12m · 23 accensioni": toccala per le statistiche complete (tempo schermo, app più usate, ultimi 7 giorni, accensioni e sblocchi). Google Maps di base non viene contata; tieni premuta un'app nella lista per contarla o non contarla. Serve il permesso "Accesso ai dati di utilizzo". I dati restano sul telefono.
 
+## Emoji monocromatiche
+
+Satori disegna le emoji in bianco e grigio, come il testo, con il font Noto Emoji di Google (SIL Open Font License, scaricato durante la compilazione). Si può disattivare nelle impostazioni.
+
 ## Modalità IPERZEN
 
 Tocca "iperzen" in fondo alla home: schermo nero con solo l'ora, notifiche silenziate (non disturbare). Resta attiva anche se premi Home. Per uscire tieni premuto lo schermo per 2 secondi.
