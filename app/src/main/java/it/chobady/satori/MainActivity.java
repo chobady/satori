@@ -313,21 +313,34 @@ public class MainActivity extends Base {
     private void renderApps(Set<String> withNews) {
         appsBox.removeAllViews();
         List<String> apps = new ArrayList<>();
-        for (String pkg : Prefs.homeApps(this)) if (Prefs.launchable(this, pkg)) apps.add(pkg);
-        Collections.sort(apps, (a, b) -> Prefs.label(this, a).compareToIgnoreCase(Prefs.label(this, b)));
+        for (String key : Prefs.homeApps(this)) if (entryOk(key)) apps.add(key);
+        Collections.sort(apps, (a, b) -> entryLabel(a).compareToIgnoreCase(entryLabel(b)));
 
         if (apps.isEmpty()) {
             appsBox.addView(text("Tieni premuto l'orologio per scegliere le tue app.", 15, Prefs.DIM, Prefs.LIGHT));
             return;
         }
         for (String pkg : apps) {
-            String label = Prefs.label(this, pkg).toLowerCase(Locale.getDefault());
+            String label = entryLabel(pkg).toLowerCase(Locale.getDefault());
             TextView t = text(label + (withNews.contains(pkg) ? "  •" : ""), 26, Prefs.FG, Prefs.LIGHT);
             int v = Prefs.dp(this, 7);
             t.setPadding(0, v, 0, v);
-            t.setOnClickListener(x -> launch(pkg));
+            t.setOnClickListener(x -> openEntry(pkg));
             appsBox.addView(t);
         }
+    }
+
+    // una voce della home è un'app (pacchetto) o una web app/scorciatoia ("sc:…")
+    private boolean entryOk(String key) {
+        return Shortcuts.isShortcut(key) ? Shortcuts.exists(this, key) : Prefs.launchable(this, key);
+    }
+
+    private String entryLabel(String key) {
+        return Shortcuts.isShortcut(key) ? Shortcuts.label(this, key) : Prefs.label(this, key);
+    }
+
+    private void openEntry(String key) {
+        if (Shortcuts.isShortcut(key)) Shortcuts.launch(this, key); else launch(key);
     }
 
     private void launch(String pkg) {

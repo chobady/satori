@@ -131,35 +131,54 @@ public class SettingsActivity extends Base {
         header.addView(colLabel("AVVISI"));
         col.addView(header);
 
-        for (Map.Entry<String, String> app : launchableApps().entrySet()) {
-            final String pkg = app.getKey();
-            LinearLayout r = row();
-            TextView name = text(app.getValue(), 17, Prefs.FG, Prefs.LIGHT);
-            name.setSingleLine(true);
-            name.setEllipsize(TextUtils.TruncateAt.END);
-            r.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            CheckBox ch = checkbox(home.contains(pkg));
-            ch.setOnCheckedChangeListener((cb, on) -> {
-                if (on && !home.contains(pkg) && home.size() >= Prefs.MAX_HOME_APPS) {
-                    cb.setChecked(false);
-                    toast("Massimo " + Prefs.MAX_HOME_APPS + " app: è un detox 🙂");
-                    return;
-                }
-                if (on) home.add(pkg); else home.remove(pkg);
-            });
-            r.addView(ch, cellParams());
-
-            CheckBox cn = checkbox(notif.contains(pkg));
-            cn.setOnCheckedChangeListener((cb, on) -> { if (on) notif.add(pkg); else notif.remove(pkg); });
-            r.addView(cn, cellParams());
-            col.addView(r);
+        Map<String, String> webApps = Shortcuts.all(this);
+        for (Map.Entry<String, String> w : webApps.entrySet()) addRow(col, w.getKey(), w.getValue() + "  · web", true);
+        if (!webApps.isEmpty()) {
+            TextView webHint = text("Tieni premuta una web app per toglierla.", 12, Prefs.DIM, Prefs.LIGHT);
+            webHint.setPadding(0, 0, 0, dp(10));
+            col.addView(webHint);
         }
+        for (Map.Entry<String, String> app : launchableApps().entrySet()) addRow(col, app.getKey(), app.getValue(), false);
 
         col.addView(space(28));
         col.addView(text("Consiglio: in Opzioni sviluppatore → \"Simula spazio colore\" → Monocromia, il telefono diventa in scala di grigi ed è molto meno attraente da usare.",
                 13, Prefs.DIM, Prefs.LIGHT));
         return scroll;
+    }
+
+    private void addRow(LinearLayout col, String key, String label, boolean web) {
+        LinearLayout r = row();
+        TextView name = text(label, 17, Prefs.FG, Prefs.LIGHT);
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        r.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        CheckBox ch = checkbox(home.contains(key));
+        ch.setOnCheckedChangeListener((cb, on) -> {
+            if (on && !home.contains(key) && home.size() >= Prefs.MAX_HOME_APPS) {
+                cb.setChecked(false);
+                toast("Massimo " + Prefs.MAX_HOME_APPS + " app: è un detox 🙂");
+                return;
+            }
+            if (on) home.add(key); else home.remove(key);
+        });
+        r.addView(ch, cellParams());
+
+        if (web) {
+            r.addView(new android.view.View(this), cellParams()); // le notifiche arrivano dal browser
+            name.setOnLongClickListener(v -> {
+                home.remove(key);
+                Shortcuts.remove(this, key);
+                col.removeView(r);
+                toast("Tolta");
+                return true;
+            });
+        } else {
+            CheckBox cn = checkbox(notif.contains(key));
+            cn.setOnCheckedChangeListener((cb, on) -> { if (on) notif.add(key); else notif.remove(key); });
+            r.addView(cn, cellParams());
+        }
+        col.addView(r);
     }
 
     private boolean overlayOk() {
