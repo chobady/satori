@@ -7,7 +7,6 @@ import android.net.VpnService;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
 
-import java.io.FileInputStream;
 import java.util.Set;
 
 /**
@@ -21,6 +20,12 @@ public class NetBlock extends VpnService {
     private static volatile ParcelFileDescriptor tun;
 
     static boolean running() { return tun != null; }
+
+    /** Ridà internet a tutte le app e spegne la VPN. */
+    static void stopAll(Context c) {
+        Prefs.setNetBlocked(c, new java.util.HashSet<>());
+        try { c.startService(new Intent(c, NetBlock.class).setAction(STOP)); } catch (Exception ignored) { }
+    }
 
     /** Applica l'elenco salvato: avvia, aggiorna o ferma la VPN. Serve il consenso già dato. */
     static void apply(Context c) {
@@ -36,6 +41,7 @@ public class NetBlock extends VpnService {
             stopSelf();
             return START_NOT_STICKY;
         }
+        if (Prefs.netBlocked(this).isEmpty()) { close(); stopSelf(); return START_NOT_STICKY; }
         if (!establish()) { stopSelf(); return START_NOT_STICKY; }
         return START_STICKY;
     }
@@ -54,27 +60,15 @@ public class NetBlock extends VpnService {
         }
         if (n == 0) { close(); return false; }
         if (Build.VERSION.SDK_INT >= 29) b.setMetered(false);
-        b.setBlocking(true);
         ParcelFileDescriptor fresh;
         try { fresh = b.establish(); } catch (Exception e) { fresh = null; }
         if (fresh == null) { close(); return false; } // consenso VPN non dato (o tolto)
         ParcelFileDescriptor old = tun;
         tun = fresh;
         if (old != null) try { old.close(); } catch (Exception ignored) { }
-        drain(fresh);
+        // Nessuno legge i pacchetti: restano in coda e vengono scartati, le connessioni dell'app falliscono.
+        // (Prima c'era un thread che li leggeva: teneva aperta la VPN anche dopo averla spenta.)
         return true;
-    }
-
-    /** Legge e butta i pacchetti: le connessioni dell'app restano appese e poi falliscono. */
-    private static void drain(ParcelFileDescriptor fd) {
-        Thread t = new Thread(() -> {
-            byte[] buf = new byte[32767];
-            try (FileInputStream in = new FileInputStream(fd.getFileDescriptor())) {
-                while (in.read(buf) >= 0) { /* buttato */ }
-            } catch (Exception ignored) { }
-        }, "satori-netblock");
-        t.setDaemon(true);
-        t.start();
     }
 
     private static synchronized void close() {

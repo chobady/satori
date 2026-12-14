@@ -77,6 +77,14 @@ public class SettingsActivity extends Base {
         themeHint.setPadding(dp(14), 0, 0, dp(8));
         col.addView(themeHint);
 
+        if (!Prefs.netBlocked(this).isEmpty() || NetBlock.running()) {
+            col.addView(button("Ridai internet a tutte le app (spegni la VPN di Satori)", v -> {
+                NetBlock.stopAll(this);
+                toast("Internet di nuovo per tutte le app");
+                recreate();
+            }));
+        }
+
         Switch bars = new Switch(this);
         bars.setText("Nascondi le barre di sistema");
         bars.setTextColor(Prefs.FG);
