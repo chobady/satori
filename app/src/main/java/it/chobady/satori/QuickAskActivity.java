@@ -155,8 +155,14 @@ public class QuickAskActivity extends Base {
         });
     }
 
+    /** Le pagine di Google (risultati, consenso, link di uscita) non contano tra le 3 pagine. */
     private static boolean isSearch(String host) {
-        return host != null && (host.equals("duckduckgo.com") || host.endsWith(".duckduckgo.com"));
+        if (host == null) return false;
+        host = host.toLowerCase(Locale.ROOT);
+        for (String g : new String[]{"google.com", "google.it"}) {
+            if (host.equals(g) || host.endsWith("." + g)) return true;
+        }
+        return false;
     }
 
     private static boolean blocked(String host) {
@@ -173,8 +179,16 @@ public class QuickAskActivity extends Base {
         String q = query.getText().toString().trim();
         if (q.isEmpty()) return;
         web.setVisibility(View.VISIBLE);
-        // DuckDuckGo "lite": solo testo, niente immagini o video; tema scuro, risultati in italiano
-        web.loadUrl("https://lite.duckduckgo.com/lite/?kae=d&kl=it-it&q=" + Uri.encode(q));
+        // Google, scheda "Web": solo link, niente immagini, video o risposte AI; in italiano.
+        // Il cookie SOCS dice "rifiuta tutto" alla pagina del consenso, che altrimenti
+        // comparirebbe ogni volta (i cookie vengono cancellati alla chiusura).
+        CookieManager cm = CookieManager.getInstance();
+        cm.setAcceptCookie(true);
+        for (String d : new String[]{"https://www.google.com", "https://www.google.it"}) {
+            cm.setCookie(d, "SOCS=CAESHAgBEhJnd3NfMjAyNDA1MDEtMF9SQzIaAml0IAEaBgiAo_CxBg; Domain=" + d.substring(12) + "; Path=/; Secure");
+        }
+        cm.flush();
+        web.loadUrl("https://www.google.com/search?udm=14&hl=it&gl=it&q=" + Uri.encode(q));
         query.clearFocus();
         android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) imm.hideSoftInputFromWindow(query.getWindowToken(), 0);
