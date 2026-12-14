@@ -213,26 +213,29 @@ abstract class Base extends Activity {
         if (onInfo != null) info.setOnClickListener(onInfo);
         box.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        android.media.session.MediaController.TransportControls tc = mc.getTransportControls();
         boolean playing = Music.isPlaying(mc);
-        box.addView(mediaButton(MediaGlyph.PREV, "Brano precedente", tc::skipToPrevious, after));
-        box.addView(mediaButton(playing ? MediaGlyph.PAUSE : MediaGlyph.PLAY, playing ? "Pausa" : "Riproduci",
-                playing ? tc::pause : tc::play, after));
-        box.addView(mediaButton(MediaGlyph.NEXT, "Brano successivo", tc::skipToNext, after));
+        final String pkg = mc.getPackageName();
+        box.addView(mediaButton(MediaGlyph.PREV, "Brano precedente", pkg, Music.PREV, after));
+        box.addView(mediaButton(playing ? MediaGlyph.PAUSE : MediaGlyph.PLAY, playing ? "Pausa" : "Riproduci", pkg, Music.TOGGLE, after));
+        box.addView(mediaButton(MediaGlyph.NEXT, "Brano successivo", pkg, Music.NEXT, after));
         return box;
     }
 
-    private View mediaButton(int kind, String desc, Runnable action, Runnable after) {
+    private View mediaButton(int kind, String desc, String pkg, int cmd, Runnable after) {
         android.widget.ImageView b = new android.widget.ImageView(this);
         boolean main = kind == MediaGlyph.PLAY || kind == MediaGlyph.PAUSE;
         int size = main ? dp(22) : dp(18);
         b.setImageDrawable(new MediaGlyph(kind, Prefs.FG, Prefs.TERMINAL ? 0 : dp(2), size));
         b.setContentDescription(desc);
+        b.setClickable(true);
+        b.setFocusable(true);
         int pad = (dp(44) - size) / 2; // area da toccare di 44dp
         b.setPadding(pad, pad, pad, pad);
         b.setOnClickListener(v -> {
-            try { action.run(); } catch (Exception ignored) { }
-            if (after != null) v.postDelayed(after, 400);
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+            v.animate().alpha(0.35f).setDuration(80).withEndAction(() -> v.animate().alpha(1f).setDuration(160).start()).start();
+            Music.command(this, pkg, cmd);
+            if (after != null) { v.postDelayed(after, 450); v.postDelayed(after, 1300); }
         });
         return b;
     }
