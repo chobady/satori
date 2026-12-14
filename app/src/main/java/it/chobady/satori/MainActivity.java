@@ -41,6 +41,7 @@ public class MainActivity extends Base {
     private LinearLayout appsBox;
     private TextView battView;
     private TextView statsLine;
+    private LinearLayout dock;
     private final Runnable refresher = this::refresh;
     // in modalità svago aggiorna il contatore ogni minuto
     private final Runnable minuteTick = new Runnable() {
@@ -86,6 +87,7 @@ public class MainActivity extends Base {
             notifBox.postDelayed(minuteTick, 60_000);
         }
         updateStatsLine();
+        renderDock();
     }
 
     @Override
@@ -115,7 +117,15 @@ public class MainActivity extends Base {
         clock.setTextColor(Prefs.FG);
         clock.setIncludeFontPadding(false);
         clock.setOnLongClickListener(v -> { startActivity(new Intent(this, SettingsActivity.class)); return true; });
-        root.addView(clock);
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(clock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        dock = new LinearLayout(this);
+        dock.setOrientation(LinearLayout.HORIZONTAL);
+        dock.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        top.addView(dock);
+        root.addView(top);
 
         LinearLayout sub = new LinearLayout(this);
         sub.setOrientation(LinearLayout.HORIZONTAL);
@@ -166,6 +176,24 @@ public class MainActivity extends Base {
         links.addView(zen);
         root.addView(links);
         return root;
+    }
+
+    /** Le app fondamentali accanto all'orologio, icone su base nera. */
+    private void renderDock() {
+        dock.removeAllViews();
+        int size = dp(40);
+        for (String pkg : Prefs.pinned(this)) {
+            if (!Prefs.launchable(this, pkg)) continue;
+            android.graphics.drawable.Drawable d = Icons.onBlack(this, pkg, size);
+            if (d == null) continue;
+            android.widget.ImageView iv = new android.widget.ImageView(this);
+            iv.setImageDrawable(d);
+            iv.setContentDescription(Prefs.label(this, pkg));
+            iv.setOnClickListener(v -> launch(pkg));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+            lp.leftMargin = dp(10);
+            dock.addView(iv, lp);
+        }
     }
 
     /** "oggi 1h 12m · 23 accensioni" sotto la data: tocca per le statistiche. */
@@ -287,7 +315,7 @@ public class MainActivity extends Base {
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(card(wa));
+        box.setBackground(card(wa || Prefs.isPinned(this, s.getPackageName())));
         int p = Prefs.dp(this, 16);
         box.setPadding(p, Prefs.dp(this, 12), p, Prefs.dp(this, 14));
 

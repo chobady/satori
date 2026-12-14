@@ -27,6 +27,12 @@ final class Prefs {
     static final String WHATSAPP = "com.whatsapp";
     static final String WHATSAPP_BIZ = "com.whatsapp.w4b";
     static final int MAX_HOME_APPS = 8;
+    static final int MAX_PINNED = 4;
+
+    // le app fondamentali dell'utente (APK Capacitor)
+    static final String OPIFEX = "app.opifex.life";
+    static final String DIMMISPENSA = "app.dimmispensa.app";
+    static final String SALVADANAIO = "app.salvadanaio.app";
 
     // Palette: bianco e nero
     static final int BG = Color.BLACK;
@@ -83,9 +89,36 @@ final class Prefs {
     static void setNotifApps(Context c, Set<String> s) { sp(c).edit().putStringSet("notif", new HashSet<>(s)).apply(); }
 
     /** Al primo avvio: telefono, messaggi, WhatsApp, fotocamera. */
+    /** App con l'icona accanto all'orologio. */
+    static java.util.List<String> pinned(Context c) {
+        ensureDefaults(c);
+        java.util.List<String> out = new java.util.ArrayList<>();
+        String saved = sp(c).getString("pinned", "");
+        for (String s : saved.split(",")) if (!s.isEmpty()) out.add(s);
+        return out;
+    }
+
+    static void setPinned(Context c, java.util.List<String> list) {
+        sp(c).edit().putString("pinned", android.text.TextUtils.join(",", list)).apply();
+    }
+
+    static boolean isPinned(Context c, String pkg) { return pinned(c).contains(pkg); }
+
+    /** Una volta sola: Opifex, Dimmispensa e Salvadanaio accanto all'orologio, avvisi di Opifex attivi. */
+    private static void migratePinned(Context c) {
+        SharedPreferences p = sp(c);
+        if (p.getBoolean("pinnedInit", false)) return;
+        java.util.List<String> list = new java.util.ArrayList<>();
+        for (String pkg : new String[]{OPIFEX, DIMMISPENSA, SALVADANAIO}) list.add(pkg);
+        Set<String> notif = new HashSet<>(p.getStringSet("notif", new HashSet<>()));
+        notif.add(OPIFEX);
+        p.edit().putString("pinned", android.text.TextUtils.join(",", list))
+                .putStringSet("notif", notif).putBoolean("pinnedInit", true).apply();
+    }
+
     private static void ensureDefaults(Context c) {
         SharedPreferences p = sp(c);
-        if (p.getBoolean("init", false)) return;
+        if (p.getBoolean("init", false)) { migratePinned(c); return; }
         String dialer = defaultDialer(c);
         String sms = defaultSms(c);
         String camera = resolvePkg(c, new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA));
@@ -101,6 +134,7 @@ final class Prefs {
         // il servizio "telefono" di sistema che mostra le chiamate perse
         notif.add("com.android.server.telecom");
         p.edit().putStringSet("home", home).putStringSet("notif", notif).putBoolean("init", true).apply();
+        migratePinned(c);
     }
 
     static String defaultDialer(Context c) {

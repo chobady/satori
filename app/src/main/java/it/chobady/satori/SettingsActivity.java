@@ -139,12 +139,14 @@ public class SettingsActivity extends Base {
         col.addView(text("Per ogni app scegli:", 15, Prefs.DIM, Prefs.LIGHT));
         col.addView(text("HOME = compare nella lista (max " + Prefs.MAX_HOME_APPS + ")", 15, Prefs.DIM, Prefs.LIGHT));
         col.addView(text("AVVISI = le sue notifiche compaiono in home", 15, Prefs.DIM, Prefs.LIGHT));
+        col.addView(text("★ = icona accanto all'orologio (max " + Prefs.MAX_PINNED + ")", 15, Prefs.DIM, Prefs.LIGHT));
         col.addView(space(12));
 
         LinearLayout header = row();
         header.addView(text("", 12, Prefs.DIM, Prefs.MEDIUM), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(colLabel("HOME"));
         header.addView(colLabel("AVVISI"));
+        header.addView(colLabel("★"));
         col.addView(header);
 
         Map<String, String> webApps = Shortcuts.all(this);
@@ -193,6 +195,26 @@ public class SettingsActivity extends Base {
             CheckBox cn = checkbox(notif.contains(key));
             cn.setOnCheckedChangeListener((cb, on) -> { if (on) notif.add(key); else notif.remove(key); });
             r.addView(cn, cellParams());
+        }
+        if (web) {
+            r.addView(new android.view.View(this), cellParams());
+        } else {
+            CheckBox cp = checkbox(Prefs.isPinned(this, key));
+            cp.setOnCheckedChangeListener((cb, on) -> {
+                java.util.List<String> pins = Prefs.pinned(this);
+                if (on && !pins.contains(key)) {
+                    if (pins.size() >= Prefs.MAX_PINNED) {
+                        cb.setChecked(false);
+                        toast("Massimo " + Prefs.MAX_PINNED + " icone accanto all'orologio");
+                        return;
+                    }
+                    pins.add(key);
+                } else if (!on) {
+                    pins.remove(key);
+                }
+                Prefs.setPinned(this, pins);
+            });
+            r.addView(cp, cellParams());
         }
         col.addView(r);
     }
@@ -262,7 +284,7 @@ public class SettingsActivity extends Base {
     }
 
     private LinearLayout.LayoutParams cellParams() {
-        return new LinearLayout.LayoutParams(dp(64), ViewGroup.LayoutParams.WRAP_CONTENT);
+        return new LinearLayout.LayoutParams(dp(52), ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
     private CheckBox checkbox(boolean on) {

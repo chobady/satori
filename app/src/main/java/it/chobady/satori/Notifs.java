@@ -48,10 +48,13 @@ final class Notifs {
             if (TextUtils.isEmpty(title) && TextUtils.isEmpty(body)) continue;
             out.add(s);
         }
-        // WhatsApp prima, poi le più recenti
+        // WhatsApp prima, poi le app fondamentali (es. promemoria Opifex), poi le più recenti
+        final java.util.List<String> pinned = Prefs.pinned(c);
         Collections.sort(out, (a, b) -> {
             int wa = Boolean.compare(isWhatsApp(b), isWhatsApp(a));
             if (wa != 0) return wa;
+            int pn = Boolean.compare(pinned.contains(b.getPackageName()), pinned.contains(a.getPackageName()));
+            if (pn != 0) return pn;
             return Long.compare(b.getPostTime(), a.getPostTime());
         });
         return out;

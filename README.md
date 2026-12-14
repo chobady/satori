@@ -55,6 +55,10 @@ Installa Satori anche nel profilo secondario dove tieni social e giochi (es. "Sv
 
 In *strumenti → metti in pausa satori*: ricopia una frase identica (niente incolla) e per 5 minuti il tasto Home apre il launcher di sistema. Ogni pausa della stessa giornata aggiunge una frase in più (fino a 5). Se esci a metà, si ricomincia. Allo scadere Satori torna da solo; dalla notifica puoi tornare subito. Le pause del giorno compaiono nelle statistiche.
 
+## App fondamentali accanto all'orologio
+
+Opifex, Dimmispensa e Salvadanaio compaiono come icone su base nera accanto all'orologio (il disegno dell'icona senza lo sfondo colorato). Le notifiche di Opifex sono attive di base e stanno in cima, subito dopo WhatsApp. Nelle impostazioni, la colonna ★ sceglie quali app mettere accanto all'orologio (max 4).
+
 ## Modalità IPERZEN
 
 Tocca "iperzen" in fondo alla home: schermo nero con solo l'ora, notifiche silenziate (non disturbare). Resta attiva anche se premi Home. Per uscire tieni premuto lo schermo per 2 secondi.
