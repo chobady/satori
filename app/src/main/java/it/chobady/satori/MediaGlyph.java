@@ -17,9 +17,11 @@ final class MediaGlyph extends Drawable {
     private final int kind;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
+    private final int size;
 
-    MediaGlyph(int kind, int color, float roundPx) {
+    MediaGlyph(int kind, int color, float roundPx, int sizePx) {
         this.kind = kind;
+        this.size = sizePx;
         p.setColor(color);
         p.setStyle(Paint.Style.FILL);
         if (roundPx > 0) p.setPathEffect(new CornerPathEffect(roundPx));
@@ -60,6 +62,8 @@ final class MediaGlyph extends Drawable {
         c.drawPath(path, p);
     }
 
+    @Override public int getIntrinsicWidth() { return size; }
+    @Override public int getIntrinsicHeight() { return size; }
     @Override public void setAlpha(int a) { p.setAlpha(a); invalidateSelf(); }
     @Override public void setColorFilter(ColorFilter f) { p.setColorFilter(f); invalidateSelf(); }
     @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }

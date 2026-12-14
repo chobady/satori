@@ -224,10 +224,11 @@ abstract class Base extends Activity {
 
     private View mediaButton(int kind, String desc, Runnable action, Runnable after) {
         android.widget.ImageView b = new android.widget.ImageView(this);
-        b.setImageDrawable(new MediaGlyph(kind, Prefs.FG, Prefs.TERMINAL ? 0 : dp(2)));
-        b.setContentDescription(desc);
         boolean main = kind == MediaGlyph.PLAY || kind == MediaGlyph.PAUSE;
-        int pad = main ? dp(11) : dp(13);
+        int size = main ? dp(22) : dp(18);
+        b.setImageDrawable(new MediaGlyph(kind, Prefs.FG, Prefs.TERMINAL ? 0 : dp(2), size));
+        b.setContentDescription(desc);
+        int pad = (dp(44) - size) / 2; // area da toccare di 44dp
         b.setPadding(pad, pad, pad, pad);
         b.setOnClickListener(v -> {
             try { action.run(); } catch (Exception ignored) { }
