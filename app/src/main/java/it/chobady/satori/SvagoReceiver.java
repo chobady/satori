@@ -11,6 +11,9 @@ public class SvagoReceiver extends BroadcastReceiver {
         String a = i.getAction();
         if (Intent.ACTION_BOOT_COMPLETED.equals(a)) {
             if (Svago.active(c)) Svago.newSession(c);
+            else Summary.schedule(c);
+        } else if (Summary.ACTION.equals(a)) {
+            Summary.show(c);
         } else if (Svago.ACTION_REMIND.equals(a)) {
             Svago.remind(c);
         }

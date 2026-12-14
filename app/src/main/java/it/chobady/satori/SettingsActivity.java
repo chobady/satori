@@ -133,6 +133,34 @@ public class SettingsActivity extends Base {
         });
         col.addView(update);
 
+        // --- schermata di blocco: meteo e prossimo impegno ---
+        String cityName = Glance.city(this);
+        TextView city = button(cityName.isEmpty() ? "Meteo sulla schermata di blocco: scegli la città" : "Meteo: " + cityName + "  (tocca per cambiare)", null);
+        city.setOnClickListener(v -> askCity(city));
+        col.addView(city);
+
+        Switch event = new Switch(this);
+        event.setText("Prossimo impegno sulla schermata di blocco");
+        styleSwitch(event);
+        event.setChecked(Glance.eventOn(this) && Glance.calendarGranted(this));
+        event.setOnCheckedChangeListener((s, on) -> {
+            Glance.setEventOn(this, on);
+            if (on && !Glance.calendarGranted(this) && Build.VERSION.SDK_INT >= 23) {
+                requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR}, 6);
+            }
+        });
+        col.addView(event);
+
+        Switch summary = new Switch(this);
+        summary.setText("Riepilogo serale alle 21");
+        styleSwitch(summary);
+        summary.setChecked(Summary.enabled(this));
+        summary.setOnCheckedChangeListener((s, on) -> Summary.setEnabled(this, on));
+        col.addView(summary);
+
+        col.addView(button(Integrations.opifexToken(this).isEmpty() ? "Codice di Opifex per i pensieri veloci: da inserire" : "Codice di Opifex per i pensieri veloci ✓",
+                v -> Integrations.askOpifexToken(this, null)));
+
         col.addView(button("Fatto", v -> finish()));
 
         col.addView(space(24));
@@ -221,6 +249,41 @@ public class SettingsActivity extends Base {
 
     private static String svagoLabel(int min) {
         return min <= 0 ? "Promemoria svago: spento" : "Promemoria svago: ogni " + min + " min";
+    }
+
+    private void styleSwitch(Switch s) {
+        s.setTextColor(Prefs.FG);
+        s.setTextSize(16);
+        s.setTypeface(Prefs.REGULAR);
+        s.setPadding(dp(14), dp(10), dp(4), dp(10));
+    }
+
+    private void askCity(TextView label) {
+        android.widget.EditText e = new android.widget.EditText(this);
+        e.setHint("es. Milano");
+        e.setText(Glance.city(this));
+        e.setTextColor(Prefs.FG);
+        e.setHintTextColor(Prefs.DIM);
+        LinearLayout box = new LinearLayout(this);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+        box.addView(e, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("Città per il meteo")
+                .setView(box)
+                .setPositiveButton("Cerca", (d, w) -> {
+                    String q = e.getText().toString().trim();
+                    if (q.isEmpty()) return;
+                    new Thread(() -> {
+                        String found = Glance.setCity(this, q);
+                        runOnUiThread(() -> {
+                            if (found == null) { toast("Città non trovata (serve internet)"); return; }
+                            label.setText("Meteo: " + found + "  (tocca per cambiare)");
+                            toast("Meteo di " + found + " sulla schermata di blocco");
+                        });
+                    }).start();
+                })
+                .setNegativeButton("Annulla", null)
+                .show();
     }
 
     private boolean overlayOk() {

@@ -42,6 +42,7 @@ public class MainActivity extends Base {
     private TextView battView;
     private TextView statsLine;
     private LinearLayout dock;
+    private static boolean askedNotif;
     private final Runnable refresher = this::refresh;
     // in modalità svago aggiorna il contatore ogni minuto
     private final Runnable minuteTick = new Runnable() {
@@ -78,6 +79,14 @@ public class MainActivity extends Base {
         }
         refresh();
         Updater.check(this, false, this::refresh);
+        if (!Svago.active(this)) {
+            Summary.schedule(this);
+            if (Summary.enabled(this) && Build.VERSION.SDK_INT >= 33 && !askedNotif
+                    && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                askedNotif = true;
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 5);
+            }
+        }
         if (Svago.active(this)) {
             Svago.schedule(this);
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -190,6 +199,9 @@ public class MainActivity extends Base {
             iv.setImageDrawable(d);
             iv.setContentDescription(Prefs.label(this, pkg));
             iv.setOnClickListener(v -> launch(pkg));
+            if (Integrations.hasShortcut(pkg)) {
+                iv.setOnLongClickListener(v -> { Integrations.longPress(this, pkg); return true; });
+            }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
             lp.leftMargin = dp(10);
             dock.addView(iv, lp);

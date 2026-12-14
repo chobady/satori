@@ -59,6 +59,12 @@ In *strumenti → metti in pausa satori*: ricopia una frase identica (niente inc
 
 Opifex, Dimmispensa e Salvadanaio compaiono come icone su base nera accanto all'orologio (il disegno dell'icona senza lo sfondo colorato). Le notifiche di Opifex sono attive di base e stanno in cima, subito dopo WhatsApp. Nelle impostazioni, la colonna ★ sceglie quali app mettere accanto all'orologio (max 4).
 
+## Scorciatoie, riepilogo, meteo e calendario
+
+- Tieni premuta un'icona accanto all'orologio: **Opifex** → pensiero veloce (va all'indirizzo di cattura di Opifex, serve il codice CAPTURE_TOKEN una volta); **Dimmispensa** → aggiungi prodotti o aggiungi alla lista della spesa; **Salvadanaio** → spesa veloce (si apre già compilata, la confermi).
+- **Riepilogo serale** alle 21: tempo schermo, accensioni e pause rispetto a ieri.
+- **Schermata di blocco**: meteo (Open-Meteo, gratuito, senza account; la città si sceglie nelle impostazioni) e prossimo impegno del calendario del telefono.
+
 ## Modalità IPERZEN
 
 Tocca "iperzen" in fondo alla home: schermo nero con solo l'ora, notifiche silenziate (non disturbare). Resta attiva anche se premi Home. Per uscire tieni premuto lo schermo per 2 secondi.

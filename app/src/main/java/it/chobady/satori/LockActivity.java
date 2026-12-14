@@ -25,6 +25,7 @@ public class LockActivity extends Base {
 
     private LinearLayout notifBox;
     private TextView battView;
+    private TextView weatherView, eventView;
     private float downY = -1;
     private final Runnable refresher = this::render;
 
@@ -79,6 +80,15 @@ public class LockActivity extends Base {
         sub.addView(battView);
         root.addView(sub);
 
+        weatherView = text("", 15, Prefs.DIM, Prefs.LIGHT);
+        weatherView.setPadding(0, dp(10), 0, 0);
+        root.addView(weatherView);
+        eventView = text("", 15, Prefs.FG, Prefs.LIGHT);
+        eventView.setPadding(0, dp(4), 0, 0);
+        eventView.setSingleLine(true);
+        eventView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        root.addView(eventView);
+
         notifBox = new LinearLayout(this);
         notifBox.setOrientation(LinearLayout.VERTICAL);
         notifBox.setPadding(0, dp(44), 0, 0);
@@ -106,6 +116,25 @@ public class LockActivity extends Base {
 
     @Override public void onBackPressed() { /* niente */ }
 
+    /** Meteo e prossimo impegno sotto la data. */
+    private void renderGlance() {
+        String w = Glance.cachedWeather(this);
+        weatherView.setText(w);
+        weatherView.setVisibility(w.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+        if (Glance.weatherStale(this)) {
+            new Thread(() -> {
+                String fresh = Glance.refreshWeather(this);
+                runOnUiThread(() -> {
+                    weatherView.setText(fresh);
+                    weatherView.setVisibility(fresh.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+                });
+            }).start();
+        }
+        String ev = Glance.nextEvent(this);
+        eventView.setText(ev.isEmpty() ? "" : "◷  " + ev);
+        eventView.setVisibility(ev.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+    }
+
     private void render() {
         Intent batt = registerReceiver(null, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (batt != null) {
@@ -114,6 +143,7 @@ public class LockActivity extends Base {
             if (level >= 0) battView.setText("  ·  " + Math.round(level * 100f / scale) + "%");
         }
 
+        renderGlance();
         notifBox.removeAllViews();
         List<StatusBarNotification> list = Notifs.visible(this);
         int shown = 0;
