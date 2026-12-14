@@ -136,6 +136,15 @@ final class Prefs {
 
     static void setLockScreen(Context c, boolean v) { sp(c).edit().putBoolean("lockScreen", v).apply(); }
 
+    /** App a cui Satori ha tolto internet (vedi NetBlock). */
+    static Set<String> netBlocked(Context c) {
+        return new HashSet<>(sp(c).getStringSet("netBlocked", new HashSet<>()));
+    }
+
+    static void setNetBlocked(Context c, Set<String> s) {
+        sp(c).edit().putStringSet("netBlocked", new HashSet<>(s)).apply();
+    }
+
     static boolean iperzen(Context c) { return sp(c).getBoolean("iperzen", false); }
 
     static void setIperzen(Context c, boolean v) { sp(c).edit().putBoolean("iperzen", v).apply(); }

@@ -77,6 +77,11 @@ public class MainActivity extends Base {
         if (Prefs.listenerEnabled(this) && !NotifService.connected() && Build.VERSION.SDK_INT >= 24) {
             try { NotificationListenerService.requestRebind(new ComponentName(this, NotifService.class)); } catch (Exception ignored) { }
         }
+        // dopo un riavvio la VPN delle app senza internet si riaccende da sola
+        if (!Prefs.netBlocked(this).isEmpty() && !NetBlock.running() && android.net.VpnService.prepare(this) == null) {
+            NetBlock.apply(this);
+            notifBox.postDelayed(this::refresh, 500);
+        }
         refresh();
         Updater.check(this, false, this::refresh);
         if (!Svago.active(this)) {
@@ -481,16 +486,70 @@ public class MainActivity extends Base {
             appsBox.addView(text("Tieni premuto l'orologio per scegliere le tue app.", 15, Prefs.DIM, Prefs.LIGHT));
             return;
         }
+        Set<String> offline = NetBlock.running() ? Prefs.netBlocked(this) : new HashSet<>();
         for (String pkg : apps) {
             String label = entryLabel(pkg).toLowerCase(Locale.getDefault());
+            boolean off = offline.contains(pkg);
+            String tag = off ? (Prefs.TERMINAL ? "  [offline]" : "  · offline") : "";
             TextView t = Prefs.TERMINAL
-                    ? text("> " + label + (withNews.contains(pkg) ? "  *" : ""), 24, Prefs.FG, Prefs.LIGHT)
-                    : text(label + (withNews.contains(pkg) ? "  •" : ""), 26, Prefs.FG, Prefs.LIGHT);
+                    ? text("> " + label + (withNews.contains(pkg) ? "  *" : "") + tag, 24, Prefs.FG, Prefs.LIGHT)
+                    : text(label + (withNews.contains(pkg) ? "  •" : "") + tag, 26, Prefs.FG, Prefs.LIGHT);
+            if (off) t.setAlpha(0.45f);
+            if (!Shortcuts.isShortcut(pkg)) {
+                t.setOnLongClickListener(x -> { toggleNet(pkg); return true; });
+            }
             int v = Prefs.dp(this, Prefs.TERMINAL ? 5 : 7);
             t.setPadding(0, v, 0, v);
             t.setOnClickListener(x -> openEntry(pkg));
             appsBox.addView(t);
         }
+    }
+
+    private static final int REQ_VPN = 4711;
+    private String pendingNetPkg;
+
+    /** Tieni premuto sul nome: l'app resta senza internet finché non tieni premuto di nuovo. */
+    private void toggleNet(String pkg) {
+        Set<String> blocked = Prefs.netBlocked(this);
+        String name = Prefs.label(this, pkg);
+        boolean wasOff = blocked.contains(pkg) && NetBlock.running();
+        if (wasOff) blocked.remove(pkg); else blocked.add(pkg);
+        Prefs.setNetBlocked(this, blocked);
+        if (!wasOff) {
+            Intent consent = android.net.VpnService.prepare(this);
+            if (consent != null) {
+                // la prima volta Android chiede di permettere la "VPN" di Satori
+                pendingNetPkg = pkg;
+                try { startActivityForResult(consent, REQ_VPN); return; }
+                catch (Exception e) {
+                    blocked.remove(pkg);
+                    Prefs.setNetBlocked(this, blocked);
+                    toast("Android non permette a Satori di creare la VPN");
+                    return;
+                }
+            }
+        }
+        NetBlock.apply(this);
+        toast(wasOff ? name + " ha di nuovo internet" : name + " senza internet · tieni premuto di nuovo per ridarglielo");
+        notifBox.postDelayed(this::refresh, 500);
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_VPN) return;
+        String pkg = pendingNetPkg;
+        pendingNetPkg = null;
+        if (res == RESULT_OK) {
+            NetBlock.apply(this);
+            if (pkg != null) toast(Prefs.label(this, pkg) + " senza internet · tieni premuto di nuovo per ridarglielo");
+        } else if (pkg != null) {
+            Set<String> blocked = Prefs.netBlocked(this);
+            blocked.remove(pkg);
+            Prefs.setNetBlocked(this, blocked);
+            toast("Serve il permesso VPN per togliere internet alle app");
+        }
+        notifBox.postDelayed(this::refresh, 500);
     }
 
     // una voce della home è un'app (pacchetto) o una web app/scorciatoia ("sc:…")
