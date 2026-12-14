@@ -12,6 +12,7 @@ import android.service.notification.StatusBarNotification;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
@@ -153,52 +154,12 @@ public class LockActivity extends Base {
         sunView.setVisibility(s.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
     }
 
-    /** Riquadro musica: titolo, artista e indietro / pausa / avanti. */
+    /** Riquadro musica: copertina, titolo, artista e ⏮ ▶/⏸ ⏭. */
     private void renderMusic() {
         musicBox.removeAllViews();
-        android.media.session.MediaController mc = Music.current(this);
-        if (mc == null || mc.getMetadata() == null) { musicBox.setVisibility(android.view.View.GONE); return; }
-        android.media.MediaMetadata md = mc.getMetadata();
-        CharSequence title = md.getText(android.media.MediaMetadata.METADATA_KEY_TITLE);
-        CharSequence artist = md.getText(android.media.MediaMetadata.METADATA_KEY_ARTIST);
-        if (TextUtils.isEmpty(title)) { musicBox.setVisibility(android.view.View.GONE); return; }
-        musicBox.setVisibility(android.view.View.VISIBLE);
-
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.HORIZONTAL);
-        box.setGravity(Gravity.CENTER_VERTICAL);
-        box.setBackground(card(false));
-        box.setPadding(dp(16), dp(10), dp(6), dp(10));
-
-        LinearLayout info = new LinearLayout(this);
-        info.setOrientation(LinearLayout.VERTICAL);
-        TextView t = text("♪  " + title, 15, Prefs.FG, Prefs.MEDIUM);
-        t.setSingleLine(true);
-        t.setEllipsize(TextUtils.TruncateAt.END);
-        info.addView(t);
-        String sub = (artist != null ? artist + "  ·  " : "") + Prefs.label(this, mc.getPackageName()).toLowerCase();
-        TextView a = text(sub, 12, Prefs.DIM, Prefs.LIGHT);
-        a.setSingleLine(true);
-        a.setEllipsize(TextUtils.TruncateAt.END);
-        info.addView(a);
-        box.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        android.media.session.MediaController.TransportControls tc = mc.getTransportControls();
-        boolean playing = Music.isPlaying(mc);
-        box.addView(musicButton("«", tc::skipToPrevious));
-        box.addView(musicButton(playing ? "pausa" : "play", playing ? tc::pause : tc::play));
-        box.addView(musicButton("»", tc::skipToNext));
-        musicBox.addView(box);
-    }
-
-    private TextView musicButton(String label, Runnable action) {
-        TextView b = text(label, 16, Prefs.FG, Prefs.LIGHT);
-        b.setPadding(dp(10), dp(10), dp(10), dp(10));
-        b.setOnClickListener(v -> {
-            try { action.run(); } catch (Exception ignored) { }
-            musicBox.postDelayed(this::renderMusic, 400);
-        });
-        return b;
+        View card = musicCard(Music.current(this), this::renderMusic, null);
+        musicBox.setVisibility(card == null ? View.GONE : View.VISIBLE);
+        if (card != null) musicBox.addView(card);
     }
 
     private void showEvent() {

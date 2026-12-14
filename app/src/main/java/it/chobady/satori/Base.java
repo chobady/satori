@@ -157,6 +157,98 @@ abstract class Base extends Activity {
         return col;
     }
 
+    /**
+     * Riquadro musica (home e schermata di blocco): copertina, titolo, artista e
+     * i comandi ⏮ ▶/⏸ ⏭. Null se non suona niente.
+     */
+    protected View musicCard(android.media.session.MediaController mc, Runnable after, View.OnClickListener onInfo) {
+        if (mc == null || mc.getMetadata() == null) return null;
+        android.media.MediaMetadata md = mc.getMetadata();
+        CharSequence title = md.getText(android.media.MediaMetadata.METADATA_KEY_TITLE);
+        CharSequence artist = md.getText(android.media.MediaMetadata.METADATA_KEY_ARTIST);
+        if (android.text.TextUtils.isEmpty(title)) return null;
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        box.setBackground(card(false));
+        box.setPadding(dp(10), dp(10), dp(4), dp(10));
+
+        android.graphics.Bitmap art = cover(md);
+        if (art != null) {
+            android.widget.ImageView img = new android.widget.ImageView(this);
+            img.setImageBitmap(art);
+            img.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            final float radius = Prefs.TERMINAL ? 0 : dp(8);
+            img.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(View v, android.graphics.Outline o) {
+                    o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radius);
+                }
+            });
+            img.setClipToOutline(true);
+            if (Prefs.TERMINAL && Build.VERSION.SDK_INT >= 23) {
+                GradientDrawable frame = new GradientDrawable();
+                frame.setStroke(Math.max(1, dp(1)), Prefs.DIM);
+                img.setForeground(frame);
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(52), dp(52));
+            lp.rightMargin = dp(12);
+            box.addView(img, lp);
+        } else {
+            box.setPadding(dp(16), dp(10), dp(4), dp(10));
+        }
+
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        TextView t = text(String.valueOf(title), 15, Prefs.FG, Prefs.MEDIUM);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        info.addView(t);
+        String sub = (artist != null ? artist + "  ·  " : "") + Prefs.label(this, mc.getPackageName()).toLowerCase(java.util.Locale.getDefault());
+        TextView a = text(sub, 12, Prefs.DIM, Prefs.LIGHT);
+        a.setSingleLine(true);
+        a.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        a.setPadding(0, dp(2), 0, 0);
+        info.addView(a);
+        if (onInfo != null) info.setOnClickListener(onInfo);
+        box.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        android.media.session.MediaController.TransportControls tc = mc.getTransportControls();
+        boolean playing = Music.isPlaying(mc);
+        box.addView(mediaButton(MediaGlyph.PREV, "Brano precedente", tc::skipToPrevious, after));
+        box.addView(mediaButton(playing ? MediaGlyph.PAUSE : MediaGlyph.PLAY, playing ? "Pausa" : "Riproduci",
+                playing ? tc::pause : tc::play, after));
+        box.addView(mediaButton(MediaGlyph.NEXT, "Brano successivo", tc::skipToNext, after));
+        return box;
+    }
+
+    private View mediaButton(int kind, String desc, Runnable action, Runnable after) {
+        android.widget.ImageView b = new android.widget.ImageView(this);
+        b.setImageDrawable(new MediaGlyph(kind, Prefs.FG, Prefs.TERMINAL ? 0 : dp(2)));
+        b.setContentDescription(desc);
+        boolean main = kind == MediaGlyph.PLAY || kind == MediaGlyph.PAUSE;
+        int pad = main ? dp(11) : dp(13);
+        b.setPadding(pad, pad, pad, pad);
+        b.setOnClickListener(v -> {
+            try { action.run(); } catch (Exception ignored) { }
+            if (after != null) v.postDelayed(after, 400);
+        });
+        return b;
+    }
+
+    /** Copertina del brano, se l'app che suona la fornisce. */
+    private static android.graphics.Bitmap cover(android.media.MediaMetadata md) {
+        String[] keys = {android.media.MediaMetadata.METADATA_KEY_ALBUM_ART,
+                android.media.MediaMetadata.METADATA_KEY_ART, android.media.MediaMetadata.METADATA_KEY_DISPLAY_ICON};
+        for (String k : keys) {
+            try {
+                android.graphics.Bitmap b = md.getBitmap(k);
+                if (b != null) return b;
+            } catch (Exception ignored) { }
+        }
+        return null;
+    }
+
     /** Righe orizzontali scure, come su un vecchio monitor a tubo catodico. */
     static final class Scanlines extends android.graphics.drawable.Drawable {
         private final android.graphics.Paint p = new android.graphics.Paint();

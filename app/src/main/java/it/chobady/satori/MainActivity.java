@@ -409,52 +409,9 @@ public class MainActivity extends Base {
     /** Mini lettore: cosa suona + indietro / pausa / avanti. */
     private View musicCard() {
         android.media.session.MediaController mc = Music.current(this);
-        if (mc == null || mc.getMetadata() == null) return null;
-        android.media.MediaMetadata md = mc.getMetadata();
-        CharSequence title = md.getText(android.media.MediaMetadata.METADATA_KEY_TITLE);
-        CharSequence artist = md.getText(android.media.MediaMetadata.METADATA_KEY_ARTIST);
-        if (TextUtils.isEmpty(title)) return null;
-
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.HORIZONTAL);
-        box.setGravity(Gravity.CENTER_VERTICAL);
-        box.setBackground(card(false));
-        box.setPadding(dp(16), dp(10), dp(8), dp(10));
-
-        LinearLayout info = new LinearLayout(this);
-        info.setOrientation(LinearLayout.VERTICAL);
-        TextView t = text("♪  " + title, 15, Prefs.FG, Prefs.MEDIUM);
-        t.setSingleLine(true);
-        t.setEllipsize(TextUtils.TruncateAt.END);
-        info.addView(t);
-        String sub = (artist != null ? artist + "  ·  " : "") + Prefs.label(this, mc.getPackageName()).toLowerCase(Locale.getDefault());
-        TextView a = text(sub, 12, Prefs.DIM, Prefs.LIGHT);
-        a.setSingleLine(true);
-        a.setEllipsize(TextUtils.TruncateAt.END);
-        info.addView(a);
-        info.setOnClickListener(v -> {
-            try {
-                if (mc.getSessionActivity() != null) { mc.getSessionActivity().send(); return; }
-            } catch (Exception ignored) { }
-            launch(mc.getPackageName());
-        });
-        box.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        android.media.session.MediaController.TransportControls tc = mc.getTransportControls();
-        box.addView(musicButton("«", v -> tc.skipToPrevious()));
-        box.addView(musicButton(Music.isPlaying(mc) ? "pausa" : "play", v -> { if (Music.isPlaying(mc)) tc.pause(); else tc.play(); }));
-        box.addView(musicButton("»", v -> tc.skipToNext()));
-        return box;
-    }
-
-    private TextView musicButton(String label, View.OnClickListener l) {
-        TextView b = text(label, 16, Prefs.FG, Prefs.LIGHT);
-        b.setPadding(dp(10), dp(8), dp(10), dp(8));
-        b.setOnClickListener(v -> {
-            try { l.onClick(v); } catch (Exception ignored) { }
-            notifBox.postDelayed(this::refresh, 400);
-        });
-        return b;
+        if (mc == null) return null;
+        String pkg = mc.getPackageName();
+        return musicCard(mc, this::refresh, v -> launch(pkg));
     }
 
     private void openNotification(StatusBarNotification s) {

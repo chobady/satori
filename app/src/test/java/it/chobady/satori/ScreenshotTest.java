@@ -126,5 +126,40 @@ public class ScreenshotTest {
 
     @Test public void terminale() throws Exception { all(Prefs.THEME_TERMINAL); }
 
+    /** Il riquadro musica da solo, con una copertina finta. */
+    private void music(String theme) throws Exception {
+        prepare(theme);
+        Context c = RuntimeEnvironment.getApplication();
+        android.media.session.MediaSession ses = new android.media.session.MediaSession(c, "demo");
+        Bitmap art = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
+        new Canvas(art).drawColor(0xFFB0573A);
+        ses.setMetadata(new android.media.MediaMetadata.Builder()
+                .putString(android.media.MediaMetadata.METADATA_KEY_TITLE, "Teardrop")
+                .putString(android.media.MediaMetadata.METADATA_KEY_ARTIST, "Massive Attack")
+                .putBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART, art).build());
+        ses.setPlaybackState(new android.media.session.PlaybackState.Builder()
+                .setState(android.media.session.PlaybackState.STATE_PLAYING, 0, 1f).build());
+        android.media.session.MediaController mc = new android.media.session.MediaController(c, ses.getSessionToken());
+        try {
+            SettingsActivity a = Robolectric.buildActivity(SettingsActivity.class).setup().get();
+            android.widget.LinearLayout col = new android.widget.LinearLayout(a);
+            col.setOrientation(android.widget.LinearLayout.VERTICAL);
+            col.setBackgroundColor(Prefs.BG);
+            col.setPadding(60, 200, 60, 0);
+            View card = a.musicCard(mc, null, null);
+            if (card != null) col.addView(card);
+            a.setContentView(col);
+            shot(a, "musica-" + theme);
+        } catch (Throwable e) {
+            File dir = new File("build/screens");
+            dir.mkdirs();
+            try (java.io.PrintWriter w = new java.io.PrintWriter(new File(dir, "musica-" + theme + ".err.txt"))) { e.printStackTrace(w); }
+        }
+    }
+
+    @Test public void musicaTerminale() throws Exception { music(Prefs.THEME_TERMINAL); }
+
+    @Test public void musicaClassico() throws Exception { music(Prefs.THEME_CLASSIC); }
+
     @Test public void classico() throws Exception { all(Prefs.THEME_CLASSIC); }
 }
