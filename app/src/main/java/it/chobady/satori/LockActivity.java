@@ -85,7 +85,8 @@ public class LockActivity extends Base {
         root.addView(weatherView);
         eventView = text("", 15, Prefs.FG, Prefs.LIGHT);
         eventView.setPadding(0, dp(4), 0, 0);
-        eventView.setSingleLine(true);
+        eventView.setMaxLines(2);
+        eventView.setLineSpacing(dp(4), 1f);
         eventView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         root.addView(eventView);
 
@@ -138,9 +139,15 @@ public class LockActivity extends Base {
     }
 
     private void showEvent() {
-        String ev = Glance.nextEvent(this);
-        eventView.setText(ev.isEmpty() ? "" : "◷  " + ev);
-        eventView.setVisibility(ev.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+        // i prossimi 2 impegni, uno per riga
+        java.util.List<String> evs = Glance.nextEvents(this, 2);
+        StringBuilder sb = new StringBuilder();
+        for (String e : evs) {
+            if (sb.length() > 0) sb.append('\n');
+            sb.append("◷  ").append(e.length() > 42 ? e.substring(0, 41) + "…" : e);
+        }
+        eventView.setText(sb.toString());
+        eventView.setVisibility(evs.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
     }
 
     private void render() {

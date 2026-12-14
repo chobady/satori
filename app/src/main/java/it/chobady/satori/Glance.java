@@ -144,14 +144,28 @@ final class Glance {
      * Gli eventi del calendario "Opifex" (abbonato con ICSx5) si saltano: quelli arrivano freschi da Opifex.
      */
     static String nextEvent(Context c) {
-        if (!eventOn(c)) return "";
-        Cand cal = calendarNext(c), opx = opifexNext(c);
-        Cand best = cal == null ? opx : (opx == null ? cal : (opx.begin <= cal.begin ? opx : cal));
-        return best == null ? "" : best.label;
+        java.util.List<String> l = nextEvents(c, 1);
+        return l.isEmpty() ? "" : l.get(0);
     }
 
-    private static Cand calendarNext(Context c) {
-        if (!calendarGranted(c)) return null;
+    /** I prossimi "n" impegni, calendario e Opifex insieme, in ordine di tempo. */
+    static java.util.List<String> nextEvents(Context c, int n) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (!eventOn(c)) return out;
+        java.util.List<Cand> all = new java.util.ArrayList<>();
+        all.addAll(calendarNext(c, n));
+        all.addAll(opifexNext(c, n));
+        java.util.Collections.sort(all, (a, b) -> Long.compare(a.begin, b.begin));
+        for (Cand x : all) {
+            if (out.size() >= n) break;
+            if (!out.contains(x.label)) out.add(x.label);
+        }
+        return out;
+    }
+
+    private static java.util.List<Cand> calendarNext(Context c, int n) {
+        java.util.List<Cand> out = new java.util.ArrayList<>();
+        if (!calendarGranted(c)) return out;
         long now = System.currentTimeMillis();
         Uri.Builder b = CalendarContract.Instances.CONTENT_URI.buildUpon();
         ContentUris.appendId(b, now - 12 * 3600_000L);
@@ -160,8 +174,8 @@ final class Glance {
                 CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY,
                 CalendarContract.Instances.CALENDAR_DISPLAY_NAME};
         try (Cursor cur = c.getContentResolver().query(b.build(), cols, null, null, CalendarContract.Instances.BEGIN + " ASC")) {
-            if (cur == null) return null;
-            while (cur.moveToNext()) {
+            if (cur == null) return out;
+            while (cur.moveToNext() && out.size() < n) {
                 String calName = cur.getString(4);
                 if (calName != null && calName.trim().equalsIgnoreCase("Opifex") && !opifexCache(c).isEmpty()) continue;
                 String title = cur.getString(0);
@@ -175,10 +189,10 @@ final class Glance {
                 if (title == null || title.trim().isEmpty()) title = "impegno";
                 // per confrontarlo con Opifex: un evento "tutto il giorno" conta dall'inizio della sua giornata
                 long localBegin = allDay ? localStartOfUtcDay(begin) : begin;
-                return new Cand(localBegin, when(begin, allDay) + " · " + title.trim());
+                out.add(new Cand(localBegin, when(begin, allDay) + " · " + title.trim()));
             }
         } catch (Exception ignored) { }
-        return null;
+        return out;
     }
 
     private static long localStartOfUtcDay(long utcMidnight) {
@@ -208,17 +222,18 @@ final class Glance {
         }
     }
 
-    private static Cand opifexNext(Context c) {
+    private static java.util.List<Cand> opifexNext(Context c, int n) {
+        java.util.List<Cand> out = new java.util.ArrayList<>();
         String json = opifexCache(c);
-        if (json.isEmpty()) return null;
+        if (json.isEmpty()) return out;
         try {
             JSONArray next = new JSONObject(json).optJSONArray("next");
-            if (next == null) return null;
+            if (next == null) return out;
             long now = System.currentTimeMillis();
             SimpleDateFormat dayF = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
             SimpleDateFormat timeF = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
             String today = dayF.format(new Date());
-            for (int i = 0; i < next.length(); i++) {
+            for (int i = 0; i < next.length() && out.size() < n; i++) {
                 JSONObject o = next.getJSONObject(i);
                 String date = o.optString("date", ""), time = o.isNull("time") ? "" : o.optString("time", "");
                 String title = o.optString("title", "impegno");
@@ -230,10 +245,10 @@ final class Glance {
                     begin = timeF.parse(date + " " + time).getTime();
                     if (begin < now - 60 * 60_000L) continue; // elenco vecchio: già passato da un pezzo
                 }
-                return new Cand(begin, dayLabel(date, today) + (time.isEmpty() ? "" : " " + time) + " · " + title);
+                out.add(new Cand(begin, dayLabel(date, today) + (time.isEmpty() ? "" : " " + time) + " · " + title));
             }
         } catch (Exception ignored) { }
-        return null;
+        return out;
     }
 
     private static String dayLabel(String date, String today) {
