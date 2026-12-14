@@ -130,6 +130,14 @@ public class LockActivity extends Base {
                 });
             }).start();
         }
+        showEvent();
+        // Opifex: chiedo subito il prossimo impegno, così la schermata di blocco è sempre aggiornata
+        new Thread(() -> {
+            if (Glance.refreshOpifex(this)) runOnUiThread(this::showEvent);
+        }).start();
+    }
+
+    private void showEvent() {
         String ev = Glance.nextEvent(this);
         eventView.setText(ev.isEmpty() ? "" : "◷  " + ev);
         eventView.setVisibility(ev.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);

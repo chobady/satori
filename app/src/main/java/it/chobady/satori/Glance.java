@@ -132,32 +132,121 @@ final class Glance {
         return Build.VERSION.SDK_INT < 23 || c.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED;
     }
 
-    /** "oggi 15:30 · dentista", "domani · compleanno Anna", "gio 18 · 9:00 · treno"… o "" se niente nei prossimi 7 giorni. */
+    /** Un impegno candidato: inizio (ms) e testo già pronto. */
+    private static final class Cand {
+        final long begin; final String label;
+        Cand(long begin, String label) { this.begin = begin; this.label = label; }
+    }
+
+    /**
+     * Il prossimo impegno fra calendario del telefono e Opifex (il primo che arriva):
+     * "oggi 15:30 · dentista", "domani · compleanno Anna"… o "" se non c'è niente.
+     * Gli eventi del calendario "Opifex" (abbonato con ICSx5) si saltano: quelli arrivano freschi da Opifex.
+     */
     static String nextEvent(Context c) {
-        if (!eventOn(c) || !calendarGranted(c)) return "";
+        if (!eventOn(c)) return "";
+        Cand cal = calendarNext(c), opx = opifexNext(c);
+        Cand best = cal == null ? opx : (opx == null ? cal : (opx.begin <= cal.begin ? opx : cal));
+        return best == null ? "" : best.label;
+    }
+
+    private static Cand calendarNext(Context c) {
+        if (!calendarGranted(c)) return null;
         long now = System.currentTimeMillis();
         Uri.Builder b = CalendarContract.Instances.CONTENT_URI.buildUpon();
         ContentUris.appendId(b, now - 12 * 3600_000L);
         ContentUris.appendId(b, now + 7 * 24 * 3600_000L);
         String[] cols = {CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN,
-                CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY};
+                CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY,
+                CalendarContract.Instances.CALENDAR_DISPLAY_NAME};
         try (Cursor cur = c.getContentResolver().query(b.build(), cols, null, null, CalendarContract.Instances.BEGIN + " ASC")) {
-            if (cur == null) return "";
+            if (cur == null) return null;
             while (cur.moveToNext()) {
+                String calName = cur.getString(4);
+                if (calName != null && calName.trim().equalsIgnoreCase("Opifex") && !opifexCache(c).isEmpty()) continue;
                 String title = cur.getString(0);
                 long begin = cur.getLong(1), end = cur.getLong(2);
                 boolean allDay = cur.getInt(3) == 1;
                 if (allDay) {
-                    // gli eventi "tutto il giorno" sono salvati in UTC: li confronto per data
                     if (end <= startOfTodayUtc()) continue;
                 } else if (end < now) {
                     continue;
                 }
                 if (title == null || title.trim().isEmpty()) title = "impegno";
-                return when(begin, allDay) + " · " + title.trim();
+                // per confrontarlo con Opifex: un evento "tutto il giorno" conta dall'inizio della sua giornata
+                long localBegin = allDay ? localStartOfUtcDay(begin) : begin;
+                return new Cand(localBegin, when(begin, allDay) + " · " + title.trim());
             }
         } catch (Exception ignored) { }
-        return "";
+        return null;
+    }
+
+    private static long localStartOfUtcDay(long utcMidnight) {
+        Calendar u = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        u.setTimeInMillis(utcMidnight);
+        Calendar l = Calendar.getInstance();
+        l.clear();
+        l.set(u.get(Calendar.YEAR), u.get(Calendar.MONTH), u.get(Calendar.DAY_OF_MONTH));
+        return l.getTimeInMillis();
+    }
+
+    // ---------- Opifex, sempre aggiornato ----------
+
+    private static String opifexCache(Context c) { return sp(c).getString("opifexNext", ""); }
+
+    /** Chiede a Opifex i prossimi impegni. Da chiamare fuori dal thread UI. true se è arrivato qualcosa. */
+    static boolean refreshOpifex(Context c) {
+        String token = Integrations.opifexToken(c);
+        if (!eventOn(c) || token.isEmpty()) return false;
+        try {
+            String json = get("https://opifex-rho.vercel.app/api/feed?formato=json&k=" + Integrations.opifexFeedKey(token));
+            new JSONObject(json); // controllo che sia valido
+            sp(c).edit().putString("opifexNext", json).apply();
+            return true;
+        } catch (Exception e) {
+            return false; // niente rete: resta l'ultimo elenco salvato
+        }
+    }
+
+    private static Cand opifexNext(Context c) {
+        String json = opifexCache(c);
+        if (json.isEmpty()) return null;
+        try {
+            JSONArray next = new JSONObject(json).optJSONArray("next");
+            if (next == null) return null;
+            long now = System.currentTimeMillis();
+            SimpleDateFormat dayF = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            SimpleDateFormat timeF = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
+            String today = dayF.format(new Date());
+            for (int i = 0; i < next.length(); i++) {
+                JSONObject o = next.getJSONObject(i);
+                String date = o.optString("date", ""), time = o.isNull("time") ? "" : o.optString("time", "");
+                String title = o.optString("title", "impegno");
+                if (date.compareTo(today) < 0) continue;
+                long begin;
+                if (time.isEmpty()) {
+                    begin = dayF.parse(date).getTime();
+                } else {
+                    begin = timeF.parse(date + " " + time).getTime();
+                    if (begin < now - 60 * 60_000L) continue; // elenco vecchio: già passato da un pezzo
+                }
+                return new Cand(begin, dayLabel(date, today) + (time.isEmpty() ? "" : " " + time) + " · " + title);
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    private static String dayLabel(String date, String today) {
+        try {
+            SimpleDateFormat dayF = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            long d = dayF.parse(date).getTime(), t = dayF.parse(today).getTime();
+            long diff = Math.round((d - t) / 86_400_000.0);
+            if (diff <= 0) return "oggi";
+            if (diff == 1) return "domani";
+            return new SimpleDateFormat("EEE d", Locale.getDefault()).format(new Date(d));
+        } catch (Exception e) {
+            return date;
+        }
     }
 
     private static long startOfTodayUtc() {
