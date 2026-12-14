@@ -287,7 +287,10 @@ abstract class Base extends Activity {
             glow(sw);
         } else if (v instanceof android.widget.EditText) {
             android.widget.EditText e = (android.widget.EditText) v;
-            e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Prefs.DIM));
+            // Solo i campi con la riga standard di Android: colorare i riquadri di Satori
+            // li riempiva tutti di verde e il testo spariva (es. "scrivi…" di WhatsApp).
+            if (!(e.getBackground() instanceof GradientDrawable))
+                e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Prefs.DIM));
             e.setHighlightColor((Prefs.FG & 0x00FFFFFF) | 0x44000000);
             e.setHintTextColor(Prefs.DIM);
         }
