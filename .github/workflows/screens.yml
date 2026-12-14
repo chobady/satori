@@ -26,6 +26,7 @@ jobs:
           cp -r app/build/screens/. out/ 2>/dev/null || true
           cp -r app/build/test-results out/ 2>/dev/null || true
           cp app/build/test-failed.txt out/ 2>/dev/null || true
+          ls -la app/build/robolectric-jars > out/jars.txt 2>&1 || true
           cd out
           git init -q
           git checkout -q -b screens
