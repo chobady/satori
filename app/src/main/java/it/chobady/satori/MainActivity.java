@@ -129,11 +129,12 @@ public class MainActivity extends Base {
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(clock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        top.addView(clock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         dock = new LinearLayout(this);
         dock.setOrientation(LinearLayout.VERTICAL); // griglia 2×2, così l'ora resta grande
-        dock.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        top.addView(dock);
+        dock.setGravity(Gravity.CENTER);
+        // le icone stanno al centro dello spazio fra l'orologio e il bordo
+        top.addView(dock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(top);
 
         LinearLayout sub = new LinearLayout(this);
@@ -190,7 +191,7 @@ public class MainActivity extends Base {
     /** Le app fondamentali accanto all'orologio, icone su base nera. */
     private void renderDock() {
         dock.removeAllViews();
-        int size = dp(34);
+        int size = dp(42);
         LinearLayout row = null;
         int inRow = 0;
         for (String pkg : Prefs.pinned(this)) {
@@ -207,15 +208,16 @@ public class MainActivity extends Base {
             if (row == null || inRow == 2) {
                 row = new LinearLayout(this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.END);
+                row.setGravity(Gravity.CENTER);
                 LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rp.gravity = Gravity.END;
-                if (dock.getChildCount() > 0) rp.topMargin = dp(8);
+                rp.gravity = Gravity.CENTER_HORIZONTAL;
+                if (dock.getChildCount() > 0) rp.topMargin = dp(10);
                 dock.addView(row, rp);
                 inRow = 0;
             }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
-            lp.leftMargin = dp(8);
+            lp.leftMargin = dp(5);
+            lp.rightMargin = dp(5);
             row.addView(iv, lp);
             inRow++;
         }
