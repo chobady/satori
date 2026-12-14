@@ -121,10 +121,22 @@ public class ReplyActivity extends Base {
             if (Build.VERSION.SDK_INT >= 28) RemoteInput.setResultsSource(fill, RemoteInput.SOURCE_FREE_FORM_INPUT);
             a.actionIntent.send(this, 0, fill);
             toast("Inviato");
+            clearAfterReply(sbn.getKey());
             finish();
         } catch (Exception e) {
             toast("Invio non riuscito: apri l'app");
         }
+    }
+
+    /**
+     * Dopo la risposta WhatsApp aggiorna la notifica mettendoci il tuo messaggio, invece di toglierla.
+     * La tolgo io: dopo un attimo (il tempo che WhatsApp riceva la risposta) e di nuovo poco dopo,
+     * nel caso WhatsApp la ripubblichi.
+     */
+    private static void clearAfterReply(String key) {
+        android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        h.postDelayed(() -> NotifService.dismiss(key), 1500);
+        h.postDelayed(() -> NotifService.dismiss(key), 4500);
     }
 
     private void markRead() {
