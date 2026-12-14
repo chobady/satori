@@ -148,6 +148,18 @@ final class Glance {
         return l.isEmpty() ? "" : l.get(0);
     }
 
+    /**
+     * Per la schermata di blocco: TUTTI gli impegni di oggi ancora da fare (quanti sono, fino a "max").
+     * Se oggi non c'è niente, il primo che arriva nei prossimi giorni.
+     */
+    static java.util.List<String> todayEvents(Context c, int max) {
+        java.util.List<String> all = nextEvents(c, 30);
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String e : all) if (e.startsWith("oggi") && out.size() < max) out.add(e);
+        if (out.isEmpty() && !all.isEmpty()) out.add(all.get(0));
+        return out;
+    }
+
     /** I prossimi "n" impegni, calendario e Opifex insieme, in ordine di tempo. */
     static java.util.List<String> nextEvents(Context c, int n) {
         java.util.List<String> out = new java.util.ArrayList<>();

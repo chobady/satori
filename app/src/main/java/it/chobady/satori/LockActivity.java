@@ -85,7 +85,7 @@ public class LockActivity extends Base {
         root.addView(weatherView);
         eventView = text("", 15, Prefs.FG, Prefs.LIGHT);
         eventView.setPadding(0, dp(4), 0, 0);
-        eventView.setMaxLines(2);
+        eventView.setMaxLines(8);
         eventView.setLineSpacing(dp(4), 1f);
         eventView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         root.addView(eventView);
@@ -139,8 +139,8 @@ public class LockActivity extends Base {
     }
 
     private void showEvent() {
-        // i prossimi 2 impegni, uno per riga
-        java.util.List<String> evs = Glance.nextEvents(this, 2);
+        // tutti gli impegni di oggi, uno per riga (se oggi non c'è niente, il prossimo)
+        java.util.List<String> evs = Glance.todayEvents(this, 8);
         StringBuilder sb = new StringBuilder();
         for (String e : evs) {
             if (sb.length() > 0) sb.append('\n');
