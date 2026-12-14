@@ -50,6 +50,10 @@ final class Music {
         } catch (Exception ignored) { }
         if (mc == null) mc = current(c);
         if (mc == null) return;
+        // Prima i pulsanti della notifica musicale dell'app: sono suoi, li accetta sempre
+        // (alcune app, es. BitChord, ignorano i comandi che arrivano da altre app).
+        boolean playingNow = isPlaying(mc);
+        if (notificationAction(pkg != null ? pkg : mc.getPackageName(), cmd, playingNow)) return;
         PlaybackState st = mc.getPlaybackState();
         long actions = st != null ? st.getActions() : 0;
         MediaController.TransportControls tc = mc.getTransportControls();
@@ -78,6 +82,37 @@ final class Music {
                     : cmd == NEXT ? android.view.KeyEvent.KEYCODE_MEDIA_NEXT : android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
             key(mc, code);
         }
+    }
+
+    /** Preme il pulsante giusto (⏮ ⏯ ⏭) della notifica musicale di [pkg]. */
+    private static boolean notificationAction(String pkg, int cmd, boolean playing) {
+        android.service.notification.StatusBarNotification[] all = NotifService.current();
+        if (all == null || pkg == null) return false;
+        for (android.service.notification.StatusBarNotification sbn : all) {
+            if (!pkg.equals(sbn.getPackageName())) continue;
+            android.app.Notification n = sbn.getNotification();
+            if (n == null || n.actions == null || n.actions.length == 0) continue;
+            if (n.extras == null || !n.extras.containsKey(android.app.Notification.EXTRA_MEDIA_SESSION)) continue;
+            android.app.Notification.Action a = pick(n.actions, cmd, playing);
+            if (a == null || a.actionIntent == null) return false;
+            try { a.actionIntent.send(); return true; } catch (Exception e) { return false; }
+        }
+        return false;
+    }
+
+    private static android.app.Notification.Action pick(android.app.Notification.Action[] acts, int cmd, boolean playing) {
+        String[][] words = {
+                {"prev", "precedent", "indietro", "back"},
+                {"play", "pause", "pausa", "riprodu", "avvia"},
+                {"next", "successiv", "avanti", "skip"}};
+        for (android.app.Notification.Action a : acts) {
+            String t = a.title == null ? "" : a.title.toString().toLowerCase(java.util.Locale.ROOT);
+            for (String w : words[cmd]) if (t.contains(w)) return a;
+        }
+        // senza titoli riconoscibili: la disposizione classica ⏮ ⏯ ⏭ (al centro se sono 5)
+        int off = acts.length >= 5 ? 1 : 0;
+        if (acts.length - off < 3) return null;
+        return acts[off + cmd];
     }
 
     private static void key(MediaController mc, int code) {
