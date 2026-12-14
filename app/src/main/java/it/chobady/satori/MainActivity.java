@@ -126,6 +126,7 @@ public class MainActivity extends Base {
         clock.setTextColor(Prefs.FG);
         clock.setIncludeFontPadding(false);
         clock.setOnLongClickListener(v -> { startActivity(new Intent(this, SettingsActivity.class)); return true; });
+        clock.setOnClickListener(v -> openCalendar());
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -135,6 +136,13 @@ public class MainActivity extends Base {
         dock.setGravity(Gravity.CENTER);
         // le icone stanno al centro dello spazio fra l'orologio e il bordo
         top.addView(dock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // il testo dell'ora ha spazio vuoto sopra le cifre: allineo la griglia al centro delle cifre
+        clock.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            android.graphics.Rect bounds = new android.graphics.Rect();
+            clock.getPaint().getTextBounds("0", 0, 1, bounds);
+            float digitsCenter = clock.getBaseline() + (bounds.top + bounds.bottom) / 2f;
+            dock.setTranslationY(digitsCenter - clock.getHeight() / 2f);
+        });
         root.addView(top);
 
         LinearLayout sub = new LinearLayout(this);
@@ -191,7 +199,7 @@ public class MainActivity extends Base {
     /** Le app fondamentali accanto all'orologio, icone su base nera. */
     private void renderDock() {
         dock.removeAllViews();
-        int size = dp(42);
+        int size = dp(37);
         LinearLayout row = null;
         int inRow = 0;
         for (String pkg : Prefs.pinned(this)) {
@@ -211,13 +219,13 @@ public class MainActivity extends Base {
                 row.setGravity(Gravity.CENTER);
                 LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 rp.gravity = Gravity.CENTER_HORIZONTAL;
-                if (dock.getChildCount() > 0) rp.topMargin = dp(10);
+                if (dock.getChildCount() > 0) rp.topMargin = dp(8);
                 dock.addView(row, rp);
                 inRow = 0;
             }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
-            lp.leftMargin = dp(5);
-            lp.rightMargin = dp(5);
+            lp.leftMargin = dp(4);
+            lp.rightMargin = dp(4);
             row.addView(iv, lp);
             inRow++;
         }
@@ -483,6 +491,34 @@ public class MainActivity extends Base {
 
     private void openEntry(String key) {
         if (Shortcuts.isShortcut(key)) Shortcuts.launch(this, key); else launch(key);
+    }
+
+    /**
+     * Tocco sull'orologio: apre l'app calendario (oggi).
+     * GrapheneOS ha solo il "motore" del calendario, senza un'app vera: serve installarne una (es. Etar).
+     * Per questo scelgo solo app calendario con un'icona nel launcher, scartando quella nascosta di sistema.
+     */
+    private void openCalendar() {
+        android.net.Uri today = android.provider.CalendarContract.CONTENT_URI.buildUpon()
+                .appendPath("time").appendPath(Long.toString(System.currentTimeMillis())).build();
+        Intent view = new Intent(Intent.ACTION_VIEW, today);
+        String best = null;
+        try {
+            for (android.content.pm.ResolveInfo ri : getPackageManager().queryIntentActivities(view, 0)) {
+                String pkg = ri.activityInfo.packageName;
+                if (!Prefs.launchable(this, pkg)) continue; // calendario di sistema senza interfaccia: no
+                if (best == null || "ws.xsoh.etar".equals(pkg)) best = pkg;
+            }
+        } catch (Exception ignored) { }
+        if (best == null) {
+            Toast.makeText(this, "Nessuna app calendario: installa Etar (F-Droid) o un altro calendario", Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            startActivity(view.setPackage(best).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) {
+            launch(best);
+        }
     }
 
     private void launch(String pkg) {

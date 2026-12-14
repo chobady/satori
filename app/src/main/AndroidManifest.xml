@@ -28,6 +28,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:host="com.android.calendar" />
+        </intent>
         <package android:name="app.opifex.life" />
         <package android:name="app.dimmispensa.app" />
         <package android:name="app.salvadanaio.app" />
