@@ -25,7 +25,8 @@ public class LockActivity extends Base {
 
     private LinearLayout notifBox;
     private TextView battView;
-    private TextView weatherView, eventView;
+    private TextView weatherView, sunView, eventView;
+    private LinearLayout musicBox;
     private float downY = -1;
     private final Runnable refresher = this::render;
 
@@ -80,6 +81,9 @@ public class LockActivity extends Base {
         weatherView = text("", 15, Prefs.DIM, Prefs.LIGHT);
         weatherView.setPadding(0, dp(10), 0, 0);
         root.addView(weatherView);
+        sunView = text("", 15, Prefs.DIM, Prefs.LIGHT);
+        sunView.setPadding(0, dp(2), 0, 0);
+        root.addView(sunView);
         eventView = text("", 15, Prefs.FG, Prefs.LIGHT);
         eventView.setPadding(0, dp(4), 0, 0);
         eventView.setMaxLines(8);
@@ -87,9 +91,15 @@ public class LockActivity extends Base {
         eventView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         root.addView(eventView);
 
+        // cosa sta suonando, con i comandi (come il riquadro musica di Android)
+        musicBox = new LinearLayout(this);
+        musicBox.setOrientation(LinearLayout.VERTICAL);
+        musicBox.setPadding(0, dp(28), 0, 0);
+        root.addView(musicBox);
+
         notifBox = new LinearLayout(this);
         notifBox.setOrientation(LinearLayout.VERTICAL);
-        notifBox.setPadding(0, dp(44), 0, 0);
+        notifBox.setPadding(0, dp(32), 0, 0);
         root.addView(notifBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         TextView hint = text("︿\nscorri in su", 13, Prefs.DIM, Prefs.LIGHT);
@@ -119,12 +129,14 @@ public class LockActivity extends Base {
         String w = Glance.cachedWeather(this);
         weatherView.setText(w);
         weatherView.setVisibility(w.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+        showSun();
         if (Glance.weatherStale(this)) {
             new Thread(() -> {
                 String fresh = Glance.refreshWeather(this);
                 runOnUiThread(() -> {
                     weatherView.setText(fresh);
                     weatherView.setVisibility(fresh.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+                    showSun();
                 });
             }).start();
         }
@@ -133,6 +145,60 @@ public class LockActivity extends Base {
         new Thread(() -> {
             if (Glance.refreshOpifex(this)) runOnUiThread(this::showEvent);
         }).start();
+    }
+
+    private void showSun() {
+        String s = Glance.cachedSun(this);
+        sunView.setText(s);
+        sunView.setVisibility(s.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+    }
+
+    /** Riquadro musica: titolo, artista e indietro / pausa / avanti. */
+    private void renderMusic() {
+        musicBox.removeAllViews();
+        android.media.session.MediaController mc = Music.current(this);
+        if (mc == null || mc.getMetadata() == null) { musicBox.setVisibility(android.view.View.GONE); return; }
+        android.media.MediaMetadata md = mc.getMetadata();
+        CharSequence title = md.getText(android.media.MediaMetadata.METADATA_KEY_TITLE);
+        CharSequence artist = md.getText(android.media.MediaMetadata.METADATA_KEY_ARTIST);
+        if (TextUtils.isEmpty(title)) { musicBox.setVisibility(android.view.View.GONE); return; }
+        musicBox.setVisibility(android.view.View.VISIBLE);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setBackground(card(false));
+        box.setPadding(dp(16), dp(10), dp(6), dp(10));
+
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        TextView t = text("♪  " + title, 15, Prefs.FG, Prefs.MEDIUM);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        info.addView(t);
+        String sub = (artist != null ? artist + "  ·  " : "") + Prefs.label(this, mc.getPackageName()).toLowerCase();
+        TextView a = text(sub, 12, Prefs.DIM, Prefs.LIGHT);
+        a.setSingleLine(true);
+        a.setEllipsize(TextUtils.TruncateAt.END);
+        info.addView(a);
+        box.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        android.media.session.MediaController.TransportControls tc = mc.getTransportControls();
+        boolean playing = Music.isPlaying(mc);
+        box.addView(musicButton("«", tc::skipToPrevious));
+        box.addView(musicButton(playing ? "pausa" : "play", playing ? tc::pause : tc::play));
+        box.addView(musicButton("»", tc::skipToNext));
+        musicBox.addView(box);
+    }
+
+    private TextView musicButton(String label, Runnable action) {
+        TextView b = text(label, 16, Prefs.FG, Prefs.LIGHT);
+        b.setPadding(dp(10), dp(10), dp(10), dp(10));
+        b.setOnClickListener(v -> {
+            try { action.run(); } catch (Exception ignored) { }
+            musicBox.postDelayed(this::renderMusic, 400);
+        });
+        return b;
     }
 
     private void showEvent() {
@@ -156,6 +222,7 @@ public class LockActivity extends Base {
         }
 
         renderGlance();
+        renderMusic();
         notifBox.removeAllViews();
         List<StatusBarNotification> list = Notifs.visible(this);
         int shown = 0;

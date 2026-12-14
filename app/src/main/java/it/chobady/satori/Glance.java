@@ -66,6 +66,17 @@ final class Glance {
     /** Ultimo meteo salvato (anche vecchio): "12° · nuvoloso · ↑15° ↓7°". */
     static String cachedWeather(Context c) { return weatherOn(c) ? sp(c).getString("weather", "") : ""; }
 
+    /** "alba 07:41  ·  tramonto 16:39" di oggi, o vuoto. */
+    static String cachedSun(Context c) {
+        if (!weatherOn(c)) return "";
+        String today = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new java.util.Date());
+        return today.equals(sp(c).getString("sunDay", "")) ? sp(c).getString("sun", "") : "";
+    }
+
+    private static String up10(JSONObject day) {
+        try { return day.getJSONArray("time").getString(0); } catch (Exception e) { return ""; }
+    }
+
     static boolean weatherStale(Context c) {
         return weatherOn(c) && System.currentTimeMillis() - sp(c).getLong("weatherAt", 0) > WEATHER_TTL;
     }
@@ -76,7 +87,7 @@ final class Glance {
         try {
             float lat = sp(c).getFloat("lat", 0), lon = sp(c).getFloat("lon", 0);
             String u = String.format(Locale.US,
-                    "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto",
+                    "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=1&timezone=auto",
                     lat, lon);
             JSONObject o = new JSONObject(get(u));
             JSONObject cur = o.getJSONObject("current");
@@ -85,7 +96,16 @@ final class Glance {
             int max = (int) Math.round(day.getJSONArray("temperature_2m_max").getDouble(0));
             int min = (int) Math.round(day.getJSONArray("temperature_2m_min").getDouble(0));
             String s = t + "° · " + describe(cur.optInt("weather_code", -1)) + " · ↑" + max + "° ↓" + min + "°";
-            sp(c).edit().putString("weather", s).putLong("weatherAt", System.currentTimeMillis()).apply();
+            // alba e tramonto arrivano come "2026-12-14T07:41" (ora locale della città)
+            String sun = "";
+            try {
+                String up = day.getJSONArray("sunrise").getString(0);
+                String down = day.getJSONArray("sunset").getString(0);
+                if (up.length() >= 16 && down.length() >= 16)
+                    sun = "alba " + up.substring(11, 16) + "  ·  tramonto " + down.substring(11, 16);
+            } catch (Exception ignored) { }
+            sp(c).edit().putString("weather", s).putString("sun", sun)
+                    .putString("sunDay", up10(day)).putLong("weatherAt", System.currentTimeMillis()).apply();
             return s;
         } catch (Exception e) {
             return cachedWeather(c);
