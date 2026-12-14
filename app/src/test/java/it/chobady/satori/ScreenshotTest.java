@@ -140,6 +140,15 @@ public class ScreenshotTest {
         ses.setPlaybackState(new android.media.session.PlaybackState.Builder()
                 .setState(android.media.session.PlaybackState.STATE_PLAYING, 0, 1f).build());
         android.media.session.MediaController mc = new android.media.session.MediaController(c, ses.getSessionToken());
+        android.media.MediaMetadata md = new android.media.MediaMetadata.Builder()
+                .putString(android.media.MediaMetadata.METADATA_KEY_TITLE, "Teardrop")
+                .putString(android.media.MediaMetadata.METADATA_KEY_ARTIST, "Massive Attack")
+                .putBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART, art).build();
+        org.robolectric.shadows.ShadowMediaController smc = shadowOf(mc);
+        smc.setMetadata(md);
+        smc.setPlaybackState(new android.media.session.PlaybackState.Builder()
+                .setState(android.media.session.PlaybackState.STATE_PLAYING, 0, 1f).build());
+        smc.setPackageName("com.apple.android.music");
         try {
             SettingsActivity a = Robolectric.buildActivity(SettingsActivity.class).setup().get();
             android.widget.LinearLayout col = new android.widget.LinearLayout(a);
