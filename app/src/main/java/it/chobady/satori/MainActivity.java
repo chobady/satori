@@ -131,7 +131,7 @@ public class MainActivity extends Base {
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(clock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         dock = new LinearLayout(this);
-        dock.setOrientation(LinearLayout.HORIZONTAL);
+        dock.setOrientation(LinearLayout.VERTICAL); // griglia 2×2, così l'ora resta grande
         dock.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         top.addView(dock);
         root.addView(top);
@@ -190,7 +190,9 @@ public class MainActivity extends Base {
     /** Le app fondamentali accanto all'orologio, icone su base nera. */
     private void renderDock() {
         dock.removeAllViews();
-        int size = dp(40);
+        int size = dp(34);
+        LinearLayout row = null;
+        int inRow = 0;
         for (String pkg : Prefs.pinned(this)) {
             if (!Prefs.launchable(this, pkg)) continue;
             android.graphics.drawable.Drawable d = Icons.onBlack(this, pkg, size);
@@ -202,9 +204,20 @@ public class MainActivity extends Base {
             if (Integrations.hasShortcut(pkg)) {
                 iv.setOnLongClickListener(v -> { Integrations.longPress(this, pkg); return true; });
             }
+            if (row == null || inRow == 2) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.END);
+                LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                rp.gravity = Gravity.END;
+                if (dock.getChildCount() > 0) rp.topMargin = dp(8);
+                dock.addView(row, rp);
+                inRow = 0;
+            }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
-            lp.leftMargin = dp(10);
-            dock.addView(iv, lp);
+            lp.leftMargin = dp(8);
+            row.addView(iv, lp);
+            inRow++;
         }
     }
 

@@ -23,7 +23,7 @@ import java.net.URL;
  * Scorciatoie tenendo premuta un'icona accanto all'orologio:
  *  - Opifex: un pensiero veloce, inviato all'indirizzo di cattura di Opifex (lo stesso dei Comandi Rapidi)
  *  - Dimmispensa: aggiungi prodotti oppure aggiungi alla lista della spesa
- *  - Salvadanaio: una spesa veloce (si apre già compilata, la confermi tu)
+ *  - Salvadanaio: si apre direttamente la sua finestra "nuova spesa"
  * Per Dimmispensa e Salvadanaio Satori apre l'app con un indirizzo che la sua parte web capisce.
  */
 final class Integrations {
@@ -178,30 +178,9 @@ final class Integrations {
 
     // ---------- Salvadanaio ----------
 
+    /** Apre Salvadanaio direttamente sulla sua finestra "nuova spesa". */
     static void salvadanaioExpense(Activity a) {
-        LinearLayout l = box(a);
-        EditText what = field(a, "cosa (es. pizza)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        EditText amount = field(a, "importo €", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        EditText where = field(a, "dove (facoltativo)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        l.addView(what);
-        l.addView(amount);
-        l.addView(where);
-        dialog(a).setTitle("Spesa veloce")
-                .setView(l)
-                .setPositiveButton("Continua", (d, w) -> {
-                    String cosa = what.getText().toString().trim();
-                    String imp = amount.getText().toString().trim().replace(',', '.');
-                    if (cosa.isEmpty() && imp.isEmpty()) return;
-                    String url = SALVADANAIO_URL + "?nuova=1&da=Satori"
-                            + "&cosa=" + Uri.encode(cosa)
-                            + "&importo=" + Uri.encode(imp)
-                            + "&dove=" + Uri.encode(where.getText().toString().trim())
-                            + "&t=" + nonce();
-                    openWithUrl(a, Prefs.SALVADANAIO, url);
-                })
-                .setNegativeButton("Annulla", null)
-                .show();
-        what.requestFocus();
+        openWithUrl(a, Prefs.SALVADANAIO, SALVADANAIO_URL + "?nuova=1&da=Satori&t=" + nonce());
     }
 
     // ---------- apertura dell'app con un indirizzo ----------

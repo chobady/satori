@@ -116,9 +116,18 @@ final class Prefs {
                 .putStringSet("notif", notif).putBoolean("pinnedInit", true).apply();
     }
 
+    /** Una volta sola: avvisi di Dimmispensa attivi (scadenze). */
+    private static void migrateDimmiNotif(Context c) {
+        SharedPreferences p = sp(c);
+        if (p.getBoolean("dimmiNotif", false)) return;
+        Set<String> notif = new HashSet<>(p.getStringSet("notif", new HashSet<>()));
+        notif.add(DIMMISPENSA);
+        p.edit().putStringSet("notif", notif).putBoolean("dimmiNotif", true).apply();
+    }
+
     private static void ensureDefaults(Context c) {
         SharedPreferences p = sp(c);
-        if (p.getBoolean("init", false)) { migratePinned(c); return; }
+        if (p.getBoolean("init", false)) { migratePinned(c); migrateDimmiNotif(c); return; }
         String dialer = defaultDialer(c);
         String sms = defaultSms(c);
         String camera = resolvePkg(c, new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA));
@@ -135,6 +144,7 @@ final class Prefs {
         notif.add("com.android.server.telecom");
         p.edit().putStringSet("home", home).putStringSet("notif", notif).putBoolean("init", true).apply();
         migratePinned(c);
+        migrateDimmiNotif(c);
     }
 
     static String defaultDialer(Context c) {

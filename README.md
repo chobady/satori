@@ -61,7 +61,7 @@ Opifex, Dimmispensa e Salvadanaio compaiono come icone su base nera accanto all'
 
 ## Scorciatoie, riepilogo, meteo e calendario
 
-- Tieni premuta un'icona accanto all'orologio: **Opifex** → pensiero veloce (va all'indirizzo di cattura di Opifex, serve il codice CAPTURE_TOKEN una volta); **Dimmispensa** → aggiungi prodotti o aggiungi alla lista della spesa; **Salvadanaio** → spesa veloce (si apre già compilata, la confermi).
+- Tieni premuta un'icona accanto all'orologio: **Opifex** → pensiero veloce (va all'indirizzo di cattura di Opifex, serve il codice CAPTURE_TOKEN una volta); **Dimmispensa** → aggiungi prodotti o aggiungi alla lista della spesa; **Salvadanaio** → si apre direttamente la sua finestra "nuova spesa".
 - **Riepilogo serale** alle 21: tempo schermo, accensioni e pause rispetto a ieri.
 - **Schermata di blocco**: meteo (Open-Meteo, gratuito, senza account; la città si sceglie nelle impostazioni) e prossimo impegno del calendario del telefono.
 
