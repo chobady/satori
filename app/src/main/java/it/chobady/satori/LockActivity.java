@@ -64,8 +64,11 @@ public class LockActivity extends Base {
         LinearLayout sub = new LinearLayout(this);
         sub.setOrientation(LinearLayout.HORIZONTAL);
         TextClock date = new TextClock(this);
-        date.setFormat24Hour("EEEE d MMMM");
-        date.setFormat12Hour("EEEE d MMMM");
+        String df = Prefs.TERMINAL ? "EEE d MMM" : "EEEE d MMMM";
+        date.setFormat24Hour(df);
+        date.setFormat12Hour(df);
+        date.setAllCaps(Prefs.TERMINAL);
+        glow(date);
         date.setTextSize(Prefs.ts(16));
         date.setTypeface(Prefs.LIGHT);
         date.setTextColor(Prefs.DIM);

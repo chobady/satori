@@ -144,8 +144,10 @@ public class MainActivity extends Base {
         LinearLayout sub = new LinearLayout(this);
         sub.setOrientation(LinearLayout.HORIZONTAL);
         TextClock date = new TextClock(this);
-        date.setFormat24Hour("EEEE d MMMM");
-        date.setFormat12Hour("EEEE d MMMM");
+        // terminale: data corta in maiuscolo, come sul display di un orologio digitale
+        String df = Prefs.TERMINAL ? "EEE d MMM" : "EEEE d MMMM";
+        date.setFormat24Hour(df);
+        date.setFormat12Hour(df);
         styleSmall(date, 15);
         sub.addView(date);
         battView = new TextView(this);
@@ -163,6 +165,9 @@ public class MainActivity extends Base {
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        // le notifiche che non ci stanno sfumano, invece di essere tagliate di netto
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(dp(48));
         notifBox = new LinearLayout(this);
         notifBox.setOrientation(LinearLayout.VERTICAL);
         notifBox.setPadding(0, Prefs.dp(this, 28), 0, Prefs.dp(this, 12));
@@ -176,22 +181,25 @@ public class MainActivity extends Base {
         LinearLayout links = new LinearLayout(this);
         links.setOrientation(LinearLayout.HORIZONTAL);
         links.setPadding(0, dp(14), 0, 0);
-        TextView contacts = text("rubrica", 15, Prefs.DIM, Prefs.LIGHT);
-        contacts.setPadding(0, dp(6), dp(32), dp(6));
-        contacts.setOnClickListener(v -> startActivity(new Intent(this, ContactsActivity.class)));
-        links.addView(contacts);
-        TextView tools = text("strumenti", 15, Prefs.DIM, Prefs.LIGHT);
-        tools.setPadding(0, dp(6), dp(32), dp(6));
-        tools.setOnClickListener(v -> startActivity(new Intent(this, ToolsActivity.class)));
-        links.addView(tools);
-        TextView zen = text("iperzen", 15, Prefs.DIM, Prefs.LIGHT);
-        zen.setPadding(0, dp(6), dp(32), dp(6));
-        zen.setOnClickListener(v -> IperzenActivity.start(this));
-        links.addView(zen);
-        TextView ask = text("chiedi", 15, Prefs.DIM, Prefs.LIGHT);
-        ask.setPadding(0, dp(6), dp(32), dp(6));
-        ask.setOnClickListener(v -> startActivity(new Intent(this, QuickAskActivity.class)));
-        links.addView(ask);
+        String[] names = {"rubrica", "strumenti", "iperzen", "chiedi"};
+        View.OnClickListener[] acts = {
+                v -> startActivity(new Intent(this, ContactsActivity.class)),
+                v -> startActivity(new Intent(this, ToolsActivity.class)),
+                v -> IperzenActivity.start(this),
+                v -> startActivity(new Intent(this, QuickAskActivity.class))};
+        for (int i = 0; i < names.length; i++) {
+            TextView l = text(Prefs.TERMINAL ? "[" + names[i] + "]" : names[i], 15, Prefs.DIM, Prefs.LIGHT);
+            l.setOnClickListener(acts[i]);
+            if (Prefs.TERMINAL) {
+                // distribuiti su tutta la larghezza, senza rischio di uscire dallo schermo
+                l.setPadding(0, dp(6), 0, dp(6));
+                if (i > 0) links.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+                links.addView(l);
+            } else {
+                l.setPadding(0, dp(6), dp(32), dp(6));
+                links.addView(l);
+            }
+        }
         root.addView(links);
         return root;
     }
@@ -242,7 +250,8 @@ public class MainActivity extends Base {
     }
 
     private void styleSmall(TextView t, float sp) {
-        t.setTextSize(sp * Prefs.TEXT_SCALE);
+        t.setTextSize(Prefs.sz(sp));
+        t.setAllCaps(Prefs.TERMINAL);
         glow(t);
         t.setTypeface(Prefs.LIGHT);
         t.setTextColor(Prefs.DIM);
@@ -352,23 +361,24 @@ public class MainActivity extends Base {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackground(card(wa || Prefs.isPinned(this, s.getPackageName())));
-        int p = Prefs.dp(this, 16);
-        box.setPadding(p, Prefs.dp(this, 12), p, Prefs.dp(this, 14));
+        int p = Prefs.dp(this, Prefs.TERMINAL ? 14 : 16);
+        box.setPadding(p, Prefs.dp(this, Prefs.TERMINAL ? 10 : 12), p, Prefs.dp(this, Prefs.TERMINAL ? 11 : 14));
 
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
-        TextView whoV = text(who, 17, Prefs.FG, Prefs.MEDIUM);
+        TextView whoV = text(Prefs.TERMINAL ? who.toUpperCase(Locale.getDefault()) : who, 17, Prefs.FG, Prefs.MEDIUM);
         whoV.setSingleLine(true);
         whoV.setEllipsize(TextUtils.TruncateAt.END);
         head.addView(whoV, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         String meta = Prefs.label(this, s.getPackageName()) + "  " + hhmm.format(new Date(s.getPostTime()));
+        if (Prefs.TERMINAL) meta = meta.toUpperCase(Locale.getDefault());
         TextView metaV = text(meta, 12, Prefs.DIM, Prefs.LIGHT);
         metaV.setPadding(Prefs.dp(this, 8), 0, 0, 0);
         head.addView(metaV);
         box.addView(head);
 
         for (String line : lines) {
-            TextView l = text(line, 15, Prefs.FG, Prefs.LIGHT);
+            TextView l = text(Prefs.TERMINAL ? "> " + line : line, 15, Prefs.FG, Prefs.LIGHT);
             l.setMaxLines(3);
             l.setEllipsize(TextUtils.TruncateAt.END);
             l.setPadding(0, Prefs.dp(this, 4), 0, 0);
@@ -473,8 +483,10 @@ public class MainActivity extends Base {
         }
         for (String pkg : apps) {
             String label = entryLabel(pkg).toLowerCase(Locale.getDefault());
-            TextView t = text(label + (withNews.contains(pkg) ? "  •" : ""), 26, Prefs.FG, Prefs.LIGHT);
-            int v = Prefs.dp(this, 7);
+            TextView t = Prefs.TERMINAL
+                    ? text("> " + label + (withNews.contains(pkg) ? "  *" : ""), 24, Prefs.FG, Prefs.LIGHT)
+                    : text(label + (withNews.contains(pkg) ? "  •" : ""), 26, Prefs.FG, Prefs.LIGHT);
+            int v = Prefs.dp(this, Prefs.TERMINAL ? 5 : 7);
             t.setPadding(0, v, 0, v);
             t.setOnClickListener(x -> openEntry(pkg));
             appsBox.addView(t);

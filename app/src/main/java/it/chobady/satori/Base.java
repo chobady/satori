@@ -73,7 +73,7 @@ abstract class Base extends Activity {
     protected TextView text(CharSequence s, float sp, int color, Typeface tf) {
         TextView t = new TextView(this);
         t.setText(Emoji.apply(this, s));
-        t.setTextSize(sp * Prefs.TEXT_SCALE);
+        t.setTextSize(Prefs.sz(sp));
         t.setTextColor(color);
         t.setTypeface(tf);
         glow(t);
@@ -95,7 +95,7 @@ abstract class Base extends Activity {
 
     /** Leggero bagliore del fosforo attorno alle lettere (solo tema terminale). */
     static void glow(TextView t) {
-        if (Prefs.TERMINAL) t.setShadowLayer(6f, 0, 0, (Prefs.FG & 0x00FFFFFF) | 0x88000000);
+        if (Prefs.TERMINAL) t.setShadowLayer(dpStatic(t, 3), 0, 0, (Prefs.FG & 0x00FFFFFF) | 0x55000000);
     }
 
     /**
@@ -109,17 +109,19 @@ abstract class Base extends Activity {
         clock.setTextColor(Prefs.FG);
         clock.setIncludeFontPadding(false);
         if (!Prefs.TERMINAL) { clock.setTextSize(sp); return clock; }
-        float size = sp * 0.8f;
+        float size = sp * 0.78f;
         clock.setTextSize(size);
         glow(clock);
         android.widget.FrameLayout f = new android.widget.FrameLayout(this);
+        f.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView ghost = new TextView(this);
         ghost.setText("88:88");
         ghost.setTextSize(size);
         ghost.setTypeface(Prefs.CLOCK);
         ghost.setTextColor((Prefs.FG & 0x00FFFFFF) | 0x1A000000);
         ghost.setIncludeFontPadding(false);
-        f.addView(ghost);
+        // ora e segmenti spenti allineati a destra: le cifre coincidono
+        f.addView(ghost, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.END));
         f.addView(clock, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.END));
         return f;
     }
@@ -170,6 +172,37 @@ abstract class Base extends Activity {
     }
 
     protected int dp(float v) { return Prefs.dp(this, v); }
+
+    private static float dpStatic(View v, float d) { return d * v.getResources().getDisplayMetrics().density; }
+
+    @Override
+    public void setContentView(View view) {
+        super.setContentView(view);
+        themeTree(view);
+    }
+
+    /** Col tema terminale colora anche interruttori e campi di testo (niente bianco di Android). */
+    protected void themeTree(View v) {
+        if (!Prefs.TERMINAL || Build.VERSION.SDK_INT < 23 || v == null) return;
+        if (v instanceof android.widget.Switch) {
+            android.widget.Switch sw = (android.widget.Switch) v;
+            int[][] st = {{android.R.attr.state_checked}, {}};
+            sw.setThumbTintList(new android.content.res.ColorStateList(st, new int[]{Prefs.FG, Prefs.DIM}));
+            sw.setTrackTintList(new android.content.res.ColorStateList(st,
+                    new int[]{(Prefs.FG & 0x00FFFFFF) | 0x55000000, (Prefs.DIM & 0x00FFFFFF) | 0x33000000}));
+            sw.setTextSize(Prefs.sz(16));
+            glow(sw);
+        } else if (v instanceof android.widget.EditText) {
+            android.widget.EditText e = (android.widget.EditText) v;
+            e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Prefs.DIM));
+            e.setHighlightColor((Prefs.FG & 0x00FFFFFF) | 0x44000000);
+            e.setHintTextColor(Prefs.DIM);
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) themeTree(g.getChildAt(i));
+        }
+    }
 
     protected void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
 }

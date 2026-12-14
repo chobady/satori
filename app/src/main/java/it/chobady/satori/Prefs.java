@@ -50,8 +50,6 @@ final class Prefs {
     static Typeface CLOCK = THIN;
     /** true col tema terminale: angoli dritti, bordi, cifre LCD. */
     static boolean TERMINAL = false;
-    /** Il carattere a pixel è più piccolo a parità di dimensione: lo ingrandisco. */
-    static float TEXT_SCALE = 1f;
 
     static final String THEME_CLASSIC = "classico";
     static final String THEME_TERMINAL = "terminale";
@@ -66,7 +64,13 @@ final class Prefs {
         applyTheme(c);
     }
 
-    static int ts(float sp) { return Math.round(sp * TEXT_SCALE); }
+    /** Il carattere a pixel è più piccolo a parità di dimensione: ingrandisco solo il testo piccolo. */
+    static float sz(float sp) {
+        if (!TERMINAL) return sp;
+        return sp <= 18 ? sp * 1.2f : sp * 1.02f;
+    }
+
+    static float ts(float sp) { return sz(sp); }
 
     /** Carica i colori e i caratteri del tema scelto (una volta sola, finché non cambia). */
     static synchronized void applyTheme(Context c) {
@@ -85,7 +89,6 @@ final class Prefs {
             THIN = LIGHT = REGULAR = MEDIUM = mono;
             CLOCK = font(c, "fonts/DSEG7.ttf", mono);
             TERMINAL = true;
-            TEXT_SCALE = 1.3f;
         } else {
             BG = Color.BLACK;
             FG = Color.rgb(236, 236, 236);
@@ -99,7 +102,6 @@ final class Prefs {
             MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
             CLOCK = THIN;
             TERMINAL = false;
-            TEXT_SCALE = 1f;
         }
     }
 
