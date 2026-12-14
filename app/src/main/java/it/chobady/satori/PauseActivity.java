@@ -51,7 +51,7 @@ public class PauseActivity extends Base {
         input.setTextColor(Prefs.FG);
         input.setHintTextColor(Prefs.DIM);
         input.setHint("riscrivi qui…");
-        input.setTextSize(17);
+        input.setTextSize(Prefs.ts(17));
         input.setTypeface(Prefs.LIGHT);
         // niente suggerimenti, niente scrittura a scorrimento: una lettera alla volta
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);

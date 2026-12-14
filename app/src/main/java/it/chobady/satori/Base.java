@@ -19,15 +19,22 @@ abstract class Base extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
+        Prefs.applyTheme(this);
+        themeGen = Prefs.themeGen;
         super.onCreate(b);
         Window w = getWindow();
+        if (Prefs.TERMINAL && Build.VERSION.SDK_INT >= 23) w.getDecorView().setForeground(new Scanlines(dp(3)));
         w.setStatusBarColor(Prefs.BG);
         w.setNavigationBarColor(Prefs.BG);
     }
 
+    private int themeGen;
+
     @Override
     protected void onResume() {
         super.onResume();
+        Prefs.applyTheme(this);
+        if (themeGen != Prefs.themeGen) { recreate(); return; } // tema cambiato: ridisegno
         applyImmersive();
     }
 
@@ -66,24 +73,63 @@ abstract class Base extends Activity {
     protected TextView text(CharSequence s, float sp, int color, Typeface tf) {
         TextView t = new TextView(this);
         t.setText(Emoji.apply(this, s));
-        t.setTextSize(sp);
+        t.setTextSize(sp * Prefs.TEXT_SCALE);
         t.setTextColor(color);
         t.setTypeface(tf);
+        glow(t);
         return t;
     }
 
     protected GradientDrawable card(boolean highlight) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(highlight ? Prefs.CARD_HI : Prefs.CARD);
-        g.setCornerRadius(dp(14));
+        if (Prefs.TERMINAL) {
+            // riquadro da terminale: angoli dritti, bordo pieno o tratteggiato
+            if (highlight) g.setStroke(Math.max(1, dp(1)), Prefs.FG);
+            else g.setStroke(Math.max(1, dp(1)), Prefs.DIM, dp(5), dp(3));
+        } else {
+            g.setCornerRadius(dp(14));
+        }
         return g;
+    }
+
+    /** Leggero bagliore del fosforo attorno alle lettere (solo tema terminale). */
+    static void glow(TextView t) {
+        if (Prefs.TERMINAL) t.setShadowLayer(6f, 0, 0, (Prefs.FG & 0x00FFFFFF) | 0x88000000);
+    }
+
+    /**
+     * Orologio grande. Col tema terminale usa cifre LCD a 7 segmenti e mostra,
+     * dietro, i segmenti spenti ("88:88") come sul display di un orologio digitale.
+     */
+    protected View bigClock(android.widget.TextClock clock, float sp) {
+        clock.setFormat24Hour("HH:mm");
+        clock.setFormat12Hour("HH:mm");
+        clock.setTypeface(Prefs.CLOCK);
+        clock.setTextColor(Prefs.FG);
+        clock.setIncludeFontPadding(false);
+        if (!Prefs.TERMINAL) { clock.setTextSize(sp); return clock; }
+        float size = sp * 0.8f;
+        clock.setTextSize(size);
+        glow(clock);
+        android.widget.FrameLayout f = new android.widget.FrameLayout(this);
+        TextView ghost = new TextView(this);
+        ghost.setText("88:88");
+        ghost.setTextSize(size);
+        ghost.setTypeface(Prefs.CLOCK);
+        ghost.setTextColor((Prefs.FG & 0x00FFFFFF) | 0x1A000000);
+        ghost.setIncludeFontPadding(false);
+        f.addView(ghost);
+        f.addView(clock, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.END));
+        return f;
     }
 
     protected TextView button(String label, View.OnClickListener l) {
         TextView t = text(label, 16, Prefs.FG, Prefs.REGULAR);
         GradientDrawable g = new GradientDrawable();
         g.setColor(Prefs.CARD_HI);
-        g.setCornerRadius(dp(12));
+        if (Prefs.TERMINAL) g.setStroke(Math.max(1, dp(1)), Prefs.DIM);
+        else g.setCornerRadius(dp(12));
         t.setBackground(g);
         int p = dp(14);
         t.setPadding(p, p, p, p);
@@ -107,6 +153,20 @@ abstract class Base extends Activity {
         int pad = dp(22);
         col.setPadding(pad, dp(32), pad, dp(24));
         return col;
+    }
+
+    /** Righe orizzontali scure, come su un vecchio monitor a tubo catodico. */
+    static final class Scanlines extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint p = new android.graphics.Paint();
+        private final int step;
+        Scanlines(int step) { this.step = Math.max(2, step); p.setColor(0x2E000000); }
+        @Override public void draw(android.graphics.Canvas c) {
+            android.graphics.Rect r = getBounds();
+            for (int y = r.top; y < r.bottom; y += step) c.drawRect(r.left, y, r.right, y + step / 3f, p);
+        }
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     protected int dp(float v) { return Prefs.dp(this, v); }

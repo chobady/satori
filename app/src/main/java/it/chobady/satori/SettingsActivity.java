@@ -68,10 +68,19 @@ public class SettingsActivity extends Base {
         }));
         col.addView(button("Sfondo nero (home e schermata di blocco)", v -> setBlackWallpaper()));
 
+        boolean term = Prefs.TERMINAL;
+        col.addView(button("Tema: " + (term ? "terminale verde" : "classico bianco e nero") + "  ⇄", v -> {
+            Prefs.setTheme(this, term ? Prefs.THEME_CLASSIC : Prefs.THEME_TERMINAL);
+            recreate();
+        }));
+        TextView themeHint = text("Terminale: testo a fosforo verde, righe da vecchio monitor e ora con cifre LCD da orologio digitale.", 13, Prefs.DIM, Prefs.LIGHT);
+        themeHint.setPadding(dp(14), 0, 0, dp(8));
+        col.addView(themeHint);
+
         Switch bars = new Switch(this);
         bars.setText("Nascondi le barre di sistema");
         bars.setTextColor(Prefs.FG);
-        bars.setTextSize(16);
+        bars.setTextSize(Prefs.ts(16));
         bars.setTypeface(Prefs.REGULAR);
         bars.setChecked(Prefs.hideBars(this));
         bars.setPadding(dp(14), dp(10), dp(4), dp(10));
@@ -84,7 +93,7 @@ public class SettingsActivity extends Base {
         Switch emoji = new Switch(this);
         emoji.setText("Emoji monocromatiche");
         emoji.setTextColor(Prefs.FG);
-        emoji.setTextSize(16);
+        emoji.setTextSize(Prefs.ts(16));
         emoji.setTypeface(Prefs.REGULAR);
         emoji.setChecked(Prefs.monoEmoji(this));
         emoji.setPadding(dp(14), dp(10), dp(4), dp(10));
@@ -100,7 +109,7 @@ public class SettingsActivity extends Base {
         Switch lock = new Switch(this);
         lock.setText("Schermata di blocco Satori");
         lock.setTextColor(Prefs.FG);
-        lock.setTextSize(16);
+        lock.setTextSize(Prefs.ts(16));
         lock.setTypeface(Prefs.REGULAR);
         lock.setChecked(Prefs.lockScreen(this) && overlayOk());
         lock.setPadding(dp(14), dp(10), dp(4), dp(10));
@@ -255,7 +264,7 @@ public class SettingsActivity extends Base {
 
     private void styleSwitch(Switch s) {
         s.setTextColor(Prefs.FG);
-        s.setTextSize(16);
+        s.setTextSize(Prefs.ts(16));
         s.setTypeface(Prefs.REGULAR);
         s.setPadding(dp(14), dp(10), dp(4), dp(10));
     }

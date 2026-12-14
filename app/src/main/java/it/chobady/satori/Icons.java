@@ -23,7 +23,7 @@ final class Icons {
             float r = size / 2f;
 
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setColor(0xFF000000);
+            p.setColor(Prefs.BG);
             cv.drawCircle(r, r, r, p);
 
             Path clip = new Path();
@@ -54,7 +54,7 @@ final class Icons {
             // sottile bordo grigio, per staccare il cerchio dal nero dello sfondo
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(Math.max(1f, size / 48f));
-            p.setColor(0xFF2E2E2E);
+            p.setColor(Prefs.RING);
             cv.drawCircle(r, r, r - p.getStrokeWidth() / 2f, p);
 
             return new BitmapDrawable(c.getResources(), bmp);

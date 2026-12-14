@@ -59,20 +59,14 @@ public class LockActivity extends Base {
         root.setPadding(pad, dp(90), pad, dp(36));
 
         TextClock clock = new TextClock(this);
-        clock.setFormat24Hour("HH:mm");
-        clock.setFormat12Hour("HH:mm");
-        clock.setTextSize(88);
-        clock.setTypeface(Prefs.THIN);
-        clock.setTextColor(Prefs.FG);
-        clock.setIncludeFontPadding(false);
-        root.addView(clock);
+        root.addView(bigClock(clock, 88));
 
         LinearLayout sub = new LinearLayout(this);
         sub.setOrientation(LinearLayout.HORIZONTAL);
         TextClock date = new TextClock(this);
         date.setFormat24Hour("EEEE d MMMM");
         date.setFormat12Hour("EEEE d MMMM");
-        date.setTextSize(16);
+        date.setTextSize(Prefs.ts(16));
         date.setTypeface(Prefs.LIGHT);
         date.setTextColor(Prefs.DIM);
         sub.addView(date);

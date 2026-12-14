@@ -62,7 +62,7 @@ public class ReplyActivity extends Base {
         input.setHint("scrivi…");
         input.setHintTextColor(Prefs.DIM);
         input.setTextColor(Prefs.FG);
-        input.setTextSize(17);
+        input.setTextSize(Prefs.ts(17));
         input.setTypeface(Prefs.LIGHT);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         input.setMaxLines(5);

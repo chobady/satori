@@ -34,17 +34,79 @@ final class Prefs {
     static final String DIMMISPENSA = "app.dimmispensa.app";
     static final String SALVADANAIO = "app.salvadanaio.app";
 
-    // Palette: bianco e nero
-    static final int BG = Color.BLACK;
-    static final int FG = Color.rgb(236, 236, 236);
-    static final int DIM = Color.rgb(120, 120, 120);
-    static final int CARD = Color.rgb(20, 20, 20);
-    static final int CARD_HI = Color.rgb(32, 32, 32);
+    // Palette: cambia col tema (classico bianco e nero, oppure terminale verde)
+    static int BG = Color.BLACK;
+    static int FG = Color.rgb(236, 236, 236);
+    static int DIM = Color.rgb(120, 120, 120);
+    static int CARD = Color.rgb(20, 20, 20);
+    static int CARD_HI = Color.rgb(32, 32, 32);
+    static int RING = 0xFF2E2E2E;
 
-    static final Typeface THIN = Typeface.create("sans-serif-thin", Typeface.NORMAL);
-    static final Typeface LIGHT = Typeface.create("sans-serif-light", Typeface.NORMAL);
-    static final Typeface REGULAR = Typeface.create("sans-serif", Typeface.NORMAL);
-    static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    static Typeface THIN = Typeface.create("sans-serif-thin", Typeface.NORMAL);
+    static Typeface LIGHT = Typeface.create("sans-serif-light", Typeface.NORMAL);
+    static Typeface REGULAR = Typeface.create("sans-serif", Typeface.NORMAL);
+    static Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    /** Carattere dell'orologio grande. */
+    static Typeface CLOCK = THIN;
+    /** true col tema terminale: angoli dritti, bordi, cifre LCD. */
+    static boolean TERMINAL = false;
+    /** Il carattere a pixel è più piccolo a parità di dimensione: lo ingrandisco. */
+    static float TEXT_SCALE = 1f;
+
+    static final String THEME_CLASSIC = "classico";
+    static final String THEME_TERMINAL = "terminale";
+    private static String appliedTheme = null;
+    /** Cresce a ogni cambio di tema: le schermate aperte si ricostruiscono. */
+    static int themeGen = 0;
+
+    static String theme(Context c) { return sp(c).getString("theme", THEME_CLASSIC); }
+
+    static void setTheme(Context c, String t) {
+        sp(c).edit().putString("theme", t).apply();
+        applyTheme(c);
+    }
+
+    static int ts(float sp) { return Math.round(sp * TEXT_SCALE); }
+
+    /** Carica i colori e i caratteri del tema scelto (una volta sola, finché non cambia). */
+    static synchronized void applyTheme(Context c) {
+        String t = theme(c);
+        if (t.equals(appliedTheme)) return;
+        if (appliedTheme != null) themeGen++;
+        appliedTheme = t;
+        if (THEME_TERMINAL.equals(t)) {
+            Typeface mono = font(c, "fonts/VT323.ttf", Typeface.MONOSPACE);
+            BG = Color.rgb(4, 8, 5);
+            FG = Color.rgb(57, 255, 106);       // fosforo verde
+            DIM = Color.rgb(34, 160, 66);
+            CARD = Color.rgb(8, 20, 11);
+            CARD_HI = Color.rgb(12, 32, 17);
+            RING = Color.rgb(34, 160, 66);
+            THIN = LIGHT = REGULAR = MEDIUM = mono;
+            CLOCK = font(c, "fonts/DSEG7.ttf", mono);
+            TERMINAL = true;
+            TEXT_SCALE = 1.3f;
+        } else {
+            BG = Color.BLACK;
+            FG = Color.rgb(236, 236, 236);
+            DIM = Color.rgb(120, 120, 120);
+            CARD = Color.rgb(20, 20, 20);
+            CARD_HI = Color.rgb(32, 32, 32);
+            RING = 0xFF2E2E2E;
+            THIN = Typeface.create("sans-serif-thin", Typeface.NORMAL);
+            LIGHT = Typeface.create("sans-serif-light", Typeface.NORMAL);
+            REGULAR = Typeface.create("sans-serif", Typeface.NORMAL);
+            MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+            CLOCK = THIN;
+            TERMINAL = false;
+            TEXT_SCALE = 1f;
+        }
+    }
+
+    private static Typeface font(Context c, String asset, Typeface fallback) {
+        try { return Typeface.createFromAsset(c.getAssets(), asset); }
+        catch (Exception e) { return fallback; }
+    }
 
     private static final Map<String, String> labels = new HashMap<>();
 

@@ -119,18 +119,13 @@ public class MainActivity extends Base {
         root.setPadding(pad, Prefs.dp(this, 36), pad, Prefs.dp(this, 20));
 
         TextClock clock = new TextClock(this);
-        clock.setFormat24Hour("HH:mm");
-        clock.setFormat12Hour("HH:mm");
-        clock.setTextSize(72);
-        clock.setTypeface(Prefs.THIN);
-        clock.setTextColor(Prefs.FG);
-        clock.setIncludeFontPadding(false);
+        View clockView = bigClock(clock, 72);
         clock.setOnLongClickListener(v -> { startActivity(new Intent(this, SettingsActivity.class)); return true; });
         clock.setOnClickListener(v -> openCalendar());
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(clock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        top.addView(clockView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         dock = new LinearLayout(this);
         dock.setOrientation(LinearLayout.VERTICAL); // griglia 2×2, così l'ora resta grande
         dock.setGravity(Gravity.CENTER);
@@ -141,7 +136,8 @@ public class MainActivity extends Base {
             android.graphics.Rect bounds = new android.graphics.Rect();
             clock.getPaint().getTextBounds("0", 0, 1, bounds);
             float digitsCenter = clock.getBaseline() + (bounds.top + bounds.bottom) / 2f;
-            dock.setTranslationY(digitsCenter - clock.getHeight() / 2f);
+            View box = clockView;
+            dock.setTranslationY(digitsCenter + clock.getTop() - box.getHeight() / 2f);
         });
         root.addView(top);
 
@@ -246,7 +242,8 @@ public class MainActivity extends Base {
     }
 
     private void styleSmall(TextView t, float sp) {
-        t.setTextSize(sp);
+        t.setTextSize(sp * Prefs.TEXT_SCALE);
+        glow(t);
         t.setTypeface(Prefs.LIGHT);
         t.setTextColor(Prefs.DIM);
     }

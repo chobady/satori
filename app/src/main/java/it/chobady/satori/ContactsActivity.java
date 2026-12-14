@@ -49,7 +49,7 @@ public class ContactsActivity extends Base {
         search.setHint("cerca o scrivi un numero");
         search.setHintTextColor(Prefs.DIM);
         search.setTextColor(Prefs.FG);
-        search.setTextSize(18);
+        search.setTextSize(Prefs.ts(18));
         search.setTypeface(Prefs.LIGHT);
         search.setSingleLine(true);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);

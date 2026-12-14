@@ -82,7 +82,7 @@ public class QuickAskActivity extends Base {
         query.setHint("cosa vuoi sapere?");
         query.setHintTextColor(Prefs.DIM);
         query.setTextColor(Prefs.FG);
-        query.setTextSize(18);
+        query.setTextSize(Prefs.ts(18));
         query.setTypeface(Prefs.LIGHT);
         query.setSingleLine(true);
         query.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
