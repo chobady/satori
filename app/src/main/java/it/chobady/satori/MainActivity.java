@@ -61,6 +61,10 @@ public class MainActivity extends Base {
     @Override
     protected void onResume() {
         super.onResume();
+        if (Pause.active(this) && Pause.openSystemHome(this)) {
+            // in pausa: il tasto Home porta al launcher di sistema
+            return;
+        }
         if (Prefs.iperzen(this)) {
             // modalità iperzen ancora attiva: si torna lì
             startActivity(new Intent(this, IperzenActivity.class).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION));

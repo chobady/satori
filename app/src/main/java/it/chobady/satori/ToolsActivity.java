@@ -101,6 +101,10 @@ public class ToolsActivity extends Base {
         stats.setPadding(0, dp(8), 0, dp(8));
         stats.setOnClickListener(v -> startActivity(new Intent(this, StatsActivity.class)));
         col.addView(stats);
+        TextView pause = text("metti in pausa satori (5 minuti)", 14, Prefs.DIM, Prefs.LIGHT);
+        pause.setPadding(0, dp(8), 0, dp(8));
+        pause.setOnClickListener(v -> startActivity(new Intent(this, PauseActivity.class)));
+        col.addView(pause);
         TextView sys = text("impostazioni di sistema", 14, Prefs.DIM, Prefs.LIGHT);
         sys.setPadding(0, dp(8), 0, dp(8));
         sys.setOnClickListener(v -> open(new Intent(Settings.ACTION_SETTINGS)));

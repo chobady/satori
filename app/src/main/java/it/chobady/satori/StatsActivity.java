@@ -128,7 +128,12 @@ public class StatsActivity extends Base {
 
     private String countsLine(Stats.Day d) {
         if (d.screenOns < 0) return "";
-        return d.screenOns + " accensioni  ·  " + d.unlocks + " sblocchi";
+        String s = d.screenOns + " accensioni  ·  " + d.unlocks + " sblocchi";
+        if (d.start == Stats.startOfDay(0)) {
+            int p = Pause.countToday(this);
+            if (p > 0) s += "  ·  " + p + (p == 1 ? " pausa" : " pause");
+        }
+        return s;
     }
 
     private LinearLayout row(String left, String right, int color) {

@@ -51,6 +51,10 @@ Satori disegna le emoji in bianco e grigio, come il testo, con il font Noto Emoj
 
 Installa Satori anche nel profilo secondario dove tieni social e giochi (es. "Svago") e impostalo come Home lì. Satori si accorge di non essere nel profilo principale: in cima alla home mostra da quanto è aperta la sessione e, ogni 15 minuti (regolabile nelle impostazioni: 10/15/30/60/spento), manda un promemoria. Il contatore riparte ogni volta che termini la sessione del profilo e lo riapri.
 
+## Pausa da Satori
+
+In *strumenti → metti in pausa satori*: ricopia una frase identica (niente incolla) e per 5 minuti il tasto Home apre il launcher di sistema. Ogni pausa della stessa giornata aggiunge una frase in più (fino a 5). Se esci a metà, si ricomincia. Allo scadere Satori torna da solo; dalla notifica puoi tornare subito. Le pause del giorno compaiono nelle statistiche.
+
 ## Modalità IPERZEN
 
 Tocca "iperzen" in fondo alla home: schermo nero con solo l'ora, notifiche silenziate (non disturbare). Resta attiva anche se premi Home. Per uscire tieni premuto lo schermo per 2 secondi.
