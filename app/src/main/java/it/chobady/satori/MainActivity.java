@@ -192,6 +192,10 @@ public class MainActivity extends Base {
         zen.setPadding(0, dp(6), dp(32), dp(6));
         zen.setOnClickListener(v -> IperzenActivity.start(this));
         links.addView(zen);
+        TextView ask = text("chiedi", 15, Prefs.DIM, Prefs.LIGHT);
+        ask.setPadding(0, dp(6), dp(32), dp(6));
+        ask.setOnClickListener(v -> startActivity(new Intent(this, QuickAskActivity.class)));
+        links.addView(ask);
         root.addView(links);
         return root;
     }

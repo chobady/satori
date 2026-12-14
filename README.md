@@ -68,6 +68,10 @@ Opifex, Dimmispensa e Salvadanaio compaiono come icone su base nera accanto all'
 - **Riepilogo serale** alle 21: tempo schermo, accensioni e pause rispetto a ieri.
 - **Schermata di blocco**: meteo (Open-Meteo, gratuito, senza account; la città si sceglie nelle impostazioni) e prossimo impegno del calendario del telefono.
 
+## Domanda veloce
+
+"chiedi" nella barra in basso: una ricerca (DuckDuckGo lite, solo testo) in una finestra senza indirizzo, schede o cronologia. Al massimo 3 pagine e 5 minuti, poi si chiude e cancella tutto. Social, video e siti di notizie non si aprono. Le domande del giorno compaiono nel riepilogo serale.
+
 ## Modalità IPERZEN
 
 Tocca "iperzen" in fondo alla home: schermo nero con solo l'ora, notifiche silenziate (non disturbare). Resta attiva anche se premi Home. Per uscire tieni premuto lo schermo per 2 secondi.

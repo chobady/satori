@@ -67,6 +67,9 @@ final class Summary {
                 if (today.screenOns >= 0) sb.append(today.screenOns).append(" accensioni · ").append(today.unlocks).append(" sblocchi");
                 int p = Pause.countToday(c);
                 if (p > 0) sb.append(" · ").append(p).append(p == 1 ? " pausa" : " pause");
+                int q = QuickAskActivity.countToday(c);
+                if (q > 0) sb.append(" · ").append(q).append(q == 1 ? " domanda veloce" : " domande veloci")
+                        .append(" (").append(Stats.fmt(QuickAskActivity.msToday(c))).append(")");
                 text = sb.length() > 0 ? sb.toString() : "Tocca per le statistiche.";
             } else {
                 title = "Riepilogo di Satori";
