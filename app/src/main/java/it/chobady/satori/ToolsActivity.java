@@ -54,6 +54,11 @@ public class ToolsActivity extends Base {
             torchValue = row(col, "torcia", v -> toggleTorch());
         }
 
+        // --- meteo della settimana ---
+        if (Glance.weatherOn(this)) {
+            row(col, "meteo della settimana", v -> WeatherActivity.open(this, false)).setText("›");
+        }
+
         // --- non disturbare ---
         if (NotifService.connected()) {
             dndValue = row(col, "non disturbare", v -> toggleDnd());

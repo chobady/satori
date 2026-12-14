@@ -82,6 +82,8 @@ public class LockActivity extends Base {
         weatherView = text("", 15, Prefs.DIM, Prefs.LIGHT);
         weatherView.setPadding(0, dp(10), 0, 0);
         root.addView(weatherView);
+        // tocca il meteo: la settimana, senza sbloccare
+        weatherView.setOnClickListener(v -> WeatherActivity.open(this, true));
         sunView = text("", 15, Prefs.DIM, Prefs.LIGHT);
         sunView.setPadding(0, dp(2), 0, 0);
         root.addView(sunView);

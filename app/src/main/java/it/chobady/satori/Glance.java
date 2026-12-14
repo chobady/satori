@@ -73,44 +73,109 @@ final class Glance {
         return today.equals(sp(c).getString("sunDay", "")) ? sp(c).getString("sun", "") : "";
     }
 
-    private static String up10(JSONObject day) {
-        try { return day.getJSONArray("time").getString(0); } catch (Exception e) { return ""; }
-    }
-
     static boolean weatherStale(Context c) {
         return weatherOn(c) && System.currentTimeMillis() - sp(c).getLong("weatherAt", 0) > WEATHER_TTL;
     }
 
-    /** Scarica il meteo aggiornato. Da chiamare fuori dal thread UI. */
+    static final String MODEL_IT = "italia_meteo_arpae_icon_2i";
+
+    /**
+     * Scarica il meteo aggiornato. Da chiamare fuori dal thread UI.
+     * Due richieste a Open-Meteo:
+     *  - ItaliaMeteo ARPAE ICON-2I (modello italiano, ~2 km): ora e prossimi 3 giorni;
+     *  - previsione standard a 7 giorni (scelta automatica del modello migliore) per il resto
+     *    della settimana e per la probabilità di pioggia.
+     * Fuori dall'Italia il modello italiano non ha dati e si usa solo la seconda.
+     */
     static String refreshWeather(Context c) {
         if (!weatherOn(c)) return "";
         try {
             float lat = sp(c).getFloat("lat", 0), lon = sp(c).getFloat("lon", 0);
-            String u = String.format(Locale.US,
-                    "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=1&timezone=auto",
-                    lat, lon);
-            JSONObject o = new JSONObject(get(u));
-            JSONObject cur = o.getJSONObject("current");
-            JSONObject day = o.getJSONObject("daily");
-            int t = (int) Math.round(cur.getDouble("temperature_2m"));
-            int max = (int) Math.round(day.getJSONArray("temperature_2m_max").getDouble(0));
-            int min = (int) Math.round(day.getJSONArray("temperature_2m_min").getDouble(0));
-            String s = t + "° · " + describe(cur.optInt("weather_code", -1)) + " · ↑" + max + "° ↓" + min + "°";
-            // alba e tramonto arrivano come "2026-12-14T07:41" (ora locale della città)
-            String sun = "";
+            String daily = "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset";
+            JSONObject week = new JSONObject(get(String.format(Locale.US,
+                    "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,weather_code"
+                            + "&daily=" + daily + ",precipitation_probability_max&forecast_days=7&timezone=auto", lat, lon)));
+            JSONObject it = null;
             try {
-                String up = day.getJSONArray("sunrise").getString(0);
-                String down = day.getJSONArray("sunset").getString(0);
-                if (up.length() >= 16 && down.length() >= 16)
-                    sun = "alba " + up.substring(11, 16) + "  ·  tramonto " + down.substring(11, 16);
+                it = new JSONObject(get(String.format(Locale.US,
+                        "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,weather_code"
+                                + "&daily=" + daily + "&models=" + MODEL_IT + "&forecast_days=3&timezone=auto", lat, lon)));
             } catch (Exception ignored) { }
-            sp(c).edit().putString("weather", s).putString("sun", sun)
-                    .putString("sunDay", up10(day)).putLong("weatherAt", System.currentTimeMillis()).apply();
+
+            // adesso: modello italiano se ha il dato, altrimenti quello standard
+            JSONObject cur = week.getJSONObject("current");
+            boolean itNow = false;
+            if (it != null) {
+                JSONObject ci = it.optJSONObject("current");
+                if (ci != null && !ci.isNull("temperature_2m")) { cur = ci; itNow = true; }
+            }
+            JSONObject wd = week.getJSONObject("daily");
+            JSONObject id = it != null ? it.optJSONObject("daily") : null;
+
+            JSONArray days = new JSONArray();
+            JSONArray time = wd.getJSONArray("time");
+            int italian = 0;
+            for (int i = 0; i < time.length(); i++) {
+                JSONObject d = new JSONObject();
+                d.put("date", time.getString(i));
+                JSONArray itMax = id != null ? id.optJSONArray("temperature_2m_max") : null;
+                boolean useIt = itMax != null && i < itMax.length() && !itMax.isNull(i);
+                JSONObject src = useIt ? id : wd;
+                if (useIt) italian++;
+                d.put("code", pickInt(src, wd, "weather_code", i));
+                d.put("max", (int) Math.round(pickNum(src, wd, "temperature_2m_max", i)));
+                d.put("min", (int) Math.round(pickNum(src, wd, "temperature_2m_min", i)));
+                d.put("rain", pickNum(src, wd, "precipitation_sum", i));
+                d.put("prob", wd.getJSONArray("precipitation_probability_max").isNull(i) ? -1
+                        : wd.getJSONArray("precipitation_probability_max").getInt(i));
+                d.put("sunrise", hhmm(wd, "sunrise", i));
+                d.put("sunset", hhmm(wd, "sunset", i));
+                d.put("it", useIt);
+                days.put(d);
+            }
+
+            JSONObject today = days.getJSONObject(0);
+            int t = (int) Math.round(cur.getDouble("temperature_2m"));
+            String s = t + "° · " + describe(cur.optInt("weather_code", -1)) + " · ↑" + today.getInt("max") + "° ↓" + today.getInt("min") + "°";
+            String sun = today.getString("sunrise").isEmpty() ? ""
+                    : "alba " + today.getString("sunrise") + "  ·  tramonto " + today.getString("sunset");
+            sp(c).edit().putString("weather", s).putString("sun", sun).putString("sunDay", today.getString("date"))
+                    .putString("week", days.toString()).putInt("weekItalian", itNow ? Math.max(1, italian) : italian)
+                    .putLong("weatherAt", System.currentTimeMillis()).apply();
             return s;
         } catch (Exception e) {
             return cachedWeather(c);
         }
     }
+
+    private static double pickNum(JSONObject a, JSONObject b, String key, int i) throws Exception {
+        JSONArray x = a.optJSONArray(key);
+        if (x != null && i < x.length() && !x.isNull(i)) return x.getDouble(i);
+        JSONArray y = b.getJSONArray(key);
+        return y.isNull(i) ? 0 : y.getDouble(i);
+    }
+
+    private static int pickInt(JSONObject a, JSONObject b, String key, int i) throws Exception {
+        JSONArray x = a.optJSONArray(key);
+        if (x != null && i < x.length() && !x.isNull(i)) return x.getInt(i);
+        JSONArray y = b.getJSONArray(key);
+        return y.isNull(i) ? -1 : y.getInt(i);
+    }
+
+    private static String hhmm(JSONObject d, String key, int i) {
+        try {
+            String v = d.getJSONArray(key).getString(i);
+            return v.length() >= 16 ? v.substring(11, 16) : "";
+        } catch (Exception e) { return ""; }
+    }
+
+    /** I 7 giorni salvati (anche vecchi), o un array vuoto. */
+    static JSONArray cachedWeek(Context c) {
+        try { return new JSONArray(sp(c).getString("week", "[]")); } catch (Exception e) { return new JSONArray(); }
+    }
+
+    /** Quanti dei primi giorni vengono dal modello italiano. */
+    static int weekItalianDays(Context c) { return sp(c).getInt("weekItalian", 0); }
 
     /** Codici meteo WMO in parole. */
     static String describe(int code) {
