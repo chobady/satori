@@ -32,6 +32,10 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="content" android:host="com.android.calendar" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="webcal" />
+        </intent>
         <package android:name="app.opifex.life" />
         <package android:name="app.dimmispensa.app" />
         <package android:name="app.salvadanaio.app" />

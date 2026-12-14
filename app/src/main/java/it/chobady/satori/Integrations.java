@@ -149,6 +149,39 @@ final class Integrations {
         return out.toString("UTF-8").trim();
     }
 
+    /** Chiave in sola lettura del calendario di Opifex: HMAC-SHA256(codice di cattura, "opifex-feed"), primi 32 caratteri. */
+    static String opifexFeedKey(String captureToken) {
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(captureToken.getBytes("UTF-8"), "HmacSHA256"));
+            byte[] h = mac.doFinal("opifex-feed".getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : h) sb.append(String.format("%02x", b));
+            return sb.substring(0, 32);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /**
+     * Abbona il calendario degli impegni di Opifex: lo apre in ICSx5 (indirizzo webcal://) e copia
+     * l'indirizzo negli appunti. Da lì lo vedono Etar e la schermata di blocco di Satori.
+     */
+    static void subscribeOpifexCalendar(Activity a) {
+        if (opifexToken(a).isEmpty()) { askOpifexToken(a, () -> subscribeOpifexCalendar(a)); return; }
+        String path = "opifex-rho.vercel.app/api/feed?k=" + opifexFeedKey(opifexToken(a));
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("Calendario Opifex", "https://" + path));
+        } catch (Exception ignored) { }
+        try {
+            a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("webcal://" + path)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            toast(a, "In ICSx5 conferma l'abbonamento (indirizzo copiato anche negli appunti)");
+        } catch (Exception e) {
+            toast(a, "Installa ICSx5 (F-Droid), poi riprova. L'indirizzo è già negli appunti.");
+        }
+    }
+
     // ---------- Dimmispensa ----------
 
     static void dimmispensaMenu(Activity a) {

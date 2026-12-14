@@ -64,6 +64,7 @@ Opifex, Dimmispensa e Salvadanaio compaiono come icone su base nera accanto all'
 - Tocca l'orologio per aprire il calendario (serve un'app calendario, es. Etar: GrapheneOS non ne include una); tienilo premuto per le impostazioni.
 
 - Tieni premuta un'icona accanto all'orologio: **Opifex** → pensiero veloce (va all'indirizzo di cattura di Opifex, serve il codice CAPTURE_TOKEN una volta); **Dimmispensa** → aggiungi prodotti o aggiungi alla lista della spesa; **Salvadanaio** → si apre direttamente la sua finestra "nuova spesa".
+- **Impegni di Opifex nel calendario**: impostazioni → "Impegni di Opifex nel calendario" apre l'abbonamento in ICSx5 (F-Droid). Il calendario è in sola lettura (`/api/feed` di Opifex, chiave derivata dal codice di cattura) e lo vedono Etar e la schermata di blocco.
 - **Riepilogo serale** alle 21: tempo schermo, accensioni e pause rispetto a ieri.
 - **Schermata di blocco**: meteo (Open-Meteo, gratuito, senza account; la città si sceglie nelle impostazioni) e prossimo impegno del calendario del telefono.
 

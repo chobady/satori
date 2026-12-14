@@ -160,6 +160,8 @@ public class SettingsActivity extends Base {
 
         col.addView(button(Integrations.opifexToken(this).isEmpty() ? "Codice di Opifex per i pensieri veloci: da inserire" : "Codice di Opifex per i pensieri veloci ✓",
                 v -> Integrations.askOpifexToken(this, null)));
+        col.addView(button("Impegni di Opifex nel calendario (Etar e schermata di blocco)",
+                v -> Integrations.subscribeOpifexCalendar(this)));
 
         col.addView(button("Fatto", v -> finish()));
 
