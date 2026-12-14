@@ -180,6 +180,27 @@ public class SettingsActivity extends Base {
         col.addView(button("Impegni di Opifex nel calendario (Etar e schermata di blocco)",
                 v -> Integrations.subscribeOpifexCalendar(this)));
 
+        // Satori come assistente digitale: tasto di accensione tenuto premuto
+        boolean isAssistant = false;
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            android.app.role.RoleManager rm = getSystemService(android.app.role.RoleManager.class);
+            isAssistant = rm != null && rm.isRoleHeld(android.app.role.RoleManager.ROLE_ASSISTANT);
+        }
+        col.addView(button(isAssistant ? "Satori è l'assistente digitale ✓" : "Imposta Satori come assistente digitale",
+                v -> Assist.openSystemSetting(this)));
+        final java.util.List<String> targets = Assist.targets(this);
+        final String cur = Assist.target(this);
+        col.addView(button("Tasto assistente: apre " + Assist.label(cur) + (targets.size() > 1 ? "  ⇄" : ""), v -> {
+            int i = targets.indexOf(cur);
+            Assist.setTarget(this, targets.get((i + 1) % targets.size()));
+            recreate();
+        }));
+        TextView assistHint = text("Scegli Satori come «App assistente digitale». Poi in Impostazioni › Sistema › Gesti › "
+                + "«Tieni premuto il tasto di accensione» scegli l'assistente digitale. Funziona anche col tasto delle cuffie tenuto premuto.",
+                13, Prefs.DIM, Prefs.LIGHT);
+        assistHint.setPadding(dp(14), 0, 0, dp(8));
+        col.addView(assistHint);
+
         col.addView(button("Fatto", v -> finish()));
 
         col.addView(space(24));

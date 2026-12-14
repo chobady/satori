@@ -20,6 +20,11 @@
 
     <!-- Serve per vedere l'elenco delle app installate (Android 11+) -->
     <queries>
+        <package android:name="com.box.gallery" />
+        <package android:name="org.stypox.dicio" />
+        <intent>
+            <action android:name="android.intent.action.ASSIST" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -119,6 +124,22 @@
             android:taskAffinity="it.chobady.satori.lock"
             android:showWhenLocked="true"
             android:screenOrientation="portrait" />
+
+        <!-- Satori come "assistente digitale" (tasto di accensione tenuto premuto, tasto delle cuffie) -->
+        <activity
+            android:name=".Assist"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:label="Satori"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".PinShortcutActivity"
