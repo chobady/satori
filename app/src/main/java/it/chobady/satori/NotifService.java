@@ -29,9 +29,13 @@ public class NotifService extends NotificationListenerService {
 
     static void removeListener(Runnable r) { listeners.remove(r); }
 
-    static boolean connected() { return instance != null; }
+    /** Solo per le foto automatiche delle schermate: notifiche finte. */
+    static StatusBarNotification[] demo = null;
+
+    static boolean connected() { return instance != null || demo != null; }
 
     static StatusBarNotification[] current() {
+        if (demo != null) return demo;
         NotifService s = instance;
         if (s == null) return new StatusBarNotification[0];
         try {

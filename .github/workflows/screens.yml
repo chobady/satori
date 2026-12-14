@@ -1,0 +1,34 @@
+name: Screenshot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Fotografa le schermate (Robolectric, 1080x2424)
+        run: gradle testDebugUnitTest --no-daemon --tests 'it.chobady.satori.ScreenshotTest' || echo "test non riuscito" > app/build/test-failed.txt
+      - name: Pubblica le foto sul ramo screens
+        run: |
+          mkdir -p out
+          cp -r app/build/screens/. out/ 2>/dev/null || true
+          cp -r app/build/test-results out/ 2>/dev/null || true
+          cp app/build/test-failed.txt out/ 2>/dev/null || true
+          cd out
+          git init -q
+          git checkout -q -b screens
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens

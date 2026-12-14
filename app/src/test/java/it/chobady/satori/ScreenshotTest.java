@@ -1,0 +1,130 @@
+package it.chobady.satori;
+
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Activity;
+import android.app.Notification;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.Bundle;
+import android.os.Looper;
+import android.os.Process;
+import android.provider.Settings;
+import android.service.notification.StatusBarNotification;
+import android.view.View;
+
+import org.robolectric.RuntimeEnvironment;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowPackageManager;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.Arrays;
+import java.util.HashSet;
+
+/** Non è un vero test: fotografa le schermate (Pixel 10a, 1080×2424) per controllare la grafica. */
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = 34, qualifiers = "w411dp-h923dp-port-420dpi")
+public class ScreenshotTest {
+
+    private static final int W = 1080, H = 2424;
+
+    private void prepare(String theme) {
+        Context c = RuntimeEnvironment.getApplication();
+        ShadowPackageManager spm = shadowOf(c.getPackageManager());
+        String[][] apps = {
+                {"com.whatsapp", "WhatsApp"}, {"com.android.dialer", "Telefono"}, {"com.android.messaging", "Messaggi"},
+                {"app.grapheneos.camera", "Fotocamera"}, {"com.brave.browser", "Brave"},
+                {Prefs.OPIFEX, "Opifex"}, {Prefs.DIMMISPENSA, "Dimmispensa"}, {Prefs.SALVADANAIO, "Salvadanaio"}};
+        for (String[] a : apps) {
+            PackageInfo pi = new PackageInfo();
+            pi.packageName = a[0];
+            pi.applicationInfo = new ApplicationInfo();
+            pi.applicationInfo.packageName = a[0];
+            pi.applicationInfo.nonLocalizedLabel = a[1];
+            spm.installPackage(pi);
+            ComponentName cn = new ComponentName(a[0], a[0] + ".Main");
+            spm.addActivityIfNotPresent(cn);
+            IntentFilter f = new IntentFilter(Intent.ACTION_MAIN);
+            f.addCategory(Intent.CATEGORY_LAUNCHER);
+            f.addCategory(Intent.CATEGORY_DEFAULT);
+            try { spm.addIntentFilterForActivity(cn, f); } catch (Exception ignored) { }
+        }
+        SharedPreferences p = c.getSharedPreferences("satori", Context.MODE_PRIVATE);
+        p.edit().clear()
+                .putBoolean("init", true).putBoolean("pinnedInit", true).putBoolean("dimmiNotif", true)
+                .putStringSet("home", new HashSet<>(Arrays.asList("com.whatsapp", "com.android.dialer", "com.android.messaging", "app.grapheneos.camera", "com.brave.browser")))
+                .putStringSet("notif", new HashSet<>(Arrays.asList("com.whatsapp", Prefs.OPIFEX, Prefs.DIMMISPENSA)))
+                .putString("pinned", Prefs.OPIFEX + "," + Prefs.DIMMISPENSA + "," + Prefs.SALVADANAIO)
+                .putString("theme", theme)
+                .commit();
+        Settings.Secure.putString(c.getContentResolver(), "enabled_notification_listeners",
+                new ComponentName(c, NotifService.class).flattenToString());
+        NotifService.demo = new StatusBarNotification[]{
+                sbn(c, "com.whatsapp", 1, "Mario", "ci vediamo alle 8 da Gigi?", 60_000),
+                sbn(c, "com.whatsapp", 2, "Mamma", "chiamami quando puoi", 300_000),
+                sbn(c, Prefs.OPIFEX, 3, "Dentista alle 15:30", "promemoria", 600_000),
+                sbn(c, Prefs.DIMMISPENSA, 4, "Scade domani", "yogurt greco", 3_600_000)};
+        Prefs.applyTheme(c);
+    }
+
+    private static StatusBarNotification sbn(Context c, String pkg, int id, String title, String text, long ago) {
+        Notification n = new Notification.Builder(c, "demo")
+                .setContentTitle(title).setContentText(text)
+                .setSmallIcon(android.R.drawable.ic_dialog_info).build();
+        long t = System.currentTimeMillis() - ago;
+        n.when = t;
+        return new StatusBarNotification(pkg, pkg, id, null, 0, 0, 0, n, Process.myUserHandle(), t);
+    }
+
+    private void shot(Activity a, String name) throws Exception {
+        shadowOf(Looper.getMainLooper()).idle();
+        View v = a.getWindow().getDecorView();
+        v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, W, H);
+        shadowOf(Looper.getMainLooper()).idle();
+        v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, W, H);
+        Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(b));
+        File dir = new File("build/screens");
+        dir.mkdirs();
+        try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        }
+    }
+
+    private void all(String theme) throws Exception {
+        prepare(theme);
+        Class<?>[] screens = {MainActivity.class, LockActivity.class, SettingsActivity.class, ToolsActivity.class, QuickAskActivity.class};
+        for (Class<?> k : screens) {
+            try {
+                @SuppressWarnings("unchecked")
+                Activity a = Robolectric.buildActivity((Class<? extends Activity>) k).setup().get();
+                shot(a, theme + "-" + k.getSimpleName());
+            } catch (Throwable e) {
+                File dir = new File("build/screens");
+                dir.mkdirs();
+                try (java.io.PrintWriter w = new java.io.PrintWriter(new File(dir, theme + "-" + k.getSimpleName() + ".err.txt"))) { e.printStackTrace(w); }
+            }
+        }
+    }
+
+    @Test public void terminale() throws Exception { all(Prefs.THEME_TERMINAL); }
+
+    @Test public void classico() throws Exception { all(Prefs.THEME_CLASSIC); }
+}
