@@ -28,10 +28,18 @@ final class Updater {
 
     static volatile String pendingUrl;
     static volatile long pendingVersion;
+    /** Versione leggibile dell'aggiornamento trovato (es. "1.2.0"). */
+    static volatile String pendingName = "";
     private static long lastCheck;
     private static volatile boolean installing;
 
     private Updater() { }
+
+    /** Versione leggibile installata (es. "1.2.0"). */
+    static String currentName(Context c) {
+        try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; }
+        catch (Exception e) { return "?"; }
+    }
 
     static long currentVersion(Context c) {
         try {
@@ -51,7 +59,11 @@ final class Updater {
         new Thread(() -> {
             try {
                 JSONObject rel = new JSONObject(new String(get(API), "UTF-8"));
-                long remote = Long.parseLong(rel.optString("tag_name", "v0").replaceAll("[^0-9]", ""));
+                // tag "v1.2.0-57": il numero dopo l'ultimo trattino è la build; i vecchi tag erano "v51"
+                String tag = rel.optString("tag_name", "v0");
+                String build = tag.contains("-") ? tag.substring(tag.lastIndexOf('-') + 1) : tag;
+                long remote = Long.parseLong("0" + build.replaceAll("[^0-9]", ""));
+                String relName = rel.optString("name", tag).replace("Satori", "").trim();
                 String url = null;
                 JSONArray assets = rel.optJSONArray("assets");
                 if (assets != null) {
@@ -63,6 +75,7 @@ final class Updater {
                 if (url != null && remote > currentVersion(app)) {
                     pendingUrl = url;
                     pendingVersion = remote;
+                    pendingName = relName;
                 } else {
                     pendingUrl = null;
                 }

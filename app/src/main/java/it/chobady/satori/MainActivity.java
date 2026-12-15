@@ -379,32 +379,40 @@ public class MainActivity extends Base {
         String who = !TextUtils.isEmpty(conv) ? conv.toString() : (title != null ? title.toString() : "");
         List<String> lines = Notifs.lines(ex, !TextUtils.isEmpty(conv), 4);
 
+        // riga: foto (o icona dell'app) · nome e ora · messaggi
         LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
+        box.setOrientation(LinearLayout.HORIZONTAL);
         box.setBackground(card(wa || Prefs.isPinned(this, s.getPackageName())));
-        int p = Prefs.dp(this, Prefs.TERMINAL ? 14 : 16);
-        box.setPadding(p, Prefs.dp(this, Prefs.TERMINAL ? 10 : 12), p, Prefs.dp(this, Prefs.TERMINAL ? 11 : 14));
+        int p = Prefs.dp(this, Prefs.TERMINAL ? 12 : 14);
+        box.setPadding(p, Prefs.dp(this, 12), p, Prefs.dp(this, 12));
 
+        box.addView(avatar(s), new LinearLayout.LayoutParams(dp(42), dp(42)));
+
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(12), 0, 0, 0);
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
-        TextView whoV = text(Prefs.TERMINAL ? who.toUpperCase(Locale.getDefault()) : who, 17, Prefs.FG, Prefs.MEDIUM);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView whoV = text(Prefs.TERMINAL ? who.toUpperCase(Locale.getDefault()) : who, 16, Prefs.FG, Prefs.MEDIUM);
         whoV.setSingleLine(true);
         whoV.setEllipsize(TextUtils.TruncateAt.END);
         head.addView(whoV, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        String meta = Prefs.label(this, s.getPackageName()) + "  " + hhmm.format(new Date(s.getPostTime()));
-        if (Prefs.TERMINAL) meta = meta.toUpperCase(Locale.getDefault());
+        int count = Notifs.count(s);
+        String meta = (count > 1 ? count + "  ·  " : "") + hhmm.format(new Date(s.getPostTime()));
         TextView metaV = text(meta, 12, Prefs.DIM, Prefs.LIGHT);
         metaV.setPadding(Prefs.dp(this, 8), 0, 0, 0);
         head.addView(metaV);
-        box.addView(head);
+        body.addView(head);
 
         for (String line : lines) {
-            TextView l = text(Prefs.TERMINAL ? "> " + line : line, 15, Prefs.FG, Prefs.LIGHT);
+            TextView l = text(Prefs.TERMINAL ? "> " + line : line, 14, Prefs.TERMINAL ? Prefs.FG : 0xFFBDBDBD, Prefs.LIGHT);
             l.setMaxLines(3);
             l.setEllipsize(TextUtils.TruncateAt.END);
-            l.setPadding(0, Prefs.dp(this, 4), 0, 0);
-            box.addView(l);
+            l.setPadding(0, Prefs.dp(this, 3), 0, 0);
+            body.addView(l);
         }
+        box.addView(body, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         final String key = s.getKey();
         box.setOnClickListener(v -> {
@@ -420,6 +428,44 @@ public class MainActivity extends Base {
             return true;
         });
         return box;
+    }
+
+    /**
+     * Foto della persona (es. il contatto WhatsApp che ti scrive) con la piccola icona dell'app
+     * nell'angolo; se la notifica non ha una foto, l'icona dell'app su base nera.
+     */
+    private View avatar(StatusBarNotification s) {
+        android.widget.FrameLayout f = new android.widget.FrameLayout(this);
+        android.graphics.drawable.Drawable photo = null;
+        try {
+            android.graphics.drawable.Icon li = s.getNotification().getLargeIcon();
+            if (li != null) photo = li.loadDrawable(this);
+        } catch (Exception ignored) { }
+        android.widget.ImageView main = new android.widget.ImageView(this);
+        main.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        if (photo != null) {
+            main.setImageDrawable(photo);
+            final boolean square = Prefs.TERMINAL;
+            main.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(View v, android.graphics.Outline o) {
+                    if (square) o.setRect(0, 0, v.getWidth(), v.getHeight());
+                    else o.setOval(0, 0, v.getWidth(), v.getHeight());
+                }
+            });
+            main.setClipToOutline(true);
+            f.addView(main, new android.widget.FrameLayout.LayoutParams(dp(42), dp(42)));
+            android.graphics.drawable.Drawable badge = Icons.onBlack(this, s.getPackageName(), dp(18));
+            if (badge != null) {
+                android.widget.ImageView b = new android.widget.ImageView(this);
+                b.setImageDrawable(badge);
+                f.addView(b, new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.END | Gravity.BOTTOM));
+            }
+        } else {
+            android.graphics.drawable.Drawable app = Icons.onBlack(this, s.getPackageName(), dp(42));
+            if (app != null) main.setImageDrawable(app);
+            f.addView(main, new android.widget.FrameLayout.LayoutParams(dp(42), dp(42)));
+        }
+        return f;
     }
 
     /** Mini lettore: cosa suona + indietro / pausa / avanti. */

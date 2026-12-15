@@ -3,6 +3,11 @@ name: Build APK
 on:
   push:
     branches: [main]
+    # le modifiche solo a test, note o foto delle schermate non creano una nuova versione
+    paths-ignore:
+      - 'app/src/test/**'
+      - '**.md'
+      - '.github/workflows/screens.yml'
   workflow_dispatch:
 
 permissions:
@@ -27,6 +32,8 @@ jobs:
             && curl -fsSL -o app/src/main/assets/fonts/OFL.txt "https://raw.githubusercontent.com/google/fonts/main/ofl/notoemoji/OFL.txt" \
             || echo "Font non scaricato: Satori userà le emoji di sistema"
           ls -la app/src/main/assets/fonts
+      - name: Leggi la versione
+        run: echo "VER=$(cat VERSION | tr -d '[:space:]')" >> "$GITHUB_ENV"
       - name: Compila
         run: gradle assembleDebug --no-daemon -Pvc=${{ github.run_number }}
       - name: Rinomina
@@ -38,7 +45,8 @@ jobs:
       - name: Pubblica release (scaricabile dal telefono)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ github.run_number }}
-          name: Satori ${{ github.run_number }}
+          # tag con versione e numero di build (Satori confronta il numero di build per aggiornarsi)
+          tag_name: v${{ env.VER }}-${{ github.run_number }}
+          name: Satori ${{ env.VER }}
           files: Satori.apk
           make_latest: true

@@ -11,7 +11,8 @@ android {
         minSdk 21
         targetSdk 34
         versionCode(project.hasProperty('vc') ? project.property('vc').toString().toInteger() : 1)
-        versionName "1.${project.hasProperty('vc') ? project.property('vc') : 0}"
+        // numero di versione "vero" (es. 1.2.3) dal file VERSION; versionCode = numero della build
+        versionName new File(rootDir, "VERSION").text.trim()
     }
 
     // chiave fissa: così ogni nuova versione si installa sopra la precedente

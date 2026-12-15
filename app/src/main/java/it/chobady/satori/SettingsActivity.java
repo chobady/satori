@@ -136,15 +136,15 @@ public class SettingsActivity extends Base {
         lockHint.setPadding(dp(14), 0, 0, dp(12));
         col.addView(lockHint);
 
-        TextView update = button("Cerca aggiornamenti  (versione " + Updater.currentVersion(this) + ")", null);
+        TextView update = button("Cerca aggiornamenti  (versione " + Updater.currentName(this) + ")", null);
         update.setOnClickListener(v -> {
             update.setText("Cerco…");
             Updater.check(this, true, () -> {
                 if (Updater.pendingUrl != null) {
-                    update.setText("Installa la versione " + Updater.pendingVersion);
+                    update.setText("Installa la versione " + Updater.pendingName);
                     update.setOnClickListener(x -> Updater.install(this));
                 } else {
-                    update.setText("Sei già aggiornato (versione " + Updater.currentVersion(this) + ")");
+                    update.setText("Sei già aggiornato (versione " + Updater.currentName(this) + ")");
                 }
             });
         });

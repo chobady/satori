@@ -83,9 +83,22 @@ public class ScreenshotTest {
     }
 
     private static StatusBarNotification sbn(Context c, String pkg, int id, String title, String text, long ago) {
-        Notification n = new Notification.Builder(c, "demo")
+        Notification.Builder nb = new Notification.Builder(c, "demo")
                 .setContentTitle(title).setContentText(text)
-                .setSmallIcon(android.R.drawable.ic_dialog_info).build();
+                .setSmallIcon(android.R.drawable.ic_dialog_info);
+        if (pkg.equals("com.whatsapp")) {
+            // "foto" del contatto: un cerchio colorato con l'iniziale
+            Bitmap face = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888);
+            Canvas cv = new Canvas(face);
+            cv.drawColor(id == 1 ? 0xFF7A5C3E : 0xFF3E6A7A);
+            android.graphics.Paint pt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            pt.setColor(0xFFFFFFFF);
+            pt.setTextSize(64);
+            pt.setTextAlign(android.graphics.Paint.Align.CENTER);
+            cv.drawText(title.substring(0, 1), 60, 82, pt);
+            nb.setLargeIcon(face);
+        }
+        Notification n = nb.build();
         long t = System.currentTimeMillis() - ago;
         n.when = t;
         return new StatusBarNotification(pkg, pkg, id, null, 0, 0, 0, n, Process.myUserHandle(), t);
