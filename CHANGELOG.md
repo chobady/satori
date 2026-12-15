@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.0.1
+- **"apri app" dalla risposta rapida** ora apre davvero la chat: da Android 14 l'apertura dalla notifica va permessa esplicitamente, altrimenti il sistema la blocca in silenzio.
+
 ## 1.0.0
 - Prima versione con numero "vero" (prima le versioni erano solo il numero della build, fino alla 51).
 - **Notifiche in home ridisegnate**: foto della persona che ti scrive (es. il contatto WhatsApp) con la piccola icona dell'app nell'angolo; se la notifica non ha una foto, l'icona dell'app su base nera. Nome e ora sulla stessa riga, numero di messaggi accanto all'ora, testo più leggero.
