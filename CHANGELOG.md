@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.0.2
+- **"apri app" e tocco sulle notifiche**: prima si usa la scorciatoia della conversazione (WhatsApp ne ha una per chat; Satori, come launcher, la può sempre aprire), poi il tocco normale della notifica, poi l'app. Prima su alcune chat si tornava in home.
+
 ## 1.0.1
 - **"apri app" dalla risposta rapida** ora apre davvero la chat: da Android 14 l'apertura dalla notifica va permessa esplicitamente, altrimenti il sistema la blocca in silenzio.
 

@@ -140,4 +140,39 @@ final class Notifs {
         }
         return 1;
     }
+
+    /**
+     * Apre l'app sulla conversazione della notifica. Prima la "scorciatoia della conversazione"
+     * (WhatsApp la mette in ogni chat; Satori, essendo il launcher, la può aprire sempre), poi il
+     * tocco normale della notifica, poi l'app. true se qualcosa è partito.
+     */
+    static boolean open(android.app.Activity a, android.service.notification.StatusBarNotification sbn) {
+        android.app.Notification n = sbn.getNotification();
+        if (android.os.Build.VERSION.SDK_INT >= 26 && n.getShortcutId() != null) {
+            try {
+                android.content.pm.LauncherApps la = (android.content.pm.LauncherApps) a.getSystemService(android.content.Context.LAUNCHER_APPS_SERVICE);
+                if (la != null && la.hasShortcutHostPermission()) {
+                    la.startShortcut(sbn.getPackageName(), n.getShortcutId(), null, null, sbn.getUser());
+                    return true;
+                }
+            } catch (Exception ignored) { }
+        }
+        android.app.PendingIntent pi = n.contentIntent;
+        if (pi != null) {
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= 34) {
+                    android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+                    o.setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                    pi.send(a, 0, null, null, null, null, o.toBundle());
+                } else {
+                    pi.send();
+                }
+                return true;
+            } catch (Exception ignored) { }
+        }
+        android.content.Intent i = a.getPackageManager().getLaunchIntentForPackage(sbn.getPackageName());
+        if (i == null) return false;
+        a.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        return true;
+    }
 }

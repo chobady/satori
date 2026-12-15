@@ -148,24 +148,7 @@ public class ReplyActivity extends Base {
     }
 
     private void openApp() {
-        try {
-            android.app.PendingIntent pi = sbn.getNotification().contentIntent;
-            if (pi != null) {
-                // da Android 14 chi apre la notifica deve permettere esplicitamente l'apertura dell'app,
-                // altrimenti il sistema la blocca senza dire nulla (era il problema di "apri app")
-                if (android.os.Build.VERSION.SDK_INT >= 34) {
-                    android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
-                    o.setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
-                    pi.send(this, 0, null, null, null, null, o.toBundle());
-                } else {
-                    pi.send();
-                }
-                finish();
-                return;
-            }
-        } catch (Exception ignored) { }
-        Intent i = getPackageManager().getLaunchIntentForPackage(sbn.getPackageName());
-        if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); }
+        try { Notifs.open(this, sbn); } catch (Exception ignored) { }
         finish();
     }
 }

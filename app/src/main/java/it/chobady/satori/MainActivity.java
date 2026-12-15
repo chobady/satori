@@ -478,19 +478,9 @@ public class MainActivity extends Base {
 
     private void openNotification(StatusBarNotification s) {
         Notification n = s.getNotification();
-        PendingIntent pi = n.contentIntent;
-        if (pi != null) {
-            try {
-                if (Build.VERSION.SDK_INT >= 34) {
-                    ActivityOptions o = ActivityOptions.makeBasic();
-                    o.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
-                    pi.send(this, 0, null, null, null, null, o.toBundle());
-                } else {
-                    pi.send();
-                }
-                if ((n.flags & Notification.FLAG_AUTO_CANCEL) != 0) NotifService.dismiss(s.getKey());
-                return;
-            } catch (Exception ignored) { }
+        if (Notifs.open(this, s)) {
+            if ((n.flags & Notification.FLAG_AUTO_CANCEL) != 0) NotifService.dismiss(s.getKey());
+            return;
         }
         launch(s.getPackageName());
     }
