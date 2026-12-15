@@ -33,8 +33,8 @@ final class Curve {
 
     // 12,50 €  ·  €12.50  ·  EUR 12,50  ·  1.234,56 €
     private static final Pattern AMOUNT = Pattern.compile(
-            "(?:€|eur)\\s?(\\d{1,3}(?:[.\\s]\\d{3})*(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)"
-                    + "|(\\d{1,3}(?:[.\\s]\\d{3})*(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)\\s?(?:€|eur\\b)",
+            "(?:€|eur)\\s?(\\d{1,3}(?:[.,\\s]\\d{3})*(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)"
+                    + "|(\\d{1,3}(?:[.,\\s]\\d{3})*(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)\\s?(?:€|eur\\b)",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern MERCHANT = Pattern.compile(
             "\\b(?:at|presso|da|a|su|in|to|@)\\s+([^\\n.,!]{2,60})", Pattern.CASE_INSENSITIVE);
