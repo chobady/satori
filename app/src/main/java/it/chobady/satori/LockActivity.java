@@ -212,13 +212,18 @@ public class LockActivity extends Base {
     private void showEvent() {
         // tutti gli impegni di oggi, uno per riga (se oggi non c'è niente, il prossimo)
         java.util.List<String> evs = Glance.todayEvents(this, 8);
+        java.util.List<String> bdays = Birthdays.soon(this); // compleanni dalla rubrica (anche iCloud via DAVx5)
         StringBuilder sb = new StringBuilder();
+        for (String b : bdays) {
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(b);
+        }
         for (String e : evs) {
             if (sb.length() > 0) sb.append('\n');
             sb.append("◷  ").append(e.length() > 42 ? e.substring(0, 41) + "…" : e);
         }
-        eventView.setText(sb.toString());
-        eventView.setVisibility(evs.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+        eventView.setText(Emoji.apply(this, sb.toString()));
+        eventView.setVisibility(sb.length() == 0 ? android.view.View.GONE : android.view.View.VISIBLE);
     }
 
     private void render() {
