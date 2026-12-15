@@ -54,6 +54,9 @@ public class ToolsActivity extends Base {
             torchValue = row(col, "torcia", v -> toggleTorch());
         }
 
+        // --- LocalSend: file e testi col Mac senza aprire l'app ---
+        row(col, "localsend", v -> startActivity(new Intent(this, LocalSendActivity.class))).setText("›");
+
         // --- meteo della settimana ---
         if (Glance.weatherOn(this)) {
             row(col, "meteo della settimana", v -> WeatherActivity.open(this, false)).setText("›");

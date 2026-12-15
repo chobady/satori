@@ -19,7 +19,7 @@ jobs:
         with:
           gradle-version: '8.7'
       - name: Fotografa le schermate (Robolectric, 1080x2424)
-        run: gradle testDebugUnitTest --no-daemon --tests 'it.chobady.satori.ScreenshotTest' || echo "test non riuscito" > app/build/test-failed.txt
+        run: gradle testDebugUnitTest --no-daemon --tests 'it.chobady.satori.*' || echo "test non riuscito" > app/build/test-failed.txt
       - name: Pubblica le foto sul ramo screens
         run: |
           mkdir -p out
