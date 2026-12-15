@@ -173,20 +173,25 @@ final class LocalSend {
         try {
             byte[] b = info(true).toString().getBytes(StandardCharsets.UTF_8);
             DatagramPacket p = new DatagramPacket(b, b.length, InetAddress.getByName(GROUP), PORT);
-            MulticastSocket m = mcast;
-            if (m != null && !m.isClosed()) m.send(p);
-            else try (MulticastSocket t = new MulticastSocket()) { t.send(p); }
+            List<java.net.NetworkInterface> nis = localInterfaces();
+            try (MulticastSocket t = new MulticastSocket()) {
+                if (nis.isEmpty()) t.send(p);
+                // un annuncio per ogni rete (Wi-Fi, hotspot…): altrimenti uscirebbe solo da una
+                for (java.net.NetworkInterface ni : nis) {
+                    try { t.setNetworkInterface(ni); t.send(p); } catch (Exception ignored) { }
+                }
+            }
         } catch (Exception ignored) { }
     }
 
-    /** Metodo "di riserva" del protocollo: chiede /register a ogni indirizzo della rete. */
+    /** Metodo "di riserva" del protocollo: chiede /register a ogni indirizzo delle reti locali. */
     private void scanSubnet() {
-        String base = subnetBase();
-        if (base == null) return;
+        List<String> bases = subnetBases();
+        if (bases.isEmpty()) { listener.onStatus("nessuna rete locale: accendi il Wi-Fi o l'hotspot"); return; }
         listener.onStatus("cerco nella rete…");
-        ExecutorService pool = Executors.newFixedThreadPool(40);
+        ExecutorService pool = Executors.newFixedThreadPool(48);
         byte[] body = info(null).toString().getBytes(StandardCharsets.UTF_8);
-        for (int i = 1; i < 255; i++) {
+        for (String base : bases) for (int i = 1; i < 255; i++) {
             final String ip = base + i;
             pool.execute(() -> {
                 for (String proto : new String[]{"https", "http"}) {
@@ -212,16 +217,39 @@ final class LocalSend {
         listener.onStatus(devices.isEmpty() ? "nessun dispositivo: apri LocalSend sul Mac" : "");
     }
 
-    @SuppressWarnings("deprecation")
-    private String subnetBase() {
+    /**
+     * Le reti locali del telefono: il Wi-Fi a cui è collegato, ma anche l'hotspot che crea lui
+     * (in quel caso il Mac è collegato al telefono) e il tethering USB. Solo indirizzi privati.
+     */
+    static List<java.net.NetworkInterface> localInterfaces() {
+        List<java.net.NetworkInterface> out = new ArrayList<>();
         try {
-            WifiManager wm = (WifiManager) ctx.getSystemService(Context.WIFI_SERVICE);
-            int ip = wm.getConnectionInfo().getIpAddress();
-            if (ip == 0) return null;
-            return (ip & 0xff) + "." + ((ip >> 8) & 0xff) + "." + ((ip >> 16) & 0xff) + ".";
-        } catch (Exception e) {
-            return null;
+            for (java.util.Enumeration<java.net.NetworkInterface> e = java.net.NetworkInterface.getNetworkInterfaces(); e != null && e.hasMoreElements(); ) {
+                java.net.NetworkInterface ni = e.nextElement();
+                if (!ni.isUp() || ni.isLoopback() || ni.isPointToPoint()) continue;
+                String n = ni.getName().toLowerCase(Locale.ROOT);
+                if (n.startsWith("rmnet") || n.startsWith("ccmni") || n.startsWith("tun") || n.startsWith("dummy")) continue; // dati mobili, VPN
+                for (java.net.InterfaceAddress ia : ni.getInterfaceAddresses()) {
+                    InetAddress a = ia.getAddress();
+                    if (a instanceof java.net.Inet4Address && a.isSiteLocalAddress()) { out.add(ni); break; }
+                }
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    private List<String> subnetBases() {
+        List<String> out = new ArrayList<>();
+        for (java.net.NetworkInterface ni : localInterfaces()) {
+            for (java.net.InterfaceAddress ia : ni.getInterfaceAddresses()) {
+                InetAddress a = ia.getAddress();
+                if (!(a instanceof java.net.Inet4Address) || !a.isSiteLocalAddress()) continue;
+                byte[] b = a.getAddress();
+                String base = (b[0] & 0xff) + "." + (b[1] & 0xff) + "." + (b[2] & 0xff) + ".";
+                if (!out.contains(base)) out.add(base);
+            }
         }
+        return out;
     }
 
     JSONObject info(Boolean announce) {
@@ -273,7 +301,12 @@ final class LocalSend {
             mcast = new MulticastSocket(null);
             mcast.setReuseAddress(true);
             mcast.bind(new InetSocketAddress(PORT));
-            mcast.joinGroup(InetAddress.getByName(GROUP));
+            InetSocketAddress group = new InetSocketAddress(InetAddress.getByName(GROUP), PORT);
+            int joined = 0;
+            for (java.net.NetworkInterface ni : localInterfaces()) {
+                try { mcast.joinGroup(group, ni); joined++; } catch (Exception ignored) { }
+            }
+            if (joined == 0) mcast.joinGroup(InetAddress.getByName(GROUP));
             byte[] buf = new byte[16384];
             while (running) {
                 DatagramPacket p = new DatagramPacket(buf, buf.length);
