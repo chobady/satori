@@ -27,7 +27,7 @@ public class LockActivity extends Base {
     private LinearLayout notifBox;
     private TextView battView;
     private TextView weatherView, tomorrowView, sunView, eventView;
-    private LinearLayout musicBox;
+    private LinearLayout musicBox, airBox;
     private float downY = -1;
     private final Runnable refresher = this::render;
 
@@ -109,6 +109,12 @@ public class LockActivity extends Base {
         notifBox.setPadding(0, dp(32), 0, 0);
         root.addView(notifBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        // AirPods (LibrePods): batteria e modalità di ascolto, senza aprire l'app
+        airBox = new LinearLayout(this);
+        airBox.setOrientation(LinearLayout.VERTICAL);
+        airBox.setPadding(0, dp(8), 0, dp(10));
+        root.addView(airBox);
+
         TextView hint = text("︿\nscorri in su", 13, Prefs.DIM, Prefs.LIGHT);
         hint.setGravity(Gravity.CENTER);
         root.addView(hint, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -163,6 +169,38 @@ public class LockActivity extends Base {
         sunView.setVisibility(s.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
     }
 
+    private void renderAirPods() {
+        airBox.removeAllViews();
+        String st = AirPods.status();
+        if (st == null) { airBox.setVisibility(View.GONE); return; }
+        airBox.setVisibility(View.VISIBLE);
+        TextView t = text(st, 13, Prefs.DIM, Prefs.LIGHT);
+        t.setGravity(Gravity.CENTER);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        airBox.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER);
+        String[] names = {"off", "riduzione", "trasparenza", "adattiva"};
+        int[] modes = {AirPods.OFF, AirPods.ANC, AirPods.TRANSPARENCY, AirPods.ADAPTIVE};
+        for (int i = 0; i < names.length; i++) {
+            final int mode = modes[i];
+            TextView b = text(names[i], 13, Prefs.FG, Prefs.LIGHT);
+            b.setBackground(card(false));
+            b.setPadding(dp(10), dp(9), dp(10), dp(9));
+            b.setOnClickListener(v -> {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                v.animate().alpha(0.35f).setDuration(80).withEndAction(() -> v.animate().alpha(1f).setDuration(160).start()).start();
+                AirPods.setMode(this, mode);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(dp(3), dp(6), dp(3), 0);
+            row.addView(b, lp);
+        }
+        airBox.addView(row);
+    }
+
     /** Riquadro musica: copertina, titolo, artista e ⏮ ▶/⏸ ⏭. */
     private void renderMusic() {
         musicBox.removeAllViews();
@@ -193,6 +231,7 @@ public class LockActivity extends Base {
 
         renderGlance();
         renderMusic();
+        renderAirPods();
         notifBox.removeAllViews();
         List<StatusBarNotification> list = Notifs.visible(this);
         int shown = 0;

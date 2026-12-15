@@ -145,6 +145,17 @@ final class Prefs {
         sp(c).edit().putStringSet("netBlocked", new HashSet<>(s)).apply();
     }
 
+    static final String VAULTX = "com.chiranth7.vaultx";
+
+    /** App aperta con due tocchi sull'orologio ("" = niente). Di base VaultX, se installata. */
+    static String clockDoubleTap(Context c) {
+        String v = sp(c).getString("clockDouble", null);
+        if (v != null) return v;
+        return launchable(c, VAULTX) ? VAULTX : "";
+    }
+
+    static void setClockDoubleTap(Context c, String pkg) { sp(c).edit().putString("clockDouble", pkg).apply(); }
+
     static boolean iperzen(Context c) { return sp(c).getBoolean("iperzen", false); }
 
     static void setIperzen(Context c, boolean v) { sp(c).edit().putBoolean("iperzen", v).apply(); }

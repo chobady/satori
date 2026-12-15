@@ -90,7 +90,10 @@ public class NotifService extends NotificationListenerService {
         screenRxOn = false;
     }
 
-    @Override public void onNotificationPosted(StatusBarNotification sbn) { changed(); }
+    @Override public void onNotificationPosted(StatusBarNotification sbn) {
+        Curve.capture(this, sbn); // pagamenti Curve Pay → coda per Salvadanaio
+        changed();
+    }
 
     @Override public void onNotificationRemoved(StatusBarNotification sbn) { changed(); }
 

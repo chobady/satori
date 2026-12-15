@@ -125,8 +125,17 @@ public class MainActivity extends Base {
 
         TextClock clock = new TextClock(this);
         View clockView = bigClock(clock, 72);
-        clock.setOnLongClickListener(v -> { startActivity(new Intent(this, SettingsActivity.class)); return true; });
-        clock.setOnClickListener(v -> openCalendar());
+        // un tocco: calendario · due tocchi: l'app scelta (es. VaultX) · tenuto premuto: impostazioni
+        android.view.GestureDetector clockGestures = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onDown(android.view.MotionEvent e) { return true; }
+            @Override public boolean onSingleTapConfirmed(android.view.MotionEvent e) { openCalendar(); return true; }
+            @Override public boolean onDoubleTap(android.view.MotionEvent e) { openDoubleTapApp(); return true; }
+            @Override public void onLongPress(android.view.MotionEvent e) {
+                clock.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+            }
+        });
+        clock.setOnTouchListener((v, e) -> clockGestures.onTouchEvent(e));
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -222,7 +231,11 @@ public class MainActivity extends Base {
             android.widget.ImageView iv = new android.widget.ImageView(this);
             iv.setImageDrawable(d);
             iv.setContentDescription(Prefs.label(this, pkg));
-            iv.setOnClickListener(v -> launch(pkg));
+            iv.setOnClickListener(v -> {
+                // Salvadanaio con pagamenti Curve in coda: si apre già con i movimenti da confermare
+                if (Prefs.SALVADANAIO.equals(pkg) && Curve.sendToSalvadanaio(this)) return;
+                launch(pkg);
+            });
             if (Integrations.hasShortcut(pkg)) {
                 iv.setOnLongClickListener(v -> { Integrations.longPress(this, pkg); return true; });
             }
@@ -304,6 +317,21 @@ public class MainActivity extends Base {
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             slp.bottomMargin = dp(14);
             notifBox.addView(sv, slp);
+        }
+
+        if (Curve.pending(this) > 0 && Prefs.launchable(this, Prefs.SALVADANAIO)) {
+            LinearLayout cv = new LinearLayout(this);
+            cv.setOrientation(LinearLayout.VERTICAL);
+            cv.setBackground(card(true));
+            cv.setPadding(dp(16), dp(12), dp(16), dp(14));
+            cv.addView(text(Curve.summary(this), 16, Prefs.FG, Prefs.MEDIUM));
+            TextView h = text("tocca per passarli a Salvadanaio e scegliere le categorie", 12, Prefs.DIM, Prefs.LIGHT);
+            h.setPadding(0, dp(3), 0, 0);
+            cv.addView(h);
+            cv.setOnClickListener(v -> Curve.sendToSalvadanaio(this));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            clp.bottomMargin = dp(14);
+            notifBox.addView(cv, clp);
         }
 
         View player = musicCard();
@@ -548,6 +576,14 @@ public class MainActivity extends Base {
         } catch (Exception e) {
             launch(best);
         }
+    }
+
+    /** Due tocchi sull'orologio: l'app scelta nelle Impostazioni (di base VaultX, se c'è). */
+    private void openDoubleTapApp() {
+        String pkg = Prefs.clockDoubleTap(this);
+        if (pkg.isEmpty()) return;
+        if (!Prefs.launchable(this, pkg)) { toast("scegli l'app nelle Impostazioni › doppio tocco"); return; }
+        launch(pkg);
     }
 
     private void launch(String pkg) {

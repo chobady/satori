@@ -180,6 +180,17 @@ public class SettingsActivity extends Base {
         col.addView(button("Impegni di Opifex nel calendario (Etar e schermata di blocco)",
                 v -> Integrations.subscribeOpifexCalendar(this)));
 
+        // ultimo pagamento Curve letto (per controllare che il riconoscimento funzioni)
+        if (!Curve.lastRaw(this).isEmpty()) {
+            TextView cr = text("ultima notifica Curve letta: " + Curve.lastRaw(this).replace('\n', ' '), 12, Prefs.DIM, Prefs.LIGHT);
+            cr.setPadding(dp(14), dp(4), 0, dp(8));
+            col.addView(cr);
+        }
+
+        // doppio tocco sull'orologio
+        String dbl = Prefs.clockDoubleTap(this);
+        col.addView(button("Doppio tocco sull'orologio: " + (dbl.isEmpty() ? "niente" : Prefs.label(this, dbl)) + "  ›", v -> pickDoubleTap()));
+
         // Satori come assistente digitale: tasto di accensione tenuto premuto
         boolean isAssistant = false;
         if (android.os.Build.VERSION.SDK_INT >= 29) {
@@ -395,5 +406,29 @@ public class SettingsActivity extends Base {
         c.setChecked(on);
         c.setGravity(Gravity.CENTER);
         return c;
+    }
+
+    private void pickDoubleTap() {
+        android.content.Intent main = new android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER);
+        java.util.List<android.content.pm.ResolveInfo> all = getPackageManager().queryIntentActivities(main, 0);
+        java.util.TreeMap<String, String> m = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (android.content.pm.ResolveInfo r : all) {
+            String p = r.activityInfo.packageName;
+            if (!p.equals(getPackageName())) m.put(r.loadLabel(getPackageManager()) + " " + p, p);
+        }
+        final String[] labels = new String[m.size() + 1];
+        final String[] pkgs = new String[m.size() + 1];
+        labels[0] = "niente";
+        pkgs[0] = "";
+        int i = 1;
+        for (java.util.Map.Entry<String, String> e : m.entrySet()) {
+            labels[i] = Prefs.label(this, e.getValue());
+            pkgs[i] = e.getValue();
+            i++;
+        }
+        new android.app.AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                .setTitle("Due tocchi sull'orologio aprono…")
+                .setItems(labels, (d, w) -> { Prefs.setClockDoubleTap(this, pkgs[w]); recreate(); })
+                .show();
     }
 }
