@@ -27,7 +27,7 @@ public class LockActivity extends Base {
     private LinearLayout notifBox;
     private TextView battView;
     private TextView weatherView, tomorrowView, sunView, eventView;
-    private LinearLayout musicBox, airBox, pomoBox, tomato;
+    private LinearLayout musicBox, airBox, pomoBox, tomato, lockDock;
     private float downY = -1;
     private final Runnable refresher = this::render;
 
@@ -61,7 +61,19 @@ public class LockActivity extends Base {
         root.setPadding(pad, dp(90), pad, dp(36));
 
         TextClock clock = new TextClock(this);
-        root.addView(bigClock(clock, 88));
+        // ora e, accanto, le 4 app come in home (tocco: sblocca e apri · pressione lunga: scorciatoia)
+        View clockView = bigClock(clock, 88);
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(clockView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        lockDock = new LinearLayout(this);
+        lockDock.setOrientation(LinearLayout.VERTICAL);
+        lockDock.setGravity(Gravity.CENTER);
+        top.addView(lockDock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        alignToDigits(clock, clockView, lockDock);
+        root.addView(top);
+        fillDock(lockDock, this::openAfterUnlock, this::shortcutAfterUnlock);
 
         LinearLayout sub = new LinearLayout(this);
         sub.setOrientation(LinearLayout.HORIZONTAL);
@@ -382,6 +394,34 @@ public class LockActivity extends Base {
                 return true;
         }
         return super.onTouchEvent(e);
+    }
+
+    /** Tocco su un'icona: chiede lo sblocco, poi apre l'app. */
+    private void openAfterUnlock(String pkg) {
+        afterUnlock(() -> {
+            if (Prefs.SALVADANAIO.equals(pkg) && Curve.sendToSalvadanaio(this)) return;
+            Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i != null) startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        });
+    }
+
+    /** Pressione lunga: dopo lo sblocco la scorciatoia (pensiero Opifex, spesa…) si apre in home. */
+    private void shortcutAfterUnlock(String pkg) {
+        afterUnlock(() -> startActivity(new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(MainActivity.EXTRA_LONG_PRESS, pkg)));
+    }
+
+    private void afterUnlock(Runnable then) {
+        KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && km != null && km.isKeyguardLocked()) {
+            km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+                @Override public void onDismissSucceeded() { then.run(); finishQuietly(); }
+            });
+        } else {
+            then.run();
+            finishQuietly();
+        }
     }
 
     private void unlock() {

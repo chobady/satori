@@ -58,6 +58,7 @@ public class MainActivity extends Base {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         setContentView(buildUi());
+        handleDockIntent(getIntent());
     }
 
     @Override
@@ -220,42 +221,29 @@ public class MainActivity extends Base {
 
     /** Le app fondamentali accanto all'orologio, icone su base nera. */
     private void renderDock() {
-        dock.removeAllViews();
-        int size = dp(37);
-        LinearLayout row = null;
-        int inRow = 0;
-        for (String pkg : Prefs.pinned(this)) {
-            if (!Prefs.launchable(this, pkg)) continue;
-            android.graphics.drawable.Drawable d = Icons.onBlack(this, pkg, size);
-            if (d == null) continue;
-            android.widget.ImageView iv = new android.widget.ImageView(this);
-            iv.setImageDrawable(d);
-            iv.setContentDescription(Prefs.label(this, pkg));
-            iv.setOnClickListener(v -> {
-                // Salvadanaio con pagamenti Curve in coda: si apre già con i movimenti da confermare
-                if (Prefs.SALVADANAIO.equals(pkg) && Curve.sendToSalvadanaio(this)) return;
-                launch(pkg);
-            });
-            if (Integrations.hasShortcut(pkg)) {
-                iv.setOnLongClickListener(v -> { Integrations.longPress(this, pkg); return true; });
-            }
-            if (row == null || inRow == 2) {
-                row = new LinearLayout(this);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER);
-                LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rp.gravity = Gravity.CENTER_HORIZONTAL;
-                if (dock.getChildCount() > 0) rp.topMargin = dp(8);
-                dock.addView(row, rp);
-                inRow = 0;
-            }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
-            lp.leftMargin = dp(4);
-            lp.rightMargin = dp(4);
-            row.addView(iv, lp);
-            inRow++;
-        }
+        fillDock(dock, pkg -> {
+            // Salvadanaio con pagamenti Curve in coda: si apre già con i movimenti da confermare
+            if (Prefs.SALVADANAIO.equals(pkg) && Curve.sendToSalvadanaio(this)) return;
+            launch(pkg);
+        }, pkg -> Integrations.longPress(this, pkg));
     }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        handleDockIntent(i);
+    }
+
+    /** Pressione lunga su un'icona della schermata di blocco: dopo lo sblocco la scorciatoia si apre qui. */
+    private void handleDockIntent(Intent i) {
+        String pkg = i == null ? null : i.getStringExtra(EXTRA_LONG_PRESS);
+        if (pkg == null) return;
+        i.removeExtra(EXTRA_LONG_PRESS);
+        notifBox.post(() -> Integrations.longPress(this, pkg));
+    }
+
+    static final String EXTRA_LONG_PRESS = "dockLongPress";
 
     /** "oggi 1h 12m · 23 accensioni" sotto la data: tocca per le statistiche. */
     private void updateStatsLine() {

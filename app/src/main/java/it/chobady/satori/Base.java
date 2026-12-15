@@ -253,6 +253,53 @@ abstract class Base extends Activity {
         return null;
     }
 
+    interface PkgAction { void run(String pkg); }
+
+    /** Griglia 2×2 delle app fondamentali (home e schermata di blocco), icone su base nera. */
+    protected void fillDock(LinearLayout dock, PkgAction tap, PkgAction longPress) {
+        dock.removeAllViews();
+        int size = dp(37);
+        LinearLayout row = null;
+        int inRow = 0;
+        for (String pkg : Prefs.pinned(this)) {
+            if (!Prefs.launchable(this, pkg)) continue;
+            android.graphics.drawable.Drawable d = Icons.onBlack(this, pkg, size);
+            if (d == null) continue;
+            android.widget.ImageView iv = new android.widget.ImageView(this);
+            iv.setImageDrawable(d);
+            iv.setContentDescription(Prefs.label(this, pkg));
+            iv.setOnClickListener(v -> tap.run(pkg));
+            if (Integrations.hasShortcut(pkg)) {
+                iv.setOnLongClickListener(v -> { longPress.run(pkg); return true; });
+            }
+            if (row == null || inRow == 2) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(android.view.Gravity.CENTER);
+                LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                rp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+                if (dock.getChildCount() > 0) rp.topMargin = dp(8);
+                dock.addView(row, rp);
+                inRow = 0;
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+            lp.leftMargin = dp(4);
+            lp.rightMargin = dp(4);
+            row.addView(iv, lp);
+            inRow++;
+        }
+    }
+
+    /** Allinea la griglia al centro delle cifre dell'ora (il testo ha spazio vuoto sopra). */
+    protected void alignToDigits(android.widget.TextView clock, View clockBox, View target) {
+        clock.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            android.graphics.Rect bounds = new android.graphics.Rect();
+            clock.getPaint().getTextBounds("0", 0, 1, bounds);
+            float digitsCenter = clock.getBaseline() + (bounds.top + bounds.bottom) / 2f;
+            target.setTranslationY(digitsCenter + clock.getTop() - clockBox.getHeight() / 2f);
+        });
+    }
+
     /** Righe orizzontali scure, come su un vecchio monitor a tubo catodico. */
     static final class Scanlines extends android.graphics.drawable.Drawable {
         private final android.graphics.Paint p = new android.graphics.Paint();
