@@ -216,7 +216,7 @@ public class LockActivity extends Base {
             row.addView(stop);
             pomoBox.addView(row);
             if (!pause) {
-                TextView dnd = text("non disturbare attivo", 12, Prefs.DIM, Prefs.LIGHT);
+                TextView dnd = text("non disturbare attivo · se sblocchi lo perdi", 12, Prefs.DIM, Prefs.LIGHT);
                 dnd.setGravity(Gravity.CENTER);
                 pomoBox.addView(dnd);
             }
@@ -249,9 +249,9 @@ public class LockActivity extends Base {
             return true;
         });
         tomato.addView(icon, new LinearLayout.LayoutParams(dp(40), dp(40)));
-        int done = Pomodoro.doneToday(this);
-        if (done > 0) {
-            TextView d = text(String.valueOf(done), 11, Prefs.DIM, Prefs.LIGHT);
+        int done = Pomodoro.doneToday(this), lost = Pomodoro.lostToday(this);
+        if (done > 0 || lost > 0) {
+            TextView d = text(done + (lost > 0 ? " · " + lost + "✕" : ""), 11, Prefs.DIM, Prefs.LIGHT);
             d.setGravity(Gravity.CENTER);
             tomato.addView(d);
         }

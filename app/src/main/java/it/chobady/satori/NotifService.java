@@ -20,7 +20,7 @@ public class NotifService extends NotificationListenerService {
             String a = i.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(a)) LockActivity.maybeShow(c);
             else if (Intent.ACTION_SCREEN_ON.equals(a)) Stats.countScreenOn(c);
-            else if (Intent.ACTION_USER_PRESENT.equals(a)) Stats.countUnlock(c);
+            else if (Intent.ACTION_USER_PRESENT.equals(a)) { Stats.countUnlock(c); Pomodoro.onUnlock(c); }
         }
     };
     private static final Handler main = new Handler(Looper.getMainLooper());

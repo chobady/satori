@@ -66,8 +66,31 @@ final class Pomodoro {
             }
         }
         sp(c).edit().putLong("endsAt", end).putBoolean("break", pause).putBoolean("dndByUs", dndByUs)
+                .putLong("startedAt", System.currentTimeMillis())
                 .putLong("finishedAt", 0).apply();
         schedule(c, end);
+    }
+
+    /**
+     * Sbloccare il telefono durante un pomodoro lo fa perdere (le pause no).
+     * 15 secondi di tolleranza appena partito, se lo avvii e sblocchi subito per sbaglio.
+     */
+    static void onUnlock(Context c) {
+        SharedPreferences p = sp(c);
+        long end = p.getLong("endsAt", 0);
+        if (end == 0 || p.getBoolean("break", false)) return;
+        if (System.currentTimeMillis() >= end) { finish(c, true); return; }
+        if (System.currentTimeMillis() - p.getLong("startedAt", 0) < 15_000) return;
+        finish(c, false);
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        int lost = today.equals(p.getString("lostDay", "")) ? p.getInt("lost", 0) : 0;
+        p.edit().putString("lostDay", today).putInt("lost", lost + 1).apply();
+        notify(c, "Pomodoro perso 🍅", "hai sbloccato il telefono · riparti dalla schermata di blocco");
+    }
+
+    static int lostToday(Context c) {
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        return today.equals(sp(c).getString("lostDay", "")) ? sp(c).getInt("lost", 0) : 0;
     }
 
     /** Fine (naturale o "stop"): toglie il Non disturbare se l'aveva messo Satori. */
@@ -127,6 +150,11 @@ final class Pomodoro {
     }
 
     private static void notifyEnd(Context c, boolean wasBreak) {
+        notify(c, wasBreak ? "Pausa finita" : "Pomodoro finito 🍅",
+                wasBreak ? "si riparte quando vuoi" : "oggi: " + doneToday(c) + " · fai 5 minuti di pausa");
+    }
+
+    private static void notify(Context c, String title, String text) {
         try {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (Build.VERSION.SDK_INT >= 26) {
@@ -134,8 +162,8 @@ final class Pomodoro {
             }
             Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
             b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                    .setContentTitle(wasBreak ? "Pausa finita" : "Pomodoro finito 🍅")
-                    .setContentText(wasBreak ? "si riparte quando vuoi" : "oggi: " + doneToday(c) + " · fai 5 minuti di pausa")
+                    .setContentTitle(title)
+                    .setContentText(text)
                     .setAutoCancel(true)
                     .setTimeoutAfter(15 * 60_000L);
             nm.notify(NOTIF, b.build());
