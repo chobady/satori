@@ -27,7 +27,7 @@ public class LockActivity extends Base {
     private LinearLayout notifBox;
     private TextView battView;
     private TextView weatherView, tomorrowView, sunView, eventView;
-    private LinearLayout musicBox, airBox;
+    private LinearLayout musicBox, airBox, pomoBox;
     private float downY = -1;
     private final Runnable refresher = this::render;
 
@@ -109,6 +109,13 @@ public class LockActivity extends Base {
         notifBox.setPadding(0, dp(32), 0, 0);
         root.addView(notifBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        // timer pomodoro: durante il pomodoro "Non disturbare"
+        pomoBox = new LinearLayout(this);
+        pomoBox.setOrientation(LinearLayout.VERTICAL);
+        pomoBox.setGravity(Gravity.CENTER_HORIZONTAL);
+        pomoBox.setPadding(0, dp(6), 0, dp(4));
+        root.addView(pomoBox);
+
         // AirPods (LibrePods): batteria e modalità di ascolto, senza aprire l'app
         airBox = new LinearLayout(this);
         airBox.setOrientation(LinearLayout.VERTICAL);
@@ -167,6 +174,77 @@ public class LockActivity extends Base {
         String s = Glance.cachedSun(this);
         sunView.setText(s);
         sunView.setVisibility(s.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+    }
+
+    private void renderPomodoro() {
+        pomoBox.removeAllViews();
+        long end = Pomodoro.endsAt(this);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER);
+        if (end > 0) {
+            boolean pause = Pomodoro.isBreak(this);
+            TextView label = text(pause ? "pausa " : "🍅 ", 18, Prefs.FG, Prefs.LIGHT);
+            label.setText(Emoji.apply(this, label.getText()));
+            row.addView(label);
+            android.widget.Chronometer ch = new android.widget.Chronometer(this);
+            ch.setTextSize(Prefs.sz(18));
+            ch.setTextColor(Prefs.FG);
+            ch.setTypeface(Prefs.LIGHT);
+            glow(ch);
+            if (Build.VERSION.SDK_INT >= 24) {
+                ch.setBase(android.os.SystemClock.elapsedRealtime() + (end - System.currentTimeMillis()));
+                ch.setCountDown(true);
+                ch.setOnChronometerTickListener(c -> { if (System.currentTimeMillis() >= end) render(); });
+                ch.start();
+            } else {
+                ch.setText(((end - System.currentTimeMillis()) / 60_000 + 1) + "′");
+            }
+            row.addView(ch);
+            TextView stop = pomoPill("stop", v -> { Pomodoro.finish(this, false); render(); });
+            row.addView(stop);
+            pomoBox.addView(row);
+            if (!pause) {
+                TextView dnd = text("non disturbare attivo", 12, Prefs.DIM, Prefs.LIGHT);
+                dnd.setGravity(Gravity.CENTER);
+                pomoBox.addView(dnd);
+            }
+            return;
+        }
+        TextView go = pomoPill(Emoji.apply(this, "🍅 pomodoro " + Pomodoro.minutes(this) + "′"), v -> { Pomodoro.start(this, false); render(); });
+        // tieni premuto: cambia la durata
+        go.setOnLongClickListener(v -> {
+            int[] opts = {15, 25, 45, 50};
+            int cur = Pomodoro.minutes(this), next = opts[0];
+            for (int i = 0; i < opts.length; i++) if (opts[i] == cur) { next = opts[(i + 1) % opts.length]; break; }
+            Pomodoro.setMinutes(this, next);
+            render();
+            return true;
+        });
+        row.addView(go);
+        if (Pomodoro.justFinished(this)) row.addView(pomoPill("pausa 5′", v -> { Pomodoro.start(this, true); render(); }));
+        pomoBox.addView(row);
+        int done = Pomodoro.doneToday(this);
+        if (done > 0) {
+            TextView d = text("oggi " + done + (done == 1 ? " pomodoro" : " pomodori"), 12, Prefs.DIM, Prefs.LIGHT);
+            d.setGravity(Gravity.CENTER);
+            pomoBox.addView(d);
+        }
+    }
+
+    private TextView pomoPill(CharSequence label, View.OnClickListener l) {
+        TextView b = text("", 14, Prefs.FG, Prefs.LIGHT);
+        b.setText(label);
+        b.setBackground(card(false));
+        b.setPadding(dp(14), dp(9), dp(14), dp(9));
+        b.setOnClickListener(v -> {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+            l.onClick(v);
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(6), 0, dp(6), 0);
+        b.setLayoutParams(lp);
+        return b;
     }
 
     private void renderAirPods() {
@@ -237,6 +315,7 @@ public class LockActivity extends Base {
         renderGlance();
         renderMusic();
         renderAirPods();
+        renderPomodoro();
         notifBox.removeAllViews();
         List<StatusBarNotification> list = Notifs.visible(this);
         int shown = 0;

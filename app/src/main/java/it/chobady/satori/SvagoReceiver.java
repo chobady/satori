@@ -14,6 +14,8 @@ public class SvagoReceiver extends BroadcastReceiver {
             else Summary.schedule(c);
         } else if (Summary.ACTION.equals(a)) {
             Summary.show(c);
+        } else if (Pomodoro.ACTION_END.equals(a)) {
+            Pomodoro.finish(c, true);
         } else if (Svago.ACTION_REMIND.equals(a)) {
             Svago.remind(c);
         }
