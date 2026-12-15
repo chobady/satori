@@ -32,7 +32,7 @@ public class LocalSendActivity extends Base implements LocalSend.Listener {
 
     private static final int REQ_PICK = 51;
 
-    private LocalSend ls;
+    private LocalSend ls() { return LocalSendService.ls; }
     private LinearLayout deviceBox, logBox;
     private TextView status;
     private final List<LocalSend.Outgoing> pending = new ArrayList<>();
@@ -41,7 +41,7 @@ public class LocalSendActivity extends Base implements LocalSend.Listener {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        ls = new LocalSend(this, this, null);
+        LocalSendService.start(this); // il ricevitore vive nel servizio: resta acceso anche a schermo spento
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Prefs.BG);
@@ -50,8 +50,8 @@ public class LocalSendActivity extends Base implements LocalSend.Listener {
         scroll.addView(col);
 
         col.addView(text("LocalSend", 30, Prefs.FG, Prefs.THIN));
-        TextView sub = text("Finché questa pagina è aperta, il telefono si chiama «" + ls.alias
-                + "» per LocalSend sul Mac (stessa rete Wi-Fi). I file ricevuti vanno in Download/Satori.", 13, Prefs.DIM, Prefs.LIGHT);
+        TextView sub = text("Il telefono si chiama «Satori» per LocalSend sul Mac (stessa rete Wi-Fi o hotspot del telefono) "
+                + "e resta visibile per 15 minuti, anche a schermo spento. I file ricevuti vanno in Download/Satori.", 13, Prefs.DIM, Prefs.LIGHT);
         sub.setPadding(0, dp(6), 0, 0);
         col.addView(sub);
 
@@ -77,7 +77,10 @@ public class LocalSendActivity extends Base implements LocalSend.Listener {
         deviceBox = new LinearLayout(this);
         deviceBox.setOrientation(LinearLayout.VERTICAL);
         col.addView(deviceBox);
-        col.addView(button("cerca di nuovo", v -> { ls.search(); setStatus("cerco…"); }));
+        col.addView(button("cerca di nuovo", v -> { if (ls() != null) ls().search(); else LocalSendService.start(this); setStatus("cerco…"); }));
+        addrs = text("", 12, Prefs.DIM, Prefs.LIGHT);
+        addrs.setPadding(0, dp(4), 0, 0);
+        col.addView(addrs);
         col.addView(space(18));
 
         col.addView(text("ricevuti", 15, Prefs.DIM, Prefs.LIGHT));
@@ -91,8 +94,55 @@ public class LocalSendActivity extends Base implements LocalSend.Listener {
         setContentView(scroll);
         renderDevices();
         takeShared(getIntent());
-        ls.start();
         setStatus("cerco dispositivi…");
+    }
+
+    private TextView addrs;
+
+    private java.util.Map<String, LocalSend.Device> devices() {
+        LocalSend l = ls();
+        return l == null ? new java.util.HashMap<>() : l.devices;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        LocalSendService.ui = this;
+        LocalSendService.start(this); // rinnova i 15 minuti
+        status.postDelayed(this::renderDevices, 600);
+        showAddresses();
+        LocalSendService.Offer o = LocalSendService.pendingOffer;
+        if (o != null) {
+            LocalSendService.pendingOffer = null;
+            new Thread(() -> {
+                o.accepted = onOffer(o.from, o.files);
+                o.latch.countDown();
+            }).start();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        if (LocalSendService.ui == this) LocalSendService.ui = null;
+        super.onPause();
+    }
+
+    /** Indirizzi su cui Satori ascolta: utile per capire se il Mac sta chiamando quello giusto. */
+    private void showAddresses() {
+        StringBuilder b = new StringBuilder();
+        for (java.net.NetworkInterface ni : LocalSend.localInterfaces()) {
+            for (java.net.InterfaceAddress ia : ni.getInterfaceAddresses()) {
+                if (ia.getAddress() instanceof java.net.Inet4Address) {
+                    if (b.length() > 0) b.append("  ·  ");
+                    b.append(ia.getAddress().getHostAddress()).append(" (").append(ni.getName()).append(")");
+                }
+            }
+        }
+        LocalSend l = ls();
+        boolean on = l != null && l.listening;
+        addrs.setText(b.length() == 0 ? "nessuna rete locale"
+                : (on ? "in ascolto su " : "NON in ascolto (riapri la pagina) · ") + b + "  · porta " + LocalSend.PORT);
+        addrs.postDelayed(this::showAddresses, 3000);
     }
 
     @Override
@@ -101,11 +151,7 @@ public class LocalSendActivity extends Base implements LocalSend.Listener {
         takeShared(i);
     }
 
-    @Override
-    protected void onDestroy() {
-        ls.stop();
-        super.onDestroy();
-    }
+
 
     private boolean autoAccept() {
         return getSharedPreferences("localsend", MODE_PRIVATE).getBoolean("auto", false);
@@ -126,7 +172,7 @@ public class LocalSendActivity extends Base implements LocalSend.Listener {
             ArrayList<Uri> list = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
             if (list != null) uris.addAll(list);
         }
-        for (Uri u : uris) pending.add(ls.describe(u));
+        for (Uri u : uris) pending.add(LocalSend.describe(this, u));
         if (!pending.isEmpty()) setStatus(pending.size() == 1 ? "pronto da inviare: " + pending.get(0).name + " — tocca un dispositivo"
                 : "pronti da inviare: " + pending.size() + " file — tocca un dispositivo");
     }
@@ -142,11 +188,11 @@ public class LocalSendActivity extends Base implements LocalSend.Listener {
 
     private void renderDevices() {
         deviceBox.removeAllViews();
-        if (ls.devices.isEmpty()) {
+        if (devices().isEmpty()) {
             deviceBox.addView(text("nessuno ancora: apri LocalSend sul Mac", 14, Prefs.DIM, Prefs.LIGHT));
             return;
         }
-        for (LocalSend.Device d : ls.devices.values()) {
+        for (LocalSend.Device d : devices().values()) {
             TextView t = text(d.label(), 17, Prefs.FG, Prefs.LIGHT);
             t.setBackground(card(false));
             t.setPadding(dp(16), dp(14), dp(16), dp(14));
@@ -197,7 +243,7 @@ public class LocalSendActivity extends Base implements LocalSend.Listener {
 
     private void sendTo(LocalSend.Device d, List<LocalSend.Outgoing> files) {
         new Thread(() -> {
-            String r = ls.send(d, files);
+            String r = ls() == null ? "LocalSend non è attivo" : ls().send(d, files);
             runOnUiThread(() -> toast(r));
         }).start();
     }
@@ -208,9 +254,9 @@ public class LocalSendActivity extends Base implements LocalSend.Listener {
         if (req != REQ_PICK || res != RESULT_OK || data == null || pickFor == null) return;
         List<LocalSend.Outgoing> files = new ArrayList<>();
         if (data.getClipData() != null) {
-            for (int i = 0; i < data.getClipData().getItemCount(); i++) files.add(ls.describe(data.getClipData().getItemAt(i).getUri()));
+            for (int i = 0; i < data.getClipData().getItemCount(); i++) files.add(LocalSend.describe(this, data.getClipData().getItemAt(i).getUri()));
         } else if (data.getData() != null) {
-            files.add(ls.describe(data.getData()));
+            files.add(LocalSend.describe(this, data.getData()));
         }
         if (!files.isEmpty()) sendTo(pickFor, files);
         pickFor = null;

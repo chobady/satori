@@ -112,6 +112,8 @@ final class LocalSend {
     final Map<String, Device> devices = new ConcurrentHashMap<>();
 
     private volatile boolean running;
+    /** true quando il server è davvero in ascolto sulla porta. */
+    volatile boolean listening;
     private ServerSocket server;
     private MulticastSocket mcast;
     private WifiManager.MulticastLock lock;
@@ -355,6 +357,7 @@ final class LocalSend {
             server = new ServerSocket();
             server.setReuseAddress(true);
             server.bind(new InetSocketAddress(PORT));
+            listening = true;
             while (running) {
                 Socket s = server.accept();
                 Thread t = new Thread(() -> handle(s), "localsend-conn");
@@ -363,6 +366,8 @@ final class LocalSend {
             }
         } catch (Exception e) {
             if (running) listener.onStatus("porta " + PORT + " occupata: chiudi l'app LocalSend sul telefono");
+        } finally {
+            listening = false;
         }
     }
 
@@ -580,7 +585,7 @@ final class LocalSend {
     }
 
     /** Descrive un file scelto dall'utente (nome, dimensione, tipo). */
-    Outgoing describe(Uri uri) {
+    static Outgoing describe(Context ctx, Uri uri) {
         Outgoing f = new Outgoing();
         f.uri = uri;
         ContentResolver cr = ctx.getContentResolver();
