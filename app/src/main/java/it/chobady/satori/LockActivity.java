@@ -27,7 +27,7 @@ public class LockActivity extends Base {
     private LinearLayout notifBox;
     private TextView battView;
     private TextView weatherView, tomorrowView, sunView, eventView;
-    private LinearLayout musicBox, airBox, pomoBox;
+    private LinearLayout musicBox, airBox, pomoBox, tomato;
     private float downY = -1;
     private final Runnable refresher = this::render;
 
@@ -122,9 +122,18 @@ public class LockActivity extends Base {
         airBox.setPadding(0, dp(8), 0, dp(10));
         root.addView(airBox);
 
+        // in fondo: "scorri in su" al centro e il pomodoro a destra, come le icone accanto all'orologio
+        android.widget.FrameLayout bottom = new android.widget.FrameLayout(this);
         TextView hint = text("︿\nscorri in su", 13, Prefs.DIM, Prefs.LIGHT);
         hint.setGravity(Gravity.CENTER);
-        root.addView(hint, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        bottom.addView(hint, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
+        tomato = new LinearLayout(this);
+        tomato.setOrientation(LinearLayout.VERTICAL);
+        tomato.setGravity(Gravity.CENTER_HORIZONTAL);
+        bottom.addView(tomato, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.CENTER_VERTICAL));
+        root.addView(bottom, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         setContentView(root);
     }
@@ -178,14 +187,16 @@ public class LockActivity extends Base {
 
     private void renderPomodoro() {
         pomoBox.removeAllViews();
+        tomato.removeAllViews();
+        tomato.setVisibility(View.GONE);
         long end = Pomodoro.endsAt(this);
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER);
         if (end > 0) {
             boolean pause = Pomodoro.isBreak(this);
-            TextView label = text(pause ? "pausa " : "🍅 ", 18, Prefs.FG, Prefs.LIGHT);
-            label.setText(Emoji.apply(this, label.getText()));
+            TextView label = text(pause ? "pausa " : "", 18, Prefs.FG, Prefs.LIGHT);
+            if (!pause) { label.setTypeface(android.graphics.Typeface.DEFAULT); label.setText("🍅 "); }
             row.addView(label);
             android.widget.Chronometer ch = new android.widget.Chronometer(this);
             ch.setTextSize(Prefs.sz(18));
@@ -211,24 +222,43 @@ public class LockActivity extends Base {
             }
             return;
         }
-        TextView go = pomoPill(Emoji.apply(this, "🍅 pomodoro " + Pomodoro.minutes(this) + "′"), v -> { Pomodoro.start(this, false); render(); });
+        // fermo: solo il pomodoro (a colori) in fondo a destra; il timer compare quando parte
+        TextView icon = new TextView(this);
+        icon.setText("🍅"); // niente carattere del tema né emoji in bianco e nero: quella a colori del sistema
+        icon.setTextSize(20);
+        icon.setGravity(Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable disc = new android.graphics.drawable.GradientDrawable();
+        disc.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        disc.setColor(Prefs.BG == android.graphics.Color.BLACK ? 0xFF000000 : Prefs.BG);
+        disc.setStroke(Math.max(1, dp(1)), Prefs.RING);
+        icon.setBackground(disc);
+        icon.setContentDescription("Avvia un pomodoro di " + Pomodoro.minutes(this) + " minuti");
+        icon.setOnClickListener(v -> {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+            Pomodoro.start(this, false);
+            toast("pomodoro " + Pomodoro.minutes(this) + "′ · non disturbare");
+            render();
+        });
         // tieni premuto: cambia la durata
-        go.setOnLongClickListener(v -> {
+        icon.setOnLongClickListener(v -> {
             int[] opts = {15, 25, 45, 50};
             int cur = Pomodoro.minutes(this), next = opts[0];
             for (int i = 0; i < opts.length; i++) if (opts[i] == cur) { next = opts[(i + 1) % opts.length]; break; }
             Pomodoro.setMinutes(this, next);
-            render();
+            toast("pomodoro da " + next + " minuti");
             return true;
         });
-        row.addView(go);
-        if (Pomodoro.justFinished(this)) row.addView(pomoPill("pausa 5′", v -> { Pomodoro.start(this, true); render(); }));
-        pomoBox.addView(row);
+        tomato.addView(icon, new LinearLayout.LayoutParams(dp(40), dp(40)));
         int done = Pomodoro.doneToday(this);
         if (done > 0) {
-            TextView d = text("oggi " + done + (done == 1 ? " pomodoro" : " pomodori"), 12, Prefs.DIM, Prefs.LIGHT);
+            TextView d = text(String.valueOf(done), 11, Prefs.DIM, Prefs.LIGHT);
             d.setGravity(Gravity.CENTER);
-            pomoBox.addView(d);
+            tomato.addView(d);
+        }
+        tomato.setVisibility(View.VISIBLE);
+        if (Pomodoro.justFinished(this)) {
+            row.addView(pomoPill("pausa 5′", v -> { Pomodoro.start(this, true); render(); }));
+            pomoBox.addView(row);
         }
     }
 
