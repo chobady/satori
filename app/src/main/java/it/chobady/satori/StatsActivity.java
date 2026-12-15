@@ -66,6 +66,37 @@ public class StatsActivity extends Base {
         }).start();
     }
 
+    private boolean pickerOpen = false;
+
+    private int excludedInstalled(Set<String> ex) {
+        int n = 0;
+        for (String p : ex) if (getPackageManager().getLaunchIntentForPackage(p) != null) n++;
+        return n;
+    }
+
+    /** Tutte le app del telefono: tocca per decidere se il loro tempo conta. */
+    private void renderPicker(Set<String> excluded, List<Stats.Day> days) {
+        android.content.Intent main = new android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER);
+        List<android.content.pm.ResolveInfo> all = getPackageManager().queryIntentActivities(main, 0);
+        java.util.TreeMap<String, String> byLabel = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (android.content.pm.ResolveInfo r : all) {
+            String pkg = r.activityInfo.packageName;
+            if (pkg.equals(getPackageName())) continue;
+            byLabel.put(String.valueOf(r.loadLabel(getPackageManager())) + "\u0000" + pkg, pkg);
+        }
+        for (Map.Entry<String, String> e : byLabel.entrySet()) {
+            final String pkg = e.getValue();
+            final boolean ex = excluded.contains(pkg);
+            String name = e.getKey().substring(0, e.getKey().indexOf('\u0000')).toLowerCase(Locale.getDefault());
+            LinearLayout r = row(name, ex ? "non conta" : "conta", ex ? Prefs.DIM : Prefs.FG);
+            r.setOnClickListener(v -> {
+                Stats.setExcluded(this, pkg, !ex);
+                load(); // ricalcola i tempi senza (o con) quell'app
+            });
+            col.addView(r);
+        }
+    }
+
     private void render(List<Stats.Day> days) {
         col.removeViews(2, col.getChildCount() - 2);
         Stats.Day today = days.get(0);
@@ -101,6 +132,12 @@ public class StatsActivity extends Base {
         TextView hint = text("tieni premuta un'app per contarla o non contarla", 12, Prefs.DIM, Prefs.LIGHT);
         hint.setPadding(0, dp(6), 0, 0);
         col.addView(hint);
+        col.addView(space(16));
+        col.addView(button("app che non contano (" + excludedInstalled(excluded) + ")  " + (pickerOpen ? "▴" : "▾"), v -> {
+            pickerOpen = !pickerOpen;
+            render(days);
+        }));
+        if (pickerOpen) renderPicker(excluded, days);
         col.addView(space(24));
 
         // --- ultimi 7 giorni ---

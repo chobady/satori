@@ -66,11 +66,45 @@ final class Glance {
     /** Ultimo meteo salvato (anche vecchio): "12° · nuvoloso · ↑15° ↓7°". */
     static String cachedWeather(Context c) { return weatherOn(c) ? sp(c).getString("weather", "") : ""; }
 
-    /** "alba 07:41  ·  tramonto 16:39" di oggi, o vuoto. */
+    /** Il giorno [offset] (0 oggi, 1 domani) dalla settimana salvata, o null. */
+    private static JSONObject weekDay(Context c, int offset) {
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.add(java.util.Calendar.DAY_OF_YEAR, offset);
+        String want = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.getTime());
+        JSONArray w = cachedWeek(c);
+        for (int i = 0; i < w.length(); i++) {
+            JSONObject d = w.optJSONObject(i);
+            if (d != null && want.equals(d.optString("date"))) return d;
+        }
+        return null;
+    }
+
+    /**
+     * "alba 07:41  ·  tramonto 16:39" di oggi; dopo il tramonto quelli di domani
+     * ("domani  alba …"). Vuoto se non ci sono dati.
+     */
     static String cachedSun(Context c) {
         if (!weatherOn(c)) return "";
-        String today = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new java.util.Date());
-        return today.equals(sp(c).getString("sunDay", "")) ? sp(c).getString("sun", "") : "";
+        JSONObject today = weekDay(c, 0);
+        if (today == null || today.optString("sunset").isEmpty()) return "";
+        String now = new java.text.SimpleDateFormat("HH:mm", Locale.US).format(new java.util.Date());
+        if (now.compareTo(today.optString("sunset")) >= 0) {
+            JSONObject tom = weekDay(c, 1);
+            if (tom != null && !tom.optString("sunrise").isEmpty())
+                return "domani  alba " + tom.optString("sunrise") + "  ·  tramonto " + tom.optString("sunset");
+        }
+        return "alba " + today.optString("sunrise") + "  ·  tramonto " + today.optString("sunset");
+    }
+
+    /** "domani  nuvoloso · ↑12° ↓4° · pioggia 30%", o vuoto. */
+    static String cachedTomorrow(Context c) {
+        if (!weatherOn(c)) return "";
+        JSONObject d = weekDay(c, 1);
+        if (d == null) return "";
+        String s = "domani  " + describe(d.optInt("code", -1)) + " · ↑" + d.optInt("max") + "° ↓" + d.optInt("min") + "°";
+        int p = d.optInt("prob", -1);
+        if (p >= 20) s += " · pioggia " + p + "%";
+        return s;
     }
 
     static boolean weatherStale(Context c) {

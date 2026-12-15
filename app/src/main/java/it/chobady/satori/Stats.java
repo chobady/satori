@@ -59,10 +59,18 @@ final class Stats {
         return c.getSharedPreferences("stats", Context.MODE_PRIVATE);
     }
 
+    static final String APPLE_MUSIC = "com.apple.android.music";
+
     static Set<String> excluded(Context c) {
         Set<String> def = new HashSet<>();
         def.add(MAPS);
-        return new HashSet<>(sp(c).getStringSet("excluded", def));
+        Set<String> s = new HashSet<>(sp(c).getStringSet("excluded", def));
+        // una volta sola: Apple Music non conta (richiesto); poi decidi tu dalle Statistiche
+        if (!sp(c).getBoolean("appleMusicInit", false)) {
+            s.add(APPLE_MUSIC);
+            sp(c).edit().putStringSet("excluded", s).putBoolean("appleMusicInit", true).apply();
+        }
+        return s;
     }
 
     static void setExcluded(Context c, String pkg, boolean ex) {

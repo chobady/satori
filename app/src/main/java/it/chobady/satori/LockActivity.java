@@ -26,7 +26,7 @@ public class LockActivity extends Base {
 
     private LinearLayout notifBox;
     private TextView battView;
-    private TextView weatherView, sunView, eventView;
+    private TextView weatherView, tomorrowView, sunView, eventView;
     private LinearLayout musicBox;
     private float downY = -1;
     private final Runnable refresher = this::render;
@@ -84,6 +84,10 @@ public class LockActivity extends Base {
         root.addView(weatherView);
         // tocca il meteo: la settimana, senza sbloccare
         weatherView.setOnClickListener(v -> WeatherActivity.open(this, true));
+        tomorrowView = text("", 15, Prefs.DIM, Prefs.LIGHT);
+        tomorrowView.setPadding(0, dp(2), 0, 0);
+        tomorrowView.setOnClickListener(v -> WeatherActivity.open(this, true));
+        root.addView(tomorrowView);
         sunView = text("", 15, Prefs.DIM, Prefs.LIGHT);
         sunView.setPadding(0, dp(2), 0, 0);
         root.addView(sunView);
@@ -151,6 +155,9 @@ public class LockActivity extends Base {
     }
 
     private void showSun() {
+        String t = Glance.cachedTomorrow(this);
+        tomorrowView.setText(t);
+        tomorrowView.setVisibility(t.isEmpty() ? View.GONE : View.VISIBLE);
         String s = Glance.cachedSun(this);
         sunView.setText(s);
         sunView.setVisibility(s.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
