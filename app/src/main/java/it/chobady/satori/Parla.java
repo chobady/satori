@@ -9,7 +9,7 @@ import java.util.Locale;
 
 /**
  * La voce dell'assistente: usa il motore di sintesi vocale installato sul telefono
- * (su GrapheneOS non ce n'è uno di serie: per esempio RHVoice o SherpaTTS con una voce italiana).
+ * (su GrapheneOS non ce n'è uno di serie: SherpaTTS con una voce italiana).
  * Resta viva anche quando la schermata dell'assistente si chiude, così finisce la frase.
  */
 final class Parla {

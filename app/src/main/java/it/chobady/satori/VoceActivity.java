@@ -324,7 +324,7 @@ public class VoceActivity extends Base implements RecognitionListener {
     private void avvisaVoce() {
         if (!Parla.attiva(this) || !Parla.manca()) return;
         scelte.removeAllViews();
-        scelte.addView(text("Per sentirmi parlare installa una voce italiana (per esempio RHVoice o SherpaTTS) "
+        scelte.addView(text("Per sentirmi parlare installa SherpaTTS da F-Droid con una voce italiana "
                 + "e sceglila in Impostazioni › Sistema › Lingue › Output sintesi vocale.", 13, Prefs.DIM, Prefs.LIGHT));
         scelte.addView(button("Apri le impostazioni della voce", v -> {
             try { startActivity(new Intent("com.android.settings.TTS_SETTINGS")); }
