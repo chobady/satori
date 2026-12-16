@@ -2,6 +2,7 @@
 // Carica il modello (GGUF, letto dal disco con mmap), riceve il prompt già formattato e restituisce
 // la risposta un pezzo alla volta, così Satori può iniziare a parlare prima che abbia finito.
 #include <jni.h>
+#include <algorithm>
 #include <string>
 #include <vector>
 #include <android/log.h>
@@ -134,4 +135,50 @@ Java_it_chobady_satori_Cervello_nativeGenerate(JNIEnv *env, jclass, jlong h, jby
     }
     llama_sampler_free(smpl);
     return generati;
+}
+
+// Prepara le istruzioni fisse (l'inizio di ogni prompt): le legge dal file salvato se c'è e combacia,
+// altrimenti le calcola una volta e le salva. Così la prima domanda non aspetta il calcolo delle istruzioni.
+// Ritorna 1 se le ha lette dal file, 2 se le ha calcolate, -1 se qualcosa è andato storto.
+extern "C" JNIEXPORT jint JNICALL
+Java_it_chobady_satori_Cervello_nativeWarm(JNIEnv *env, jclass, jlong h, jbyteArray prefixUtf8, jstring statePath) {
+    auto *ai = reinterpret_cast<Ai *>(h);
+    if (!ai) return -1;
+    jsize len = env->GetArrayLength(prefixUtf8);
+    std::string prefix(len, '\0');
+    env->GetByteArrayRegion(prefixUtf8, 0, len, reinterpret_cast<jbyte *>(&prefix[0]));
+    int n = -llama_tokenize(ai->vocab, prefix.c_str(), (int32_t) prefix.size(), nullptr, 0, true, true);
+    if (n <= 0 || n > (int) llama_n_ctx(ai->ctx) / 2) return -1;
+    std::vector<llama_token> tok(n);
+    llama_tokenize(ai->vocab, prefix.c_str(), (int32_t) prefix.size(), tok.data(), n, true, true);
+
+    // già pronte in memoria?
+    if ((int) ai->inMemoria.size() >= n && std::equal(tok.begin(), tok.end(), ai->inMemoria.begin())) return 1;
+
+    const char *path = env->GetStringUTFChars(statePath, nullptr);
+    std::string p(path);
+    env->ReleaseStringUTFChars(statePath, path);
+    llama_memory_t mem = llama_get_memory(ai->ctx);
+
+    std::vector<llama_token> letti(n + 16);
+    size_t quanti = 0;
+    if (llama_state_load_file(ai->ctx, p.c_str(), letti.data(), letti.size(), &quanti) && (int) quanti == n
+        && std::equal(tok.begin(), tok.end(), letti.begin())) {
+        ai->inMemoria = tok;
+        return 1;
+    }
+    llama_memory_clear(mem, true);
+    ai->inMemoria.clear();
+    const int nBatch = (int) llama_n_batch(ai->ctx);
+    for (int i = 0; i < n; i += nBatch) {
+        int m = std::min(nBatch, n - i);
+        if (llama_decode(ai->ctx, llama_batch_get_one(tok.data() + i, m)) != 0) {
+            llama_memory_clear(mem, true);
+            ai->inMemoria.clear();
+            return -1;
+        }
+    }
+    ai->inMemoria = tok;
+    llama_state_save_file(ai->ctx, p.c_str(), tok.data(), tok.size());
+    return 2;
 }

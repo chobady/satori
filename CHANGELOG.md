@@ -2,6 +2,12 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.12.2
+- IA più veloce: le istruzioni fisse vengono calcolate una volta sola e salvate su file (la prima domanda dopo l'apertura non deve più ricalcolarle). Istruzioni più corte e più chiare; risposte più brevi e meno "creative".
+- L'IA si carica solo quando serve, così non rallenta il riconoscimento della voce mentre parli.
+- Whisper usa solo i 4 core veloci (prima 6, compresi quelli lenti che frenavano gli altri).
+- Sotto la risposta compare quanto ci ha messo l'IA, per capire dove si perde tempo.
+
 ## 1.12.1
 - Nomi puliti: le emoji nei nomi della rubrica non compaiono più in Satori (contatti, notifiche in home e sulla schermata di blocco, risposte, compleanni, assistente vocale). La rubrica del telefono resta com'è.
 

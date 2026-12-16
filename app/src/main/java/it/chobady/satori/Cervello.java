@@ -43,6 +43,7 @@ final class Cervello {
     private static native long nativeLoad(String path, int nCtx, int threads);
     private static native void nativeFree(long h);
     private static native int nativeGenerate(long h, byte[] prompt, int maxTokens, float temp, Pezzi pezzi);
+    private static native int nativeWarm(long h, byte[] prefisso, String fileStato);
 
     static boolean disponibile() { return libreria; }
 
@@ -126,7 +127,13 @@ final class Cervello {
         // i core veloci del Tensor G4 sono 4 (1 + 3): di più rallenta
         int threads = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors() / 2));
         h = nativeLoad(file(c).getAbsolutePath(), CONTESTO, threads);
-        return h != 0;
+        if (h == 0) return false;
+        // le istruzioni fisse: lette dal file salvato (subito) o calcolate una volta sola
+        String nome = "ai-istruzioni-" + Integer.toHexString(prefisso().hashCode()) + ".bin";
+        File[] vecchi = c.getFilesDir().listFiles((d, n) -> n.startsWith("ai-istruzioni-") && !n.equals(nome));
+        if (vecchi != null) for (File f : vecchi) f.delete();
+        nativeWarm(h, prefisso().getBytes(StandardCharsets.UTF_8), new File(c.getFilesDir(), nome).getAbsolutePath());
+        return true;
     }
 
     static boolean caricato() { return h != 0; }
@@ -154,22 +161,18 @@ final class Cervello {
     }
 
     static final String ISTRUZIONI =
-            "Sei Satori, l'assistente vocale che gira offline su un telefono Android (GrapheneOS) in Italia. "
-            + "Le tue risposte vengono lette ad alta voce: rispondi nella lingua della domanda (di solito italiano), "
-            + "in due o tre frasi brevi, senza elenchi, senza markdown, senza emoji, senza link. "
-            + "Se non sai una cosa o servono notizie recenti, dillo in una frase: non inventare. "
-            + "Non hai internet e non puoi vedere lo schermo.\n"
-            + "Se la richiesta è un'azione che il telefono sa fare, invece di rispondere scrivi solo una riga "
-            + "«AZIONE: » seguita da una di queste frasi, con i dati presi dalla richiesta:\n"
-            + "chiama NOME | scrivi a NOME che TESTO | timer di N minuti | sveglia alle H e M | "
-            + "ricordami di COSA alle H | ricordami tra N minuti di COSA | annota COSA (idee e cose da fare per Opifex) | "
-            + "apri NOMEAPP | metti la musica | pausa | prossima canzone | alza il volume | abbassa il volume | "
-            + "accendi la torcia | spegni la torcia | non disturbare | che tempo fa | che tempo fa domani | "
-            + "cosa devo fare oggi | cose da fare | segna come fatto COSA | cosa scade in frigo | quanto ho speso | "
-            + "quanto mi resta | segna N euro di COSA | parola del giorno | fammi un quiz di cinese | "
-            + "leggi i messaggi | batteria | portami a LUOGO | quanti EURO sono N DOLLARI | chi era PERSONA | buongiorno | buonanotte.\n"
-            + "Esempi: «fammi sapere tra mezz'ora di girare l'arrosto» → AZIONE: ricordami tra 30 minuti di girare l'arrosto. "
-            + "«ho bisogno di luce» → AZIONE: accendi la torcia. «quanto è alto l'Everest?» → L'Everest è alto circa 8.849 metri.";
+            "Sei Satori, l'assistente vocale offline di un telefono. Rispondi in italiano (in inglese se ti parlano in inglese) "
+            + "con una o due frasi brevi e semplici, da leggere ad alta voce: niente elenchi, markdown o emoji. "
+            + "Se non conosci la risposta, di' semplicemente che non lo sai. Non hai accesso a internet.\n"
+            + "Se la richiesta è un comando per il telefono, scrivi solo «AZIONE: » e il comando, in una di queste forme: "
+            + "chiama X; scrivi a X che Y; timer di N minuti; sveglia alle H e M; ricordami tra N minuti di X; ricordami di X alle H; "
+            + "annota X; apri X; metti la musica; pausa; prossima canzone; alza il volume; abbassa il volume; accendi la torcia; "
+            + "spegni la torcia; che tempo fa; cosa devo fare oggi; segna come fatto X; cosa scade in frigo; quanto ho speso; "
+            + "segna N euro di X; leggi i messaggi; portami a X.\n"
+            + "Esempi.\nDomanda: fammi sapere tra mezz'ora di girare l'arrosto\nRisposta: AZIONE: ricordami tra 30 minuti di girare l'arrosto\n"
+            + "Domanda: quanto è alto l'Everest?\nRisposta: È alto circa 8849 metri.";
+
+    static String prefisso() { return "<|im_start|>system\n" + ISTRUZIONI + "<|im_end|>\n"; }
 
     /**
      * Risponde alla domanda (bloccante, da chiamare fuori dal thread principale).
@@ -177,8 +180,7 @@ final class Cervello {
      */
     static String chiedi(Context c, String domanda, Frasi frasi) {
         if (!carica(c)) return null;
-        String quando = new SimpleDateFormat("EEEE d MMMM yyyy, 'ore' H:mm", Locale.ITALIAN).format(new Date());
-        StringBuilder p = new StringBuilder("<|im_start|>system\n").append(ISTRUZIONI).append("<|im_end|>\n");
+        StringBuilder p = new StringBuilder(prefisso());
         synchronized (Cervello.class) {
             if (System.currentTimeMillis() - storiaAlle > 5 * 60_000) storia.clear();
             for (String[] t : storia) {
@@ -186,7 +188,11 @@ final class Cervello {
                 p.append("<|im_start|>assistant\n").append(t[1]).append("<|im_end|>\n");
             }
         }
-        p.append("<|im_start|>user\n(").append(quando).append(") ").append(domanda).append("<|im_end|>\n<|im_start|>assistant\n");
+        String n0 = Voce.norm(domanda);
+        boolean tempo = (" " + n0 + " ").matches(".* (oggi|domani|ieri|giorno|giorni|data|ora|ore|anno|mese|settimana|quando|quanto manca|today|tomorrow|date|time|year) .*");
+        p.append("<|im_start|>user\n").append(domanda);
+        if (tempo) p.append("\n(Adesso: ").append(new SimpleDateFormat("EEEE d MMMM yyyy, H:mm", Locale.ITALIAN).format(new Date())).append(")");
+        p.append("<|im_end|>\n<|im_start|>assistant\n");
 
         final ByteArrayOutputStream tutto = new ByteArrayOutputStream();
         final int[] inviati = {0};
@@ -195,9 +201,9 @@ final class Cervello {
         int n;
         synchronized (Cervello.class) {
             ultimoUso = System.currentTimeMillis();
-            n = nativeGenerate(h, p.toString().getBytes(StandardCharsets.UTF_8), 200, 0.6f, b -> {
+            n = nativeGenerate(h, p.toString().getBytes(StandardCharsets.UTF_8), 120, 0.3f, b -> {
                 tutto.write(b, 0, b.length);
-                String s = new String(tutto.toByteArray(), StandardCharsets.UTF_8);
+                String s = senzaEtichetta(new String(tutto.toByteArray(), StandardCharsets.UTF_8));
                 if (s.trim().startsWith("AZIONE")) { azione[0] = true; return s.trim().indexOf('\n') < 0; } // basta la prima riga
                 if (frasi == null) return true;
                 // manda le frasi finite (punto, punto esclamativo o interrogativo seguito da spazio)
@@ -212,7 +218,7 @@ final class Cervello {
             ultimoUso = System.currentTimeMillis();
         }
         if (n < 0) return null;
-        String s = new String(tutto.toByteArray(), StandardCharsets.UTF_8).trim();
+        String s = senzaEtichetta(new String(tutto.toByteArray(), StandardCharsets.UTF_8)).trim();
         if (!azione[0] && !fermo[0] && frasi != null && inviati[0] < s.length()) {
             String f = pulisci(s.substring(Math.min(inviati[0], s.length())));
             if (!f.isEmpty()) frasi.frase(f);
@@ -224,6 +230,11 @@ final class Cervello {
             storiaAlle = System.currentTimeMillis();
         }
         return risposta;
+    }
+
+    /** Toglie un eventuale «Risposta:» / «Satori:» iniziale copiato dagli esempi. */
+    static String senzaEtichetta(String s) {
+        return s.replaceFirst("^\\s*(Risposta|Satori|Assistente|Answer)\\s*:\\s*", "");
     }
 
     /** La frase dopo «AZIONE:», oppure null se è una risposta normale. */

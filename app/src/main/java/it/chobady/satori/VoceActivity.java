@@ -85,11 +85,9 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        // l'intelligenza artificiale si prepara mentre parli (ci mette qualche secondo la prima volta)
-        new Thread(() -> {
-            Cervello.avanzamento(getApplicationContext()); // se lo scaricamento è finito, sistema il file
-            if (Cervello.usabile(this)) Cervello.carica(getApplicationContext());
-        }, "ai-prepara").start();
+        // se lo scaricamento dell'IA è finito, sistema il file (l'IA si carica solo quando serve,
+        // così non rallenta il riconoscimento della voce)
+        new Thread(() -> Cervello.avanzamento(getApplicationContext()), "ai-controlla").start();
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Prefs.BG);
         scroll.setFillViewport(true);
@@ -834,6 +832,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         }
         final int mio = ++turnoAI;
         final boolean[] parlato = {false};
+        final long t0 = System.currentTimeMillis();
         scelte.removeAllViews();
         azione.setText(Cervello.caricato() ? "ci penso…" : "carico l'intelligenza artificiale…");
         lavori++;
@@ -843,6 +842,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
                 if (turnoAI != mio || isFinishing()) return false;
                 main.post(() -> {
                     if (turnoAI != mio || isFinishing()) return;
+                    if (mostrato.length() == 0) stato.setText("IA: prima frase in " + secondi(t0) + " s");
                     mostrato.append(mostrato.length() == 0 ? "" : " ").append(frase);
                     azione.setText(mostrato.toString());
                     if (!parlato[0]) { parlato[0] = true; Parla.di(this, frase); }
@@ -853,6 +853,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             main.post(() -> {
                 lavori--;
                 if (turnoAI != mio || isFinishing()) return;
+                stato.setText("IA: " + secondi(t0) + " s · tocca qui per parlare");
                 if (r == null) { di("L'intelligenza artificiale non è riuscita a partire: forse manca memoria. Riprova tra poco."); return; }
                 String az = Cervello.azione(r);
                 if (az != null) {
@@ -872,6 +873,10 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
                 if (!parlato[0]) Parla.di(this, r);
             });
         }, "voce-ai").start();
+    }
+
+    private static String secondi(long t0) {
+        return String.valueOf(Math.round((System.currentTimeMillis() - t0) / 1000.0));
     }
 
     /** Mostra la risposta e la dice a voce. */

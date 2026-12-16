@@ -65,7 +65,7 @@ final class Whisper {
     /** Trascrive l'audio (16 kHz, valori tra -1 e 1). Null se non ha capito niente. */
     static synchronized Risultato trascrivi(float[] audio, String suggerimento, boolean inglese) {
         if (ctx == 0 || audio.length < 1600) return null;
-        int threads = Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() - 2));
+        int threads = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors() / 2)); // solo i core veloci
         byte[] b = nativeTranscribe(ctx, audio, suggerimento, inglese ? "it,en" : "it", threads);
         if (b == null || b.length == 0) return null;
         String s = new String(b, StandardCharsets.UTF_8);
