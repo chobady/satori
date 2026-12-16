@@ -212,6 +212,40 @@ public class SettingsActivity extends Base {
             VoceModel.setInglese(this, !VoceModel.inglese(this));
             recreate();
         }));
+        // intelligenza artificiale sul telefono (llama.cpp)
+        if (Cervello.disponibile()) {
+            long[] av = Cervello.avanzamento(this);
+            if (Cervello.pronto(this)) {
+                col.addView(button("Intelligenza artificiale sul telefono: " + (Cervello.attivo(this) ? "attiva" : "spenta") + "  ⇄", v -> {
+                    Cervello.setAttivo(this, !Cervello.attivo(this));
+                    if (!Cervello.attivo(this)) Cervello.libera();
+                    recreate();
+                }));
+                col.addView(button("Elimina il modello " + Cervello.NOME + " (libera " + Cervello.dimensione(Cervello.file(this).length()) + ")", v ->
+                        new android.app.AlertDialog.Builder(this).setTitle("Eliminare il modello?")
+                                .setMessage("L'assistente tornerà a capire solo le frasi che conosce. Puoi riscaricarlo quando vuoi.")
+                                .setPositiveButton("Elimina", (d, w) -> { Cervello.elimina(this); recreate(); })
+                                .setNegativeButton("Annulla", null).show()));
+            } else if (av != null && av[2] != android.app.DownloadManager.STATUS_FAILED) {
+                String st = av[2] == android.app.DownloadManager.STATUS_PAUSED ? " (in pausa: aspetta il Wi-Fi o la rete)"
+                        : av[2] == android.app.DownloadManager.STATUS_PENDING ? " (in attesa)" : "";
+                col.addView(button("Scarico l'intelligenza artificiale: " + Cervello.dimensione(av[0]) + " di " + Cervello.dimensione(av[1]) + st
+                        + "  ↻", v -> recreate()));
+                col.addView(button("Annulla lo scaricamento", v -> { Cervello.annullaScaricamento(this); recreate(); }));
+            } else {
+                if (av != null) Cervello.annullaScaricamento(this);
+                col.addView(button((av != null ? "Scaricamento non riuscito: riprova. " : "") + "Scarica l'intelligenza artificiale (" + Cervello.NOME + ", 4,3 GB)  ›", v ->
+                        new android.app.AlertDialog.Builder(this).setTitle("Intelligenza artificiale sul telefono")
+                                .setMessage(Cervello.NOME + " gira tutto sul telefono, senza internet e senza Google. "
+                                        + "Pesa circa 4,3 GB e usa la memoria solo mentre risponde. "
+                                        + "Aiuta l'assistente quando non capisce una frase e risponde alle domande libere («ehi IA, …»). "
+                                        + "Risponde in qualche secondo; la prima volta dopo l'apertura un po' di più.\n\n"
+                                        + "Lo scaricamento continua anche se chiudi Satori.")
+                                .setPositiveButton("Solo col Wi-Fi", (d, w) -> { Cervello.scarica(this, true); recreate(); })
+                                .setNeutralButton("Anche coi dati", (d, w) -> { Cervello.scarica(this, false); recreate(); })
+                                .setNegativeButton("Annulla", null).show()));
+            }
+        }
         col.addView(button(Collegamenti.dimmispensaCodice(this).isEmpty() ? "Dimmispensa per l'assistente (scadenze): da collegare  ›" : "Dimmispensa per l'assistente ✓",
                 v -> Integrations.askDimmispensaKey(this, this::recreate)));
         col.addView(button(Collegamenti.salvadanaioCollegato(this) ? "Salvadanaio per l'assistente ✓" : "Salvadanaio per l'assistente (quanto ho speso): da collegare  ›",

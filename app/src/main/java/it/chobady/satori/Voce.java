@@ -20,7 +20,7 @@ final class Voce {
         TORCIA, NON_DISTURBARE, BATTERIA, LEGGI_MESSAGGI, CALCOLO, MONETA, DADO, CASUALE, NAVIGA, FOTO,
         RICORDA, FERMA_TIMER, FERMA_SVEGLIA, SALUTO, GRAZIE, POMODORO,
         NOTA, WIKI, CONVERTI, BRIEFING,
-        DA_FARE, FATTO, SCADENZE, SPESO, SPESA, LINGUA_PAROLA, LINGUA_QUIZ, ROUTINE, BOH }
+        DA_FARE, FATTO, SCADENZE, SPESO, SPESA, LINGUA_PAROLA, LINGUA_QUIZ, ROUTINE, AI, BOH }
 
     /** Canale del messaggio: deciso dalla voce ("su whatsapp", "un sms") o lasciato a Satori. */
     static final String WA = "whatsapp", SMS = "sms";

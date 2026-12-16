@@ -34,6 +34,8 @@ jobs:
           ls -la app/src/main/assets/fonts
       - name: Scarica whisper.cpp (riconoscimento vocale)
         run: git clone --depth 1 --branch "v$(cat app/src/main/cpp/WHISPER_VERSION | tr -d '[:space:]')" https://github.com/ggml-org/whisper.cpp app/src/main/cpp/whisper.cpp
+      - name: Scarica llama.cpp (intelligenza artificiale sul telefono)
+        run: git clone --depth 1 --branch "$(cat app/src/main/cpp/LLAMA_VERSION | tr -d '[:space:]')" https://github.com/ggml-org/llama.cpp app/src/main/cpp/llama.cpp
       - name: Leggi la versione
         run: echo "VER=$(cat VERSION | tr -d '[:space:]')" >> "$GITHUB_ENV"
       - name: Compila

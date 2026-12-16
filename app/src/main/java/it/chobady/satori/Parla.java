@@ -166,6 +166,14 @@ final class Parla {
         try { tts.speak(f, TextToSpeech.QUEUE_FLUSH, new Bundle(), "satori" + (++contatore)); } catch (Exception ignored) { }
     }
 
+    /** Aggiunge una frase in coda a quella che sta dicendo (risposte che arrivano a pezzi); poi esegue [poi]. */
+    static synchronized void aggiungi(Context c, String frase, Runnable poi) {
+        if (frase == null || frase.isEmpty() || !attiva(c) || stato != 1 || !coda.isEmpty()) { if (poi != null) main.post(poi); return; }
+        if (straniera) try { tts.setLanguage(Locale.ITALIAN); straniera = false; } catch (Exception ignored) { }
+        dopo = poi;
+        try { tts.speak(pulisci(frase), TextToSpeech.QUEUE_ADD, new Bundle(), "satori" + (++contatore)); } catch (Exception ignored) { }
+    }
+
     /** Toglie i simboli che la voce leggerebbe male. */
     static String pulisci(String s) {
         return s.replace("«", "").replace("»", "").replace("…", ".").replace("·", ",")

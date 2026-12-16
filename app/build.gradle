@@ -15,7 +15,7 @@ android {
 
     defaultConfig {
         applicationId 'it.chobady.satori'
-        minSdk 21
+        minSdk 26
         targetSdk 34
         versionCode(project.hasProperty('vc') ? project.property('vc').toString().toInteger() : 1)
         // numero di versione "vero" (es. 1.2.3) dal file VERSION; versionCode = numero della build

@@ -2,6 +2,14 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.12.0
+- **Intelligenza artificiale sul telefono**: Qwen3 4B Instruct 2507 (Q8_0, circa 4,3 GB) con llama.cpp, tutto offline. Si scarica da Impostazioni › Assistente (solo Wi-Fi o anche coi dati; continua anche a Satori chiuso).
+  - Quando le regole non capiscono una frase, la passa all'IA: se è un'azione detta con parole diverse («fammi sapere tra mezz'ora di girare l'arrosto») la traduce in un comando di Satori; altrimenti risponde a voce in due o tre frasi, iniziando a parlare appena la prima frase è pronta.
+  - Domanda diretta: «ehi IA, …», «chiedi all'intelligenza artificiale …», «ask the AI …». Ricorda le ultime 3 domande per qualche minuto («e perché?»).
+  - Si prepara quando apri l'assistente e libera la memoria 5 minuti dopo che lo chiudi.
+- whisper.cpp e llama.cpp ora usano la stessa ggml (quella di llama.cpp, versione in `app/src/main/cpp/LLAMA_VERSION`).
+- Android minimo: 8.0 (serve a llama.cpp).
+
 ## 1.11.0
 - Assistente collegato alle tue app:
   - **Opifex**: «cose da fare», «qual è il mio focus», «segna come fatta la lavatrice» (se ce n'è più d'uno simile chiede quale). Usa il codice di Opifex che Satori ha già.

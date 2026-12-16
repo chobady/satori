@@ -20,6 +20,8 @@ jobs:
           gradle-version: '8.7'
       - name: Scarica whisper.cpp (riconoscimento vocale)
         run: git clone --depth 1 --branch "v$(cat app/src/main/cpp/WHISPER_VERSION | tr -d '[:space:]')" https://github.com/ggml-org/whisper.cpp app/src/main/cpp/whisper.cpp
+      - name: Scarica llama.cpp (intelligenza artificiale sul telefono)
+        run: git clone --depth 1 --branch "$(cat app/src/main/cpp/LLAMA_VERSION | tr -d '[:space:]')" https://github.com/ggml-org/llama.cpp app/src/main/cpp/llama.cpp
       - name: Fotografa le schermate (Robolectric, 1080x2424)
         run: gradle testDebugUnitTest --no-daemon --tests 'it.chobady.satori.*' || echo "test non riuscito" > app/build/test-failed.txt
       - name: Pubblica le foto sul ramo screens

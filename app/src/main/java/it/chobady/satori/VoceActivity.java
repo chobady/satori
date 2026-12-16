@@ -85,6 +85,11 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // l'intelligenza artificiale si prepara mentre parli (ci mette qualche secondo la prima volta)
+        new Thread(() -> {
+            Cervello.avanzamento(getApplicationContext()); // se lo scaricamento è finito, sistema il file
+            if (Cervello.usabile(this)) Cervello.carica(getApplicationContext());
+        }, "ai-prepara").start();
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Prefs.BG);
         scroll.setFillViewport(true);
@@ -314,6 +319,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         gestito = false;
         if (!mantieni) { scelte.removeAllViews(); azione.setText(""); detto.setText(""); domanda = null; }
         mantieni = false;
+        turnoAI++;
         final AscoltoWhisper aw = new AscoltoWhisper(main, new AscoltoWhisper.Ascoltatore() {
             @Override public void livello(float x) {
                 if (ascoltoW == null) return;
@@ -397,6 +403,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         ultimoParziale = "";
         if (!mantieni) { scelte.removeAllViews(); azione.setText(""); detto.setText(""); domanda = null; }
         mantieni = false;
+        turnoAI++;
         try {
             Recognizer ri = new Recognizer(it, Ascolto.HZ);
             ri.setWords(true);
@@ -451,6 +458,8 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
     protected void onDestroy() {
         annullaChiamata();
         fermaAscolto();
+        turnoAI++;
+        Cervello.liberaSeFerma(5 * 60_000L);
         super.onDestroy();
     }
 
@@ -632,7 +641,9 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             case LINGUA_PAROLA: parolaDelGiorno(c.chi); break;
             case LINGUA_QUIZ: quiz(c.chi); break;
             case ROUTINE: routine(c.chi); break;
+            case AI: pensa(c.testo, false); break;
             default:
+                if (Cervello.usabile(this) && c.frase != null && !c.frase.trim().isEmpty()) { pensa(c.frase, true); break; }
                 di("Non ho capito.");
                 mostraEsempi();
         }
@@ -804,6 +815,63 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         detto.setText("«" + f + "»");
         esegui(c);
         main.postDelayed(() -> passoRoutine(r, i + 1), 1200);
+    }
+
+    // ------------------------------------------------------------------ intelligenza artificiale sul telefono
+
+    /** Cambia a ogni nuova domanda: una risposta vecchia ancora in corso si ferma. */
+    private volatile int turnoAI;
+
+    /**
+     * Chiede al modello sul telefono. Se capisce che è un'azione («AZIONE: …») la fa fare alle regole di Satori;
+     * altrimenti dice la risposta frase per frase, appena arriva. [daRegole]: le regole non avevano capito.
+     */
+    private void pensa(String domanda, boolean daRegole) {
+        if (!Cervello.pronto(this)) {
+            di(Cervello.disponibile() ? "L'intelligenza artificiale non è ancora scaricata: la trovi nelle impostazioni di Satori, sezione Assistente."
+                    : "Questa versione di Satori non ha l'intelligenza artificiale.");
+            return;
+        }
+        final int mio = ++turnoAI;
+        final boolean[] parlato = {false};
+        scelte.removeAllViews();
+        azione.setText(Cervello.caricato() ? "ci penso…" : "carico l'intelligenza artificiale…");
+        lavori++;
+        final StringBuilder mostrato = new StringBuilder();
+        new Thread(() -> {
+            String r = Cervello.chiedi(this, domanda, frase -> {
+                if (turnoAI != mio || isFinishing()) return false;
+                main.post(() -> {
+                    if (turnoAI != mio || isFinishing()) return;
+                    mostrato.append(mostrato.length() == 0 ? "" : " ").append(frase);
+                    azione.setText(mostrato.toString());
+                    if (!parlato[0]) { parlato[0] = true; Parla.di(this, frase); }
+                    else Parla.aggiungi(this, frase, null);
+                });
+                return true;
+            });
+            main.post(() -> {
+                lavori--;
+                if (turnoAI != mio || isFinishing()) return;
+                if (r == null) { di("L'intelligenza artificiale non è riuscita a partire: forse manca memoria. Riprova tra poco."); return; }
+                String az = Cervello.azione(r);
+                if (az != null) {
+                    Voce.Comando c = Voce.capisci(az);
+                    if (c.tipo == Voce.Tipo.BOH) c = VoceEn.capisci(az);
+                    if (c.tipo != Voce.Tipo.BOH && c.tipo != Voce.Tipo.AI) {
+                        detto.setText(detto.getText() + "  →  «" + az + "»");
+                        esegui(c);
+                        return;
+                    }
+                    di("Non ho capito.");
+                    mostraEsempi();
+                    return;
+                }
+                if (r.isEmpty()) { di(daRegole ? "Non ho capito." : "Non so cosa rispondere."); return; }
+                azione.setText(r);
+                if (!parlato[0]) Parla.di(this, r);
+            });
+        }, "voce-ai").start();
     }
 
     /** Mostra la risposta e la dice a voce. */

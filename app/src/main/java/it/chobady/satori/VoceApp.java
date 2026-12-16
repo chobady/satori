@@ -18,6 +18,15 @@ final class VoceApp {
         String x = " " + s + " ";
         Comando c;
 
+        // --- domanda diretta all'intelligenza artificiale sul telefono ---
+        String ai = Voce.cut(s, "chiedi all intelligenza artificiale", "chiedi all ia", "chiedi alla ia", "chiedi all ai", "chiedi a qwen",
+                "chiedi al cervello", "intelligenza artificiale", "domanda per l ia", "ehi ia", "ia");
+        if (ai != null && !ai.isEmpty()) {
+            c = new Comando(Tipo.AI, frase);
+            c.testo = ai;
+            return c;
+        }
+
         // --- Opifex: segna come fatto ---
         String r = Voce.cut(s, "segna come fatto", "segna come fatta", "segna come fatti", "segna come completato",
                 "segna come completata", "segnami come fatto", "metti come fatto", "metti fatto", "segna fatto", "segna fatta",
@@ -169,6 +178,12 @@ final class VoceApp {
     static Comando en(String s, String frase) {
         String x = " " + s + " ";
         Comando c;
+        String ai = Voce.cut(s, "ask the ai", "ask ai", "hey ai", "ask qwen");
+        if (ai != null && !ai.isEmpty()) {
+            c = new Comando(Tipo.AI, frase);
+            c.testo = ai;
+            return c;
+        }
         String r = Voce.cut(s, "mark", "check off", "tick off", "i finished", "i did", "i ve done", "done with", "complete");
         if (r != null) {
             r = Voce.taglia(r, " as done", " as complete", " as completed", " done", " off", " in opifex");
