@@ -35,7 +35,7 @@ final class Birthdays {
             if (cur == null) return out;
             List<String> seen = new ArrayList<>();
             while (cur.moveToNext()) {
-                String name = cur.getString(0), date = cur.getString(1);
+                String name = Emoji.togli(cur.getString(0)), date = cur.getString(1);
                 if (name == null || date == null) continue;
                 int[] ymd = parse(date);
                 if (ymd == null) continue;

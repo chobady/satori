@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.12.1
+- Nomi puliti: le emoji nei nomi della rubrica non compaiono più in Satori (contatti, notifiche in home e sulla schermata di blocco, risposte, compleanni, assistente vocale). La rubrica del telefono resta com'è.
+
 ## 1.12.0
 - **Intelligenza artificiale sul telefono**: Qwen3 4B Instruct 2507 (Q8_0, circa 4,3 GB) con llama.cpp, tutto offline. Si scarica da Impostazioni › Assistente (solo Wi-Fi o anche coi dati; continua anche a Satori chiuso).
   - Quando le regole non capiscono una frase, la passa all'IA: se è un'azione detta con parole diverse («fammi sapere tra mezz'ora di girare l'arrosto») la traduce in un comando di Satori; altrimenti risponde a voce in due o tre frasi, iniziando a parlare appena la prima frase è pronta.

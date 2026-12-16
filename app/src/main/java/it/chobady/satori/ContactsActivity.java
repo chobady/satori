@@ -101,7 +101,7 @@ public class ContactsActivity extends Base {
                         long id = c.getLong(0);
                         if (!seen.add(id)) continue;
                         Contact k = new Contact();
-                        k.name = c.getString(1) != null ? c.getString(1) : "";
+                        k.name = c.getString(1) != null ? Emoji.togli(c.getString(1)) : "";
                         k.number = c.getString(2) != null ? c.getString(2) : "";
                         k.starred = c.getInt(3) == 1;
                         all.add(k);

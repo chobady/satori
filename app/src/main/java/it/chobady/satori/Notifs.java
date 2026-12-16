@@ -64,9 +64,9 @@ final class Notifs {
     static String who(StatusBarNotification s) {
         Bundle ex = s.getNotification().extras;
         CharSequence conv = Build.VERSION.SDK_INT >= 24 ? ex.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE) : null;
-        if (!TextUtils.isEmpty(conv)) return conv.toString();
+        if (!TextUtils.isEmpty(conv)) return Emoji.togli(conv.toString());
         CharSequence title = ex.getCharSequence(Notification.EXTRA_TITLE);
-        return title != null ? title.toString() : "";
+        return title != null ? Emoji.togli(title.toString()) : "";
     }
 
     /** Il testo: i singoli messaggi (WhatsApp), altrimenti il testo normale. Ultimi "max". */

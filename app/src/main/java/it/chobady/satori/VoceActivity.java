@@ -1324,7 +1324,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         try (Cursor cur = c.getContentResolver().query(Phone.CONTENT_URI, cols, null, null, null)) {
             if (cur == null) return new ArrayList<>();
             while (cur.moveToNext()) {
-                String id = cur.getString(0), nome = cur.getString(1), num = cur.getString(2);
+                String id = cur.getString(0), nome = Emoji.togli(cur.getString(1)), num = cur.getString(2);
                 if (nome == null || num == null) continue;
                 Contatto k = byId.get(id);
                 if (k == null) { k = new Contatto(nome); byId.put(id, k); }

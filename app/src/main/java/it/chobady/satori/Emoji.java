@@ -71,6 +71,22 @@ final class Emoji {
         }
     }
 
+    /** Il nome senza emoji (es. «Mamma ❤️» → «Mamma»): per la rubrica e i mittenti. */
+    static String togli(String s) {
+        if (s == null || s.isEmpty()) return s == null ? "" : s;
+        StringBuilder b = new StringBuilder(s.length());
+        boolean tolto = false;
+        for (int i = 0; i < s.length(); ) {
+            int cp = Character.codePointAt(s, i);
+            i += Character.charCount(cp);
+            if (isEmoji(cp) || isJoiner(cp) || (cp >= 0x1F3FB && cp <= 0x1F3FF) || cp == 0xFE0E) { tolto = true; continue; }
+            b.appendCodePoint(cp);
+        }
+        if (!tolto) return s;
+        String t = b.toString().replaceAll("\\s+", " ").replaceAll("^[\\s\\-–|·•,.]+|[\\s\\-–|·•,.]+$", "").trim();
+        return t.isEmpty() ? s.trim() : t;
+    }
+
     private static boolean hasEmoji(CharSequence s) {
         for (int i = 0; i < s.length(); ) {
             int cp = Character.codePointAt(s, i);

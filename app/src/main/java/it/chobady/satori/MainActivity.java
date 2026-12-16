@@ -363,7 +363,7 @@ public class MainActivity extends Base {
 
         CharSequence title = ex.getCharSequence(Notification.EXTRA_TITLE);
         CharSequence conv = Build.VERSION.SDK_INT >= 24 ? ex.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE) : null;
-        String who = !TextUtils.isEmpty(conv) ? conv.toString() : (title != null ? title.toString() : "");
+        String who = Emoji.togli(!TextUtils.isEmpty(conv) ? conv.toString() : (title != null ? title.toString() : ""));
         List<String> lines = Notifs.lines(ex, !TextUtils.isEmpty(conv), 4);
 
         // riga: foto (o icona dell'app) · nome e ora · messaggi
