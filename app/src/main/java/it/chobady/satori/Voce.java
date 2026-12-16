@@ -16,7 +16,9 @@ final class Voce {
     private Voce() { }
 
     enum Tipo { CHIAMA, MESSAGGIO, TIMER, SVEGLIA, APRI, PLAY, PAUSA, AVANTI, INDIETRO, VOLUME_SU, VOLUME_GIU,
-        ORA, DATA, METEO, IMPEGNI, BOH }
+        ORA, DATA, METEO, IMPEGNI,
+        TORCIA, NON_DISTURBARE, BATTERIA, LEGGI_MESSAGGI, CALCOLO, MONETA, DADO, CASUALE, NAVIGA, FOTO,
+        RICORDA, FERMA_TIMER, FERMA_SVEGLIA, SALUTO, GRAZIE, POMODORO, BOH }
 
     /** Canale del messaggio: deciso dalla voce ("su whatsapp", "un sms") o lasciato a Satori. */
     static final String WA = "whatsapp", SMS = "sms";
@@ -30,6 +32,10 @@ final class Voce {
         int secondi;       // timer
         int ora = -1, minuti; // sveglia
         int giorno;           // meteo e impegni: 0 oggi, 1 domani
+        String numero;        // chiamata a un numero detto a voce
+        int acceso = -1;      // torcia / non disturbare: 1 accendi, 0 spegni, -1 cambia
+        double risultato = Double.NaN; // calcolo
+        int da = 1, a = 100;  // numero a caso
         final String frase;
 
         Comando(Tipo t, String frase) { this.tipo = t; this.frase = frase; }
@@ -50,13 +56,13 @@ final class Voce {
         return t.replaceAll("\\s+", " ").trim();
     }
 
-    private static boolean startsWithAny(String s, String... prefixes) {
+    static boolean startsWithAny(String s, String... prefixes) {
         for (String p : prefixes) if (s.equals(p) || s.startsWith(p + " ")) return true;
         return false;
     }
 
     /** Toglie il primo prefisso (parola intera) che trova; null se nessuno. */
-    private static String cut(String s, String... prefixes) {
+    static String cut(String s, String... prefixes) {
         for (String p : prefixes) {
             if (s.equals(p)) return "";
             if (s.startsWith(p + " ")) return s.substring(p.length() + 1).trim();
@@ -64,7 +70,8 @@ final class Voce {
         return null;
     }
 
-    private static final String[] CORTESIA = {"per favore", "per piacere", "grazie", "satori", "ehi satori", "ok satori", "hey satori"};
+    private static final String[] CORTESIA = {"per favore", "per piacere", "per cortesia", "ehi satori", "ok satori", "hey satori",
+            "ciao satori", "senti satori", "satori", "senti", "allora", "dai", "ok", "okay", "ehi", "hey", "scusa"};
 
     private static String pulisci(String s) {
         boolean changed = true;
@@ -75,7 +82,8 @@ final class Voce {
                 if (r != null) { s = r; changed = true; }
                 if (s.endsWith(" " + c)) { s = s.substring(0, s.length() - c.length() - 1).trim(); changed = true; }
             }
-            String r = cut(s, "puoi", "potresti", "vorrei", "voglio");
+            if (s.endsWith(" grazie")) { s = s.substring(0, s.length() - 7).trim(); changed = true; }
+            String r = cut(s, "puoi", "potresti", "riesci a", "mi puoi", "mi potresti", "vorrei", "voglio", "devo", "fammi il favore di");
             if (r != null) { s = r; changed = true; }
         }
         return s;
@@ -86,6 +94,12 @@ final class Voce {
     static Comando capisci(String frase) {
         String s = pulisci(norm(frase));
         Comando c;
+        if (s.isEmpty()) return new Comando(norm(frase).isEmpty() ? Tipo.BOH : Tipo.SALUTO, frase);
+        if ((c = cortesie(s, frase)) != null) return c;
+        if ((c = ricorda(s, frase)) != null) return c;
+        if ((c = ferma(s, frase)) != null) return c;
+        if ((c = extra(s, frase)) != null) return c;
+        if ((c = calcolo(s, frase)) != null) return c;
         if ((c = domanda(s, frase)) != null) return c;
         if ((c = musica(s, frase)) != null) return c;
         if ((c = sveglia(s, frase)) != null) return c;
@@ -94,6 +108,208 @@ final class Voce {
         if ((c = chiama(s, frase)) != null) return c;
         if ((c = apri(s, frase)) != null) return c;
         return new Comando(Tipo.BOH, frase);
+    }
+
+    // --- saluti e cortesie ---
+    private static Comando cortesie(String s, String frase) {
+        String[] saluti = {"ciao", "buongiorno", "buonasera", "buonanotte", "salve", "come stai", "come va", "tutto bene",
+                "ci sei", "mi senti", "sei li", "chi sei", "come ti chiami"};
+        String[] grazie = {"grazie", "grazie mille", "ti ringrazio", "perfetto grazie", "ok grazie", "bravo", "brava", "ottimo",
+                "perfetto", "va bene grazie", "sei grande"};
+        for (String x : grazie) if (s.equals(x)) return new Comando(Tipo.GRAZIE, frase);
+        for (String x : saluti) if (s.equals(x)) return new Comando(Tipo.SALUTO, frase);
+        return null;
+    }
+
+    // --- promemoria: "ricordami di comprare il latte alle sei", "ricordami tra 10 minuti di girare la pasta" ---
+    private static Comando ricorda(String s, String frase) {
+        String r = cut(s, "ricordami", "ricordati", "ricorda mi", "mettimi un promemoria", "metti un promemoria",
+                "crea un promemoria", "imposta un promemoria", "promemoria", "avvisami", "fammi ricordare");
+        if (r == null) return null;
+        r = cut2(r, "che", "per");
+        // tempo all'inizio o alla fine
+        Comando c = new Comando(Tipo.RICORDA, frase);
+        String[] parole = r.split(" ");
+        // "tra/fra N minuti" ovunque
+        for (int i = 0; i < parole.length; i++) {
+            if (!parole[i].equals("tra") && !parole[i].equals("fra")) continue;
+            for (int j = parole.length; j > i + 1; j--) {
+                int sec = durata(join(parole, i + 1, j), true);
+                if (sec > 0) {
+                    c.secondi = sec;
+                    c.testo = cut2((join(parole, 0, i) + " " + join(parole, j, parole.length)).trim(), "di", "che");
+                    return c.testo.isEmpty() ? null : c; // senza testo è un timer normale
+                }
+            }
+        }
+        // "alle H" ovunque
+        for (int i = 0; i < parole.length; i++) {
+            String w = parole[i];
+            if (!w.equals("alle") && !w.equals("all") && !w.equals("a") && !w.equals("per")) continue;
+            for (int j = parole.length; j > i + 1; j--) {
+                int[] hm = orario(join(parole, i + 1, j));
+                if (hm != null) {
+                    c.ora = hm[0];
+                    c.minuti = hm[1];
+                    String testo = (join(parole, 0, i) + " " + join(parole, j, parole.length)).trim();
+                    testo = cut2(taglia(testo, " domani", " stasera", " oggi"), "domani", "stasera", "oggi");
+                    c.testo = cut2(testo, "di", "che");
+                    if (c.testo.isEmpty()) { // senza testo è una sveglia normale
+                        Comando sv = new Comando(Tipo.SVEGLIA, frase);
+                        sv.ora = c.ora;
+                        sv.minuti = c.minuti;
+                        return sv;
+                    }
+                    return c;
+                }
+            }
+        }
+        if (s.startsWith("avvisami")) return null; // "avvisami tra" lo gestisce il timer
+        return null;
+    }
+
+    private static String join(String[] w, int from, int to) {
+        StringBuilder b = new StringBuilder();
+        for (int i = Math.max(0, from); i < Math.min(w.length, to); i++) { if (b.length() > 0) b.append(' '); b.append(w[i]); }
+        return b.toString();
+    }
+
+    // --- fermare timer e sveglie ---
+    private static Comando ferma(String s, String frase) {
+        String x = " " + s + " ";
+        boolean stop = startsWithAny(s, "ferma", "stoppa", "annulla", "cancella", "spegni", "togli", "elimina", "disattiva", "basta", "stop");
+        if (!stop) return null;
+        if (x.contains(" timer ") || x.contains(" conto alla rovescia ")) return new Comando(Tipo.FERMA_TIMER, frase);
+        if (x.contains(" sveglia ") || x.contains(" sveglie ")) return new Comando(Tipo.FERMA_SVEGLIA, frase);
+        return null;
+    }
+
+    // --- torcia, non disturbare, batteria, messaggi, moneta, dado, navigazione, foto, pomodoro ---
+    private static Comando extra(String s, String frase) {
+        String x = " " + s + " ";
+        int on = startsWithAny(s, "accendi", "attiva", "metti", "apri", "avvia", "abilita", "voglio")
+                ? 1 : startsWithAny(s, "spegni", "disattiva", "togli", "chiudi", "disabilita", "leva", "basta") ? 0 : -1;
+        if (x.contains(" torcia ") || x.contains(" torcetta ") || x.contains(" flash ") || x.contains(" lampadina ")
+                || s.matches("(accendi|spegni) (la )?luce( del telefono)?") || s.equals("fammi luce") || s.equals("luce")) {
+            Comando c = new Comando(Tipo.TORCIA, frase);
+            c.acceso = on;
+            return c;
+        }
+        if (x.contains(" non disturbare ") || x.contains(" silenzioso ") || x.contains(" modalita silenziosa ")
+                || x.contains(" modalita notte ") || x.contains(" modalita riposo ") || s.equals("silenzio totale")
+                || x.contains(" suoneria ")) {
+            Comando c = new Comando(Tipo.NON_DISTURBARE, frase);
+            c.acceso = x.contains(" suoneria ") ? (on == 1 ? 0 : on == 0 ? 1 : -1) : on;
+            return c;
+        }
+        if (x.contains(" batteria ") || x.contains(" carica ho ") || s.matches("quanta carica( ho| resta| rimane| c e)?")
+                || s.equals("carica") || x.contains(" sto caricando ") || x.contains(" in carica ")) {
+            return new Comando(Tipo.BATTERIA, frase);
+        }
+        if (s.matches("(leggi|leggimi|dimmi|mostrami|fammi sentire)( i| le| gli)? (messaggi|notifiche|whatsapp|nuovi messaggi|ultimi messaggi)( nuovi| nuove| di whatsapp)?")
+                || s.matches("(ho|ci sono|hai) (nuovi |dei |delle |altri )?(messaggi|notifiche)( nuovi| nuove)?")
+                || s.matches("chi mi (ha|hanno) (scritto|cercato)") || s.equals("messaggi nuovi") || s.equals("novita")
+                || s.equals("chi mi ha scritto") || s.equals("ci sono novita") || s.equals("leggi")) {
+            return new Comando(Tipo.LEGGI_MESSAGGI, frase);
+        }
+        if (s.matches("(lancia|tira|fai) (una )?moneta") || s.equals("testa o croce") || s.equals("moneta")
+                || s.equals("fai testa o croce") || s.equals("lancia la moneta")) return new Comando(Tipo.MONETA, frase);
+        if (s.matches("(lancia|tira|tirami|lanciami) (un |il |i |due )?(dado|dadi)") || s.equals("dado") || s.equals("dadi")) return new Comando(Tipo.DADO, frase);
+        String casuale = cut(s, "dammi un numero a caso", "dimmi un numero a caso", "numero a caso", "un numero a caso",
+                "dammi un numero casuale", "numero casuale", "scegli un numero", "pensa un numero");
+        if (casuale != null) {
+            Comando c = new Comando(Tipo.CASUALE, frase);
+            String[] w = cut2(casuale, "tra", "fra", "da").split(" e | a ");
+            if (w.length == 2 && numero(w[0]) >= 0 && numero(w[1]) > numero(w[0])) { c.da = numero(w[0]); c.a = numero(w[1]); }
+            return c;
+        }
+        String dest = cut(s, "portami a", "portami al", "portami alla", "portami in", "portami da", "portami verso", "portami",
+                "naviga verso", "naviga fino a", "naviga a", "naviga", "navigatore per", "navigatore verso",
+                "indicazioni per", "indicazioni stradali per", "dammi le indicazioni per", "come arrivo a", "come arrivo al",
+                "come arrivo alla", "come si arriva a", "come si va a", "strada per", "percorso per", "andiamo a", "andiamo al",
+                "andiamo alla", "andiamo in", "mappa di", "dov e", "dove si trova", "cerca sulla mappa", "trova sulla mappa");
+        if (dest != null && !dest.isEmpty()) {
+            Comando c = new Comando(Tipo.NAVIGA, frase);
+            c.testo = cut2(dest, "il", "la", "lo", "l", "i", "le");
+            return c;
+        }
+        if (s.matches("(scatta|fai|fammi|facciamo|scattami|fammi fare) (una |un )?(foto|fotografia|selfie)") || s.equals("foto")
+                || s.matches("(apri|avvia|accendi) (la )?(fotocamera|camera|macchina fotografica)") || s.equals("fotocamera")
+                || s.equals("selfie")) return new Comando(Tipo.FOTO, frase);
+        if (x.contains(" pomodoro ") || s.matches("((voglio|devo|fammi) )?(concentrarmi|studiare|lavorare)( un po)?")
+                || s.equals("modalita concentrazione") || s.equals("concentrazione")) return new Comando(Tipo.POMODORO, frase);
+        return null;
+    }
+
+    // --- calcoli: "quanto fa 12 per 3", "venti diviso quattro", "calcola 15 piu 27" ---
+    private static Comando calcolo(String s, String frase) {
+        String r = cut(s, "quanto fa", "quanto viene", "quanto e", "quant e", "calcola", "calcolami", "fammi il conto di",
+                "fai il conto di", "risolvi", "fa");
+        if (r == null) r = s;
+        r = r.replace(" moltiplicato per ", " per ").replace(" diviso per ", " diviso ").replace(" fratto ", " diviso ")
+                .replace(" moltiplicato ", " per ").replace(" piu ", " + ").replace(" meno ", " - ").replace(" per ", " * ")
+                .replace(" diviso ", " / ").replace(" x ", " * ").replace(" e ", " + ");
+        if (!r.matches(".*[+*/-].*")) return null;
+        double v = valuta(r, Voce::numero);
+        if (Double.isNaN(v)) return null;
+        Comando c = new Comando(Tipo.CALCOLO, frase);
+        c.risultato = v;
+        return c;
+    }
+
+    interface Numeri { int leggi(String s); }
+
+    /** Valuta "12 + 3 * 4" (parole o cifre), con * e / prima di + e -. NaN se non è un'espressione. */
+    static double valuta(String expr, Numeri num) {
+        String[] t = expr.trim().split(" ");
+        List<Double> vals = new ArrayList<>();
+        List<Character> ops = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        for (String w : t) {
+            if (w.length() == 1 && "+-*/".contains(w)) {
+                if (cur.length() == 0) return Double.NaN;
+                int n = num.leggi(cur.toString().trim());
+                if (n < 0) return Double.NaN;
+                vals.add((double) n);
+                ops.add(w.charAt(0));
+                cur.setLength(0);
+            } else {
+                cur.append(w).append(' ');
+            }
+        }
+        if (cur.length() == 0) return Double.NaN;
+        int last = num.leggi(cur.toString().trim());
+        if (last < 0) return Double.NaN;
+        vals.add((double) last);
+        if (ops.isEmpty()) return Double.NaN;
+        // prima * e /
+        for (int i = 0; i < ops.size(); ) {
+            char o = ops.get(i);
+            if (o == '*' || o == '/') {
+                double a = vals.get(i), b = vals.get(i + 1);
+                if (o == '/' && b == 0) return Double.NaN;
+                vals.set(i, o == '*' ? a * b : a / b);
+                vals.remove(i + 1);
+                ops.remove(i);
+            } else i++;
+        }
+        double r = vals.get(0);
+        for (int i = 0; i < ops.size(); i++) r = ops.get(i) == '+' ? r + vals.get(i + 1) : r - vals.get(i + 1);
+        return r;
+    }
+
+    /** "3 4 7 1 2 3" o "tre quattro sette…" → "347123"; null se non sembra un numero di telefono. */
+    static String cifre(String s, Numeri num) {
+        StringBuilder b = new StringBuilder();
+        for (String w : s.split(" ")) {
+            if (w.isEmpty() || w.equals("e")) continue;
+            if (w.equals("piu") || w.equals("plus")) { if (b.length() == 0) b.append('+'); continue; }
+            if (w.matches("\\+?\\d+")) { b.append(w); continue; }
+            int n = num.leggi(w);
+            if (n < 0) return null;
+            b.append(n);
+        }
+        return b.length() >= 3 ? b.toString() : null;
     }
 
     // --- domande: ora, data, meteo, impegni ---
@@ -122,13 +338,21 @@ final class Voce {
     // --- chiamate ---
     private static Comando chiama(String s, String frase) {
         String r = cut(s, "chiama", "chiamami", "telefona", "telefonare", "chiamare", "fai una telefonata", "fai una chiamata",
-                "chiamata", "richiama", "componi");
-        if (r == null) return null;
-        r = cut2(r, "a", "al", "alla", "allo", "ai", "agli", "il", "la", "lo", "i");
-        r = taglia(r, " sul cellulare", " al cellulare", " a casa", " sul fisso", " per favore");
+                "fai partire una chiamata", "avvia una chiamata", "chiamata", "richiama", "componi", "fai il numero",
+                "videochiama", "fammi parlare con", "metti in chiamata", "squilla", "fai uno squillo");
+        if (r == null) {
+            // "telefono a mamma", "mamma chiamala"
+            if (s.endsWith(" chiamala") || s.endsWith(" chiamalo")) r = s.substring(0, s.lastIndexOf(' '));
+            else return null;
+        }
+        r = cut2(r, "a", "al", "alla", "allo", "ai", "agli", "il", "la", "lo", "i", "con", "da", "per");
+        r = cut2(r, "numero", "il numero");
+        r = taglia(r, " sul cellulare", " al cellulare", " a casa", " sul fisso", " per favore", " subito", " adesso",
+                " ora", " su whatsapp", " col vivavoce", " in vivavoce");
         if (r.isEmpty()) return null;
         Comando c = new Comando(Tipo.CHIAMA, frase);
-        c.chi = r;
+        String n = cifre(r, Voce::numero);
+        if (n != null && n.replace("+", "").length() >= 3) c.numero = n; else c.chi = r;
         return c;
     }
 
@@ -145,7 +369,9 @@ final class Voce {
                 {"manda un sms", SMS}, {"invia un sms", SMS}, {"manda un messaggino", SMS}, {"sms", SMS},
                 {"manda un messaggio", null}, {"invia un messaggio", null}, {"mandagli un messaggio", null},
                 {"scrivi un messaggio", null}, {"messaggio", null}, {"scrivi", null}, {"scrivigli", null},
-                {"di", null}, {"dici", null}, {"avvisa", null}, {"rispondi", null}};
+                {"rispondi a", null}, {"manda un messaggino", null}, {"invia un messaggino", null}, {"mandagli un whatsapp", WA},
+                {"mandale un messaggio", null}, {"scrivile", null}, {"manda un vocale", WA}, {"messaggia", null},
+                {"di", null}, {"dici", null}, {"avvisa", null}, {"rispondi", null}, {"fai sapere", null}, {"comunica", null}};
         for (String[] f : forme) {
             String x = cut(s, f[0]);
             if (x != null) { r = x; canale = f[1]; break; }
@@ -186,7 +412,9 @@ final class Voce {
 
     // --- app ---
     private static Comando apri(String s, String frase) {
-        String r = cut(s, "apri", "aprimi", "avvia", "lancia", "fai partire l app", "vai su", "vai in", "apri l app", "apri app");
+        String r = cut(s, "apri", "aprimi", "avvia", "lancia", "fai partire l app", "vai su", "vai in", "apri l app", "apri app",
+                "aprire", "accedi a", "entra in", "entra su", "mostrami", "fammi vedere", "portami su", "voglio aprire",
+                "voglio usare", "usa", "metti", "avviami", "lanciami");
         if (r == null) return null;
         r = cut2(r, "l app", "app", "l applicazione", "applicazione", "il", "la", "lo", "l");
         if (r.isEmpty()) return null;
@@ -197,17 +425,30 @@ final class Voce {
 
     // --- musica e volume ---
     private static Comando musica(String s, String frase) {
-        String[] pausa = {"pausa", "metti in pausa", "metti pausa", "ferma", "ferma la musica", "stop", "basta musica",
-                "stoppa", "interrompi", "silenzio", "spegni la musica", "togli la musica"};
+        String[] pausa = {"pausa", "metti in pausa", "metti pausa", "fai pausa", "ferma", "ferma la musica", "fermati", "stop",
+                "basta musica", "basta", "stoppa", "interrompi", "silenzio", "spegni la musica", "togli la musica", "zitto",
+                "spegni", "metti in pausa la musica", "pausa musica", "ferma tutto", "ferma la riproduzione", "spegni l audio",
+                "metti pausa alla musica", "abbassa tutto", "muto"};
         String[] play = {"play", "continua", "continua riproduzione", "continua la riproduzione", "continua la musica",
-                "riprendi", "riprendi la musica", "riproduci", "fai ripartire", "riparti", "metti la musica",
-                "fai partire la musica", "accendi la musica", "musica", "metti musica", "suona"};
+                "riprendi", "riprendi la musica", "riprendi la riproduzione", "riproduci", "fai ripartire", "riparti", "metti la musica",
+                "fai partire la musica", "accendi la musica", "musica", "metti musica", "suona", "vai", "via", "fai partire",
+                "metti play", "premi play", "togli la pausa", "togli pausa", "rimetti la musica", "fammi sentire la musica",
+                "metti un po di musica", "un po di musica", "voglio la musica", "voglio ascoltare la musica", "avvia la musica",
+                "fai suonare", "riaccendi la musica", "continua ad ascoltare", "musica per favore", "riprendi da dove eri",
+                "ascoltare la musica", "ascoltare musica", "sentire la musica", "sentire musica", "ascoltare un po di musica"};
         String[] avanti = {"avanti", "prossima", "prossima canzone", "canzone successiva", "brano successivo", "successiva",
-                "salta", "salta canzone", "salta questa", "cambia canzone", "next", "prossimo brano", "prossimo"};
+                "salta", "salta canzone", "salta questa", "salta questo", "cambia canzone", "cambia", "cambia brano", "next",
+                "prossimo brano", "prossimo", "vai avanti", "passa alla prossima", "passa avanti", "la prossima", "metti la prossima",
+                "questa non mi piace", "salta il brano", "skip", "dopo", "successivo", "prossima traccia", "traccia successiva"};
         String[] indietro = {"indietro", "torna indietro", "precedente", "canzone precedente", "brano precedente",
-                "quella di prima", "rimetti quella di prima"};
-        String[] su = {"alza il volume", "alza volume", "volume su", "piu forte", "alza"};
-        String[] giu = {"abbassa il volume", "abbassa volume", "volume giu", "piu piano", "abbassa"};
+                "quella di prima", "rimetti quella di prima", "vai indietro", "metti la precedente", "la precedente",
+                "torna alla precedente", "traccia precedente", "rimettila", "ricomincia", "ricominciala", "da capo", "riascolta"};
+        String[] su = {"alza il volume", "alza volume", "volume su", "piu forte", "alza", "alza un po", "alza la musica",
+                "alza un po il volume", "non sento", "non si sente", "aumenta il volume", "aumenta volume", "volume piu alto",
+                "metti piu forte", "piu volume", "alzala"};
+        String[] giu = {"abbassa il volume", "abbassa volume", "volume giu", "piu piano", "abbassa", "abbassa un po",
+                "abbassa la musica", "abbassa un po il volume", "troppo forte", "e troppo forte", "diminuisci il volume",
+                "diminuisci volume", "volume piu basso", "metti piu piano", "meno volume", "abbassala"};
         Tipo t = null;
         if (inList(s, pausa)) t = Tipo.PAUSA;
         else if (inList(s, play)) t = Tipo.PLAY;
@@ -227,9 +468,16 @@ final class Voce {
 
     // --- timer ---
     private static Comando timer(String s, String frase) {
-        String r = cut(s, "imposta un timer", "imposta il timer", "metti un timer", "fai partire un timer", "avvia un timer",
-                "fammi un timer", "timer", "un timer", "avvisami tra", "avvisami fra", "ricordamelo tra", "conto alla rovescia",
-                "metti un conto alla rovescia", "sveglia tra", "sveglia fra", "svegliami tra", "svegliami fra");
+        String r = cut(s, "imposta un timer", "imposta il timer", "metti un timer", "metti il timer", "fai partire un timer",
+                "fai partire il timer", "avvia un timer", "avvia il timer", "fammi un timer", "crea un timer", "parti con un timer",
+                "timer", "un timer", "il timer", "avvisami tra", "avvisami fra", "ricordamelo tra", "ricordamelo fra",
+                "conto alla rovescia", "metti un conto alla rovescia", "fai un conto alla rovescia", "sveglia tra", "sveglia fra",
+                "svegliami tra", "svegliami fra", "cronometra", "fammi sapere tra", "dimmi quando passano", "aspetta");
+        if (r == null) {
+            // "cinque minuti di timer", "dieci minuti timer"
+            String t = taglia(s, " di timer", " timer", " di conto alla rovescia");
+            if (!t.equals(s) && durata(t) > 0) r = t;
+        }
         if (r == null) return null;
         r = cut2(r, "di", "da", "per", "tra", "fra", "a");
         int sec = durata(r);
@@ -240,7 +488,10 @@ final class Voce {
     }
 
     /** "cinque minuti e trenta secondi", "un ora e mezza", "mezz ora", "un quarto d ora", "90 secondi". */
-    static int durata(String s) {
+    static int durata(String s) { return durata(s, false); }
+
+    /** [esatta]: ogni parola deve far parte della durata (per separarla dal testo di un promemoria). */
+    static int durata(String s, boolean esatta) {
         s = " " + s + " ";
         s = s.replace(" mezz ora ", " 30 minuti ").replace(" mezzora ", " 30 minuti ").replace(" mezza ora ", " 30 minuti ")
              .replace(" un quarto d ora ", " 15 minuti ").replace(" quarto d ora ", " 15 minuti ")
@@ -264,10 +515,11 @@ final class Voce {
                 // separatore
             } else if (numero(x) >= 0 || x.equals("un") || x.equals("una") || x.equals("uno")) {
                 numero.add(x);
-            } else if (!numero.isEmpty()) {
+            } else if (!numero.isEmpty() || esatta) {
                 return -1; // parola sconosciuta in mezzo a un numero
             }
         }
+        if (esatta && !numero.isEmpty()) return -1;
         if (!numero.isEmpty() && tot == 0) {
             int n = numero(String.join(" ", numero));
             if (n > 0) tot = n * 60; // "timer di cinque" = cinque minuti
@@ -287,7 +539,11 @@ final class Voce {
     // --- sveglia ---
     private static Comando sveglia(String s, String frase) {
         String r = cut(s, "metti la sveglia", "metti una sveglia", "imposta la sveglia", "imposta una sveglia", "punta la sveglia",
-                "sveglia", "svegliami", "una sveglia", "la sveglia");
+                "crea una sveglia", "aggiungi una sveglia", "programma la sveglia", "programma una sveglia", "mettimi la sveglia",
+                "mettimi una sveglia", "sveglia", "svegliami", "una sveglia", "la sveglia", "fammi svegliare", "devo svegliarmi",
+                "voglio svegliarmi", "mi devo svegliare", "mi voglio svegliare", "svegliarmi", "mi sveglio", "alzarmi",
+                "mi devo alzare", "chiamami");
+        if (r != null && s.startsWith("chiamami") && !(" " + r + " ").contains(" alle ")) return null;
         if (r == null) return null;
         if (startsWithAny(r, "tra", "fra")) return null; // è un timer
         if ((" " + r + " ").contains(" stasera ")) r = (" " + r + " ").replace(" stasera ", " ").trim() + " di sera";
@@ -384,7 +640,7 @@ final class Voce {
     static int numero(String s) {
         s = s.trim();
         if (s.isEmpty()) return -1;
-        if (s.matches("\\d{1,4}")) return Integer.parseInt(s);
+        if (s.matches("\\d{1,6}")) return Integer.parseInt(s);
         if (s.equals("un") || s.equals("una") || s.equals("l una") || s.equals("luna")) return 1;
         if (s.contains(" ")) {
             int tot = 0;
@@ -401,8 +657,24 @@ final class Voce {
 
     private static int parola(String w) {
         for (int i = 0; i < UNITA.length; i++) if (UNITA[i].equals(w)) return i;
+        if (w.equals("mille")) return 1000;
+        if (w.startsWith("mille")) { int r = parola(w.substring(5)); return r < 0 ? -1 : 1000 + r; }
+        int mila = w.indexOf("mila");
+        if (mila > 0) {
+            int left = parola(w.substring(0, mila));
+            String rest = w.substring(mila + 4);
+            int right = rest.isEmpty() ? 0 : parola(rest);
+            return left < 2 || right < 0 ? -1 : left * 1000 + right;
+        }
         if (w.equals("cento")) return 100;
         if (w.startsWith("cento")) { int r = parola(w.substring(5)); return r < 0 ? -1 : 100 + r; }
+        int cento = w.indexOf("cento");
+        if (cento > 0) {
+            int left = parola(w.substring(0, cento));
+            String rest = w.substring(cento + 5);
+            int right = rest.isEmpty() ? 0 : parola(rest);
+            return left < 2 || left > 9 || right < 0 ? -1 : left * 100 + right;
+        }
         for (int d = 2; d < DECINE.length; d++) {
             String dec = DECINE[d];
             if (w.equals(dec)) return d * 10;
@@ -422,12 +694,12 @@ final class Voce {
     // ---------------------------------------------------------------- utilità
 
     /** Toglie un articolo/preposizione iniziale (una sola volta). */
-    private static String cut2(String s, String... words) {
+    static String cut2(String s, String... words) {
         String r = cut(s, words);
         return r == null ? s : r;
     }
 
-    private static String taglia(String s, String... suffissi) {
+    static String taglia(String s, String... suffissi) {
         for (String x : suffissi) if (s.endsWith(x)) return s.substring(0, s.length() - x.length()).trim();
         return s;
     }

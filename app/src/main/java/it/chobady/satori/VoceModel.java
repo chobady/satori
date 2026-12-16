@@ -23,30 +23,53 @@ final class VoceModel {
 
     private VoceModel() { }
 
-    static final String URL_MODELLO = "https://alphacephei.com/vosk/models/vosk-model-small-it-0.22.zip";
+    static final String IT = "it", EN = "en";
+
+    static String url(String lingua) {
+        return EN.equals(lingua) ? "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
+                : "https://alphacephei.com/vosk/models/vosk-model-small-it-0.22.zip";
+    }
+
+    static int mb(String lingua) { return EN.equals(lingua) ? 40 : 48; }
+
     static final int MB_CIRCA = 48;
 
-    private static Model loaded;
+    private static final java.util.Map<String, Model> loaded = new java.util.HashMap<>();
 
     interface Progresso { void su(int percento); }
 
-    static File dir(Context c) { return new File(c.getFilesDir(), "vosk-it"); }
+    static File dir(Context c, String lingua) { return new File(c.getFilesDir(), "vosk-" + lingua); }
 
-    static boolean pronto(Context c) { return new File(dir(c), ".ok").exists(); }
+    static File dir(Context c) { return dir(c, IT); }
+
+    static boolean pronto(Context c, String lingua) { return new File(dir(c, lingua), ".ok").exists(); }
+
+    static boolean pronto(Context c) { return pronto(c, IT); }
+
+    /** L'inglese è attivo (si può spegnere dalle Impostazioni). */
+    static boolean inglese(Context c) { return Prefs.sp(c).getBoolean("voceInglese", true); }
+
+    static void setInglese(Context c, boolean on) { Prefs.sp(c).edit().putBoolean("voceInglese", on).apply(); }
 
     /** Carica il modello (lento la prima volta, poi resta in memoria finché Satori è vivo). */
-    static synchronized Model carica(Context c) throws IOException {
-        if (loaded != null) return loaded;
-        loaded = new Model(dir(c).getAbsolutePath());
-        return loaded;
+    static synchronized Model carica(Context c, String lingua) throws IOException {
+        Model m = loaded.get(lingua);
+        if (m != null) return m;
+        m = new Model(dir(c, lingua).getAbsolutePath());
+        loaded.put(lingua, m);
+        return m;
     }
 
-    /** Scarica ed estrae il modello. Da chiamare fuori dal thread principale. */
-    static void scarica(Context c, Progresso p) throws IOException {
-        File out = dir(c);
-        File tmp = new File(c.getCacheDir(), "vosk-it.zip");
+    static Model carica(Context c) throws IOException { return carica(c, IT); }
+
+    static void scarica(Context c, Progresso p) throws IOException { scarica(c, IT, p); }
+
+    /** Scarica ed estrae il modello di una lingua. Da chiamare fuori dal thread principale. */
+    static void scarica(Context c, String lingua, Progresso p) throws IOException {
+        File out = dir(c, lingua);
+        File tmp = new File(c.getCacheDir(), "vosk-" + lingua + ".zip");
         HttpURLConnection conn = null;
-        String url = URL_MODELLO;
+        String url = url(lingua);
         for (int hop = 0; hop < 5; hop++) { // segue i reindirizzamenti (anche da http a https)
             conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setConnectTimeout(15000);
@@ -62,7 +85,7 @@ final class VoceModel {
             break;
         }
         long total = conn.getContentLengthLong();
-        if (total <= 0) total = MB_CIRCA * 1024L * 1024L;
+        if (total <= 0) total = mb(lingua) * 1024L * 1024L;
         try (InputStream in = new BufferedInputStream(conn.getInputStream()); OutputStream os = new FileOutputStream(tmp)) {
             byte[] buf = new byte[64 * 1024];
             long done = 0;
@@ -109,12 +132,15 @@ final class VoceModel {
         if (p != null) p.su(100);
     }
 
-    static void elimina(Context c) {
+    static void elimina(Context c, String lingua) {
         synchronized (VoceModel.class) {
-            if (loaded != null) { try { loaded.close(); } catch (Exception ignored) { } loaded = null; }
+            Model m = loaded.remove(lingua);
+            if (m != null) { try { m.close(); } catch (Exception ignored) { } }
         }
-        deleteAll(dir(c));
+        deleteAll(dir(c, lingua));
     }
+
+    static void elimina(Context c) { elimina(c, IT); }
 
     private static void deleteAll(File f) {
         if (f == null || !f.exists()) return;

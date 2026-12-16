@@ -210,6 +210,10 @@ public class SettingsActivity extends Base {
             Parla.setAttiva(this, !Parla.attiva(this));
             recreate();
         }));
+        col.addView(button("L'assistente capisce anche l'inglese: " + (VoceModel.inglese(this) ? "sì" : "no") + "  ⇄", v -> {
+            VoceModel.setInglese(this, !VoceModel.inglese(this));
+            recreate();
+        }));
         boolean vol = VolumeKeys.attivo(this);
         col.addView(button(vol ? "Doppio tocco su volume giù → assistente ✓" : "Attiva il doppio tocco su volume giù  ›", v -> {
             try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); }

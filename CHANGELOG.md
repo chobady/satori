@@ -2,6 +2,11 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.4.0
+- **L'assistente capisce anche l'inglese**: un secondo modello vocale (circa 40 MB, si aggiunge con un tocco dalla schermata dell'assistente) ascolta insieme all'italiano; vince l'interpretazione più sensata. Le risposte restano in italiano. Si spegne da Impostazioni › «L'assistente capisce anche l'inglese».
+- **Molte più frasi** (provate con un test automatico su oltre 1800 frasi, italiano e inglese): sinonimi per chiamate, messaggi, timer, sveglie, app e musica; si può dire il numero di telefono a voce.
+- **Comandi nuovi**: «ricordami di comprare il latte alle 6» / «ricordami tra 10 minuti di girare la pasta», «ferma il timer», «annulla la sveglia», «accendi/spegni la torcia», «attiva il non disturbare», «quanta batteria ho», «leggi i messaggi», «quanto fa 12 per 3», «testa o croce», «tira un dado», «numero a caso tra 1 e 10», «portami alla stazione» (app di mappe), «scatta una foto», «avvia il pomodoro», saluti e «grazie».
+
 ## 1.3.1
 - Il suggerimento per la voce ora indica solo SherpaTTS: RHVoice non ha voci italiane.
 

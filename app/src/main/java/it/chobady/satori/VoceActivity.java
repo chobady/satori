@@ -25,8 +25,6 @@ import android.widget.TextView;
 import org.json.JSONObject;
 import org.vosk.Model;
 import org.vosk.Recognizer;
-import org.vosk.android.RecognitionListener;
-import org.vosk.android.SpeechService;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -40,7 +38,7 @@ import java.util.Map;
  * "chiama mamma", "scrivi a Marco che arrivo", "timer di 5 minuti", "sveglia alle 7 e mezza",
  * "apri Opifex", "pausa", "continua", "prossima".
  */
-public class VoceActivity extends Base implements RecognitionListener {
+public class VoceActivity extends Base implements Ascolto.Ascoltatore {
 
     private static final int REQ_PERMESSI = 41;
     private static final long ASCOLTO_MS = 8000;
@@ -49,7 +47,8 @@ public class VoceActivity extends Base implements RecognitionListener {
     private final Handler main = new Handler(Looper.getMainLooper());
     private TextView stato, detto, azione;
     private LinearLayout scelte;
-    private SpeechService ascolto;
+    private Ascolto ascolto;
+    private TextView inglese;
     private String ultimoParziale = "";
     private boolean gestito;
     private Runnable chiamataInAttesa;
@@ -107,6 +106,13 @@ public class VoceActivity extends Base implements RecognitionListener {
         basso.addView(chiudi);
         col.addView(basso);
 
+        // l'inglese si aggiunge con un tocco (secondo modello, circa 40 MB)
+        inglese = text("", 13, Prefs.DIM, Prefs.LIGHT);
+        inglese.setPadding(0, dp(10), 0, 0);
+        inglese.setOnClickListener(v -> scaricaInglese());
+        col.addView(inglese);
+        aggiornaInglese();
+
         setContentView(scroll);
         themeTree(scroll);
         if (Parla.attiva(this)) Parla.prepara(this);
@@ -147,22 +153,32 @@ public class VoceActivity extends Base implements RecognitionListener {
     }
 
     private void proponiDownload() {
-        stato.setText("Prima volta: serve il modello per capire l'italiano");
-        detto.setText("Circa " + VoceModel.MB_CIRCA + " MB, una volta sola. Poi funziona sempre senza internet.");
+        boolean en = VoceModel.inglese(this);
+        int mb = VoceModel.mb(VoceModel.IT) + (en ? VoceModel.mb(VoceModel.EN) : 0);
+        stato.setText("Prima volta: servono i modelli per capire la voce");
+        detto.setText((en ? "Italiano e inglese" : "Italiano") + ", circa " + mb + " MB, una volta sola. Poi funziona sempre senza internet.");
         detto.setTextSize(Prefs.sz(18));
         scelte.removeAllViews();
-        scelte.addView(button("Scarica il modello vocale", v -> scaricaModello()));
+        scelte.addView(button("Scarica i modelli vocali", v -> scaricaModello()));
     }
 
     private void scaricaModello() {
         scelte.removeAllViews();
-        stato.setText("Scarico il modello vocale…");
+        final boolean en = VoceModel.inglese(this);
         new Thread(() -> {
             try {
-                VoceModel.scarica(this, pc -> main.post(() -> detto.setText(pc + "%")));
+                if (!VoceModel.pronto(this, VoceModel.IT)) {
+                    main.post(() -> stato.setText("Scarico l'italiano…"));
+                    VoceModel.scarica(this, VoceModel.IT, pc -> main.post(() -> detto.setText(pc + "%")));
+                }
+                if (en && !VoceModel.pronto(this, VoceModel.EN)) {
+                    main.post(() -> stato.setText("Scarico l'inglese…"));
+                    VoceModel.scarica(this, VoceModel.EN, pc -> main.post(() -> detto.setText(pc + "%")));
+                }
                 main.post(() -> {
                     detto.setTextSize(Prefs.sz(30));
                     detto.setText("");
+                    aggiornaInglese();
                     preparaEAscolta();
                 });
             } catch (Exception e) {
@@ -175,12 +191,47 @@ public class VoceActivity extends Base implements RecognitionListener {
         }, "voce-download").start();
     }
 
+    private boolean scaricandoInglese;
+
+    private void aggiornaInglese() {
+        if (inglese == null) return;
+        boolean serve = VoceModel.inglese(this) && VoceModel.pronto(this, VoceModel.IT) && !VoceModel.pronto(this, VoceModel.EN);
+        inglese.setVisibility(serve ? View.VISIBLE : View.GONE);
+        if (serve && !scaricandoInglese) inglese.setText("+ capisci anche l'inglese (" + VoceModel.mb(VoceModel.EN) + " MB)");
+    }
+
+    private void scaricaInglese() {
+        if (scaricandoInglese) return;
+        scaricandoInglese = true;
+        inglese.setText("scarico l'inglese… 0%");
+        new Thread(() -> {
+            try {
+                VoceModel.scarica(this, VoceModel.EN, pc -> main.post(() -> inglese.setText("scarico l'inglese… " + pc + "%")));
+                main.post(() -> {
+                    scaricandoInglese = false;
+                    inglese.setText("inglese pronto: dalla prossima frase ti capisco in tutte e due le lingue");
+                    main.postDelayed(this::aggiornaInglese, 2500);
+                });
+            } catch (Exception e) {
+                main.post(() -> {
+                    scaricandoInglese = false;
+                    inglese.setText("inglese non scaricato (" + e.getMessage() + "): tocca per riprovare");
+                });
+            }
+        }, "voce-download-en").start();
+    }
+
     private void preparaEAscolta() {
         stato.setText("un attimo…");
         new Thread(() -> {
             try {
-                Model m = VoceModel.carica(this);
-                main.post(() -> ascolta(m));
+                Model it = VoceModel.carica(this, VoceModel.IT);
+                Model en = null;
+                if (VoceModel.inglese(this) && VoceModel.pronto(this, VoceModel.EN)) {
+                    try { en = VoceModel.carica(this, VoceModel.EN); } catch (Exception ignored) { } // senza inglese si va avanti lo stesso
+                }
+                final Model enF = en;
+                main.post(() -> ascolta(it, enF));
             } catch (Exception e) {
                 main.post(() -> {
                     stato.setText("Il modello vocale non si carica. Lo riscarico?");
@@ -191,7 +242,7 @@ public class VoceActivity extends Base implements RecognitionListener {
         }, "voce-modello").start();
     }
 
-    private void ascolta(Model m) {
+    private void ascolta(Model it, Model en) {
         if (isFinishing()) return;
         fermaAscolto();
         Parla.zitto(); // il microfono non deve sentire la voce dell'assistente
@@ -201,10 +252,13 @@ public class VoceActivity extends Base implements RecognitionListener {
         azione.setText("");
         detto.setText("");
         try {
-            Recognizer r = new Recognizer(m, 16000.0f);
-            ascolto = new SpeechService(r, 16000.0f);
-            ascolto.startListening(this, (int) ASCOLTO_MS);
-            stato.setText("● ti ascolto…");
+            Recognizer ri = new Recognizer(it, Ascolto.HZ);
+            ri.setWords(true);
+            Recognizer re = null;
+            if (en != null) { re = new Recognizer(en, Ascolto.HZ); re.setWords(true); }
+            ascolto = new Ascolto(ri, re, main, this, ASCOLTO_MS);
+            ascolto.avvia();
+            stato.setText(en != null ? "● ti ascolto…  (it · en)" : "● ti ascolto…");
             stato.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
         } catch (Exception e) {
             stato.setText("Il microfono non risponde (" + e.getMessage() + ")");
@@ -219,7 +273,7 @@ public class VoceActivity extends Base implements RecognitionListener {
 
     private void fermaAscolto() {
         if (ascolto != null) {
-            try { ascolto.stop(); ascolto.shutdown(); } catch (Exception ignored) { }
+            ascolto.ferma();
             ascolto = null;
         }
     }
@@ -244,45 +298,43 @@ public class VoceActivity extends Base implements RecognitionListener {
         return super.onKeyDown(keyCode, event);
     }
 
-    // ------------------------------------------------------------------ Vosk
+    // ------------------------------------------------------------------ voce → comando
 
-    @Override public void onPartialResult(String json) {
-        String t = campo(json, "partial");
+    @Override public void parziale(String t) {
         if (!t.isEmpty()) { ultimoParziale = t; detto.setText(t); }
     }
 
-    @Override public void onResult(String json) {
-        String t = campo(json, "text");
-        if (!t.isEmpty()) fine(t);
+    @Override public void fine(String it, double sicIt, String en, double sicEn) {
+        if (gestito) return;
+        gestito = true;
+        ascolto = null;
+        stato.setText("");
+        Voce.Comando ci = it.isEmpty() ? null : Voce.capisci(it);
+        Voce.Comando ce = en.isEmpty() ? null : VoceEn.capisci(en);
+        Voce.Comando scelto;
+        String frase;
+        boolean okIt = ci != null && ci.tipo != Voce.Tipo.BOH, okEn = ce != null && ce.tipo != Voce.Tipo.BOH;
+        if (okIt && okEn) {
+            // capiscono tutti e due: vince il riconoscitore più sicuro (a parità, l'italiano)
+            boolean english = sicEn > sicIt + 0.08;
+            scelto = english ? ce : ci;
+            frase = english ? en : it;
+        } else if (okEn) { scelto = ce; frase = en; }
+        else if (okIt) { scelto = ci; frase = it; }
+        else { scelto = ci != null ? ci : ce; frase = !it.isEmpty() ? it : en; }
+        detto.setText("«" + frase + "»");
+        esegui(scelto);
     }
 
-    @Override public void onFinalResult(String json) {
-        String t = campo(json, "text");
-        if (!t.isEmpty()) fine(t);
-    }
-
-    @Override public void onError(Exception e) {
-        stato.setText("Errore del microfono: " + e.getMessage());
-    }
-
-    @Override public void onTimeout() {
-        if (!ultimoParziale.isEmpty()) { fine(ultimoParziale); return; }
-        fermaAscolto();
+    @Override public void silenzio() {
+        ascolto = null;
         stato.setText("Non ho sentito niente. Tocca qui per riprovare.");
         mostraEsempi();
     }
 
-    private static String campo(String json, String k) {
-        try { return new JSONObject(json).optString(k, "").trim(); } catch (Exception e) { return ""; }
-    }
-
-    private void fine(String frase) {
-        if (gestito) return;
-        gestito = true;
-        fermaAscolto();
-        detto.setText("«" + frase + "»");
-        stato.setText("");
-        esegui(Voce.capisci(frase));
+    @Override public void errore(String m) {
+        ascolto = null;
+        stato.setText("Errore del microfono: " + m);
     }
 
     // ------------------------------------------------------------------ azioni
@@ -291,8 +343,26 @@ public class VoceActivity extends Base implements RecognitionListener {
         switch (c.tipo) {
             case CHIAMA: chiama(c); break;
             case MESSAGGIO: messaggio(c); break;
-            case TIMER: timer(c.secondi); break;
-            case SVEGLIA: sveglia(c.ora, c.minuti); break;
+            case TIMER: timer(c.secondi, null); break;
+            case SVEGLIA: sveglia(c.ora, c.minuti, null); break;
+            case RICORDA:
+                if (c.secondi > 0) timer(c.secondi, c.testo); else sveglia(c.ora, c.minuti, c.testo);
+                break;
+            case FERMA_TIMER: fermaOrologio(true); break;
+            case FERMA_SVEGLIA: fermaOrologio(false); break;
+            case TORCIA: torcia(c.acceso); break;
+            case NON_DISTURBARE: nonDisturbare(c.acceso); break;
+            case BATTERIA: batteria(); break;
+            case LEGGI_MESSAGGI: leggiMessaggi(); break;
+            case CALCOLO: di("Fa " + numeroBello(c.risultato) + "."); break;
+            case MONETA: di(new java.util.Random().nextBoolean() ? "Testa." : "Croce."); break;
+            case DADO: di("È uscito " + (1 + new java.util.Random().nextInt(6)) + "."); break;
+            case CASUALE: di("Il numero è " + (c.da + new java.util.Random().nextInt(c.a - c.da + 1)) + "."); break;
+            case NAVIGA: naviga(c.testo); break;
+            case FOTO: foto(); break;
+            case POMODORO: pomodoro(); break;
+            case SALUTO: di(saluto()); break;
+            case GRAZIE: di("Figurati."); chiudiTra(1500); break;
             case APRI: apri(c.chi); break;
             case PLAY: case PAUSA: case AVANTI: case INDIETRO: musica(c.tipo); break;
             case VOLUME_SU: volume(true); break;
@@ -316,7 +386,9 @@ public class VoceActivity extends Base implements RecognitionListener {
     private void mostraEsempi() {
         scelte.removeAllViews();
         TextView ex = text("Prova con: «chiama mamma» · «scrivi a Marco che arrivo» · «timer di 5 minuti» · "
-                + "«sveglia alle 7 e mezza» · «apri Opifex» · «pausa» · «continua» · «prossima»", 14, Prefs.DIM, Prefs.LIGHT);
+                + "«sveglia alle 7 e mezza» · «ricordami di comprare il latte alle 6» · «apri Opifex» · «pausa» · «prossima» · "
+                + "«che tempo fa domani» · «leggi i messaggi» · «accendi la torcia» · «portami alla stazione» · "
+                + "«call mom» · «set a timer for ten minutes»", 14, Prefs.DIM, Prefs.LIGHT);
         scelte.addView(ex);
     }
 
@@ -378,6 +450,12 @@ public class VoceActivity extends Base implements RecognitionListener {
     // --- chiamate ---
 
     private void chiama(Voce.Comando c) {
+        if (c.numero != null) {
+            // numero detto a voce: lo mostro e chiamo dopo un attimo (in tempo per controllarlo)
+            Contatto k = new Contatto(c.numero);
+            chiamaTra(k, c.numero);
+            return;
+        }
         List<Contatto> trovati = cerca(c.chi);
         if (trovati.isEmpty()) { di("Non trovo «" + c.chi + "» nei contatti."); return; }
         if (trovati.size() == 1) { scegliNumero(trovati.get(0), this::chiamaTra); return; }
@@ -548,15 +626,17 @@ public class VoceActivity extends Base implements RecognitionListener {
 
     // --- timer e sveglia ---
 
-    private void timer(int secondi) {
+    private void timer(int secondi, String promemoria) {
         Intent i = new Intent(AlarmClock.ACTION_SET_TIMER)
                 .putExtra(AlarmClock.EXTRA_LENGTH, secondi)
-                .putExtra(AlarmClock.EXTRA_MESSAGE, "Satori")
+                .putExtra(AlarmClock.EXTRA_MESSAGE, promemoria != null && !promemoria.isEmpty() ? Voce.maiuscola(promemoria) : "Satori")
                 .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             startActivity(i);
-            di("Timer di " + durataTesto(secondi) + " avviato.");
+            di(promemoria != null && !promemoria.isEmpty()
+                    ? "Tra " + durataTesto(secondi) + " ti ricordo: " + promemoria + "."
+                    : "Timer di " + durataTesto(secondi) + " avviato.");
             chiudiTra(1600);
         } catch (Exception e) {
             di("Non trovo un'app orologio per il timer.");
@@ -572,20 +652,149 @@ public class VoceActivity extends Base implements RecognitionListener {
         return b.toString();
     }
 
-    private void sveglia(int ora, int minuti) {
+    private void sveglia(int ora, int minuti, String promemoria) {
         Intent i = new Intent(AlarmClock.ACTION_SET_ALARM)
                 .putExtra(AlarmClock.EXTRA_HOUR, ora)
                 .putExtra(AlarmClock.EXTRA_MINUTES, minuti)
-                .putExtra(AlarmClock.EXTRA_MESSAGE, "Satori")
+                .putExtra(AlarmClock.EXTRA_MESSAGE, promemoria != null && !promemoria.isEmpty() ? Voce.maiuscola(promemoria) : "Satori")
                 .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             startActivity(i);
-            di(String.format(Locale.ITALIAN, "Sveglia alle %d:%02d.", ora, minuti));
+            di(promemoria != null && !promemoria.isEmpty()
+                    ? String.format(Locale.ITALIAN, "Alle %d:%02d ti ricordo: %s.", ora, minuti, promemoria)
+                    : String.format(Locale.ITALIAN, "Sveglia alle %d:%02d.", ora, minuti));
             chiudiTra(1600);
         } catch (Exception e) {
             di("Non trovo un'app orologio per la sveglia.");
         }
+    }
+
+    private void fermaOrologio(boolean timer) {
+        try {
+            if (timer) {
+                if (android.os.Build.VERSION.SDK_INT < 28) { di("Su questo telefono il timer va fermato dall'orologio."); return; }
+                startActivity(new Intent(AlarmClock.ACTION_DISMISS_TIMER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                di("Timer fermato.");
+            } else {
+                startActivity(new Intent(AlarmClock.ACTION_DISMISS_ALARM)
+                        .putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_NEXT)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                di("Annullo la prossima sveglia.");
+            }
+            chiudiTra(1500);
+        } catch (Exception e) {
+            di("L'orologio non me lo permette: fallo dall'app Orologio.");
+        }
+    }
+
+    // --- torcia, non disturbare, batteria ---
+
+    private static Boolean torciaAccesa;
+    private static boolean torciaAscolto;
+
+    private void torcia(int voglio) {
+        try {
+            android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) getSystemService(CAMERA_SERVICE);
+            String id = null;
+            for (String x : cm.getCameraIdList()) {
+                Boolean f = cm.getCameraCharacteristics(x).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                if (f != null && f) { id = x; break; }
+            }
+            if (id == null) { di("Questo telefono non ha la torcia."); return; }
+            if (!torciaAscolto) {
+                torciaAscolto = true;
+                cm.registerTorchCallback(new android.hardware.camera2.CameraManager.TorchCallback() {
+                    @Override public void onTorchModeChanged(String cameraId, boolean enabled) { torciaAccesa = enabled; }
+                }, new Handler(Looper.getMainLooper()));
+            }
+            boolean accendi = voglio == 1 || (voglio == -1 && (torciaAccesa == null || !torciaAccesa));
+            cm.setTorchMode(id, accendi);
+            torciaAccesa = accendi;
+            di(accendi ? "Torcia accesa." : "Torcia spenta.");
+            chiudiTra(1000);
+        } catch (Exception e) {
+            di("Non riesco a usare la torcia.");
+        }
+    }
+
+    private void nonDisturbare(int voglio) {
+        int f = NotifService.filter();
+        if (f < 0) { di("Per il non disturbare serve l'accesso alle notifiche di Satori."); return; }
+        boolean attivo = f != android.service.notification.NotificationListenerService.INTERRUPTION_FILTER_ALL;
+        boolean accendi = voglio == 1 || (voglio == -1 && !attivo);
+        boolean ok = NotifService.setFilter(accendi ? android.service.notification.NotificationListenerService.INTERRUPTION_FILTER_PRIORITY
+                : android.service.notification.NotificationListenerService.INTERRUPTION_FILTER_ALL);
+        di(!ok ? "Non riesco a cambiarlo." : accendi ? "Non disturbare attivo." : "Non disturbare spento.");
+        if (ok) chiudiTra(1200);
+    }
+
+    private void batteria() {
+        android.os.BatteryManager bm = (android.os.BatteryManager) getSystemService(BATTERY_SERVICE);
+        int pc = bm == null ? -1 : bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
+        boolean carica = bm != null && bm.isCharging();
+        if (pc < 0) { di("Non riesco a leggere la batteria."); return; }
+        di("Batteria al " + pc + " per cento" + (carica ? ", in carica." : "."));
+    }
+
+    // --- messaggi in arrivo ---
+
+    private void leggiMessaggi() {
+        if (!NotifService.connected()) { di("Per leggere i messaggi serve l'accesso alle notifiche di Satori."); return; }
+        List<android.service.notification.StatusBarNotification> l = Notifs.visible(this);
+        if (l.isEmpty()) { di("Nessun messaggio nuovo."); return; }
+        StringBuilder b = new StringBuilder();
+        int n = 0;
+        for (android.service.notification.StatusBarNotification sbn : l) {
+            if (n >= 5) break;
+            String chi = Notifs.who(sbn);
+            List<String> righe = Notifs.lines(sbn.getNotification().extras, false, 2);
+            String testo = righe.isEmpty() ? "" : String.join(". ", righe);
+            if (chi.isEmpty() && testo.isEmpty()) continue;
+            b.append(chi).append(testo.isEmpty() ? "" : ": " + testo).append(". ");
+            n++;
+        }
+        String inizio = l.size() == 1 ? "Hai un messaggio. " : "Hai " + l.size() + " notifiche. ";
+        di(inizio + b.toString().trim());
+    }
+
+    static String numeroBello(double v) {
+        if (Math.abs(v - Math.rint(v)) < 1e-9) return String.valueOf((long) Math.rint(v));
+        String t = String.format(Locale.ITALIAN, "%.2f", v);
+        while (t.endsWith("0")) t = t.substring(0, t.length() - 1);
+        if (t.endsWith(",")) t = t.substring(0, t.length() - 1);
+        return t;
+    }
+
+    // --- mappe, foto, pomodoro, saluti ---
+
+    private void naviga(String dove) {
+        if (dove == null || dove.isEmpty()) { di("Dove vuoi andare?"); return; }
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(dove))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(i); di("Ti porto a " + dove + "."); chiudiTra(900); }
+        catch (Exception e) { di("Non trovo un'app di mappe: installane una, per esempio Organic Maps."); }
+    }
+
+    private void foto() {
+        String[] azioni = {android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA, android.provider.MediaStore.ACTION_IMAGE_CAPTURE};
+        for (String a : azioni) {
+            try { startActivity(new Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish(); return; }
+            catch (Exception ignored) { }
+        }
+        di("Non trovo la fotocamera.");
+    }
+
+    private void pomodoro() {
+        Pomodoro.start(this, false);
+        di("Pomodoro di " + Pomodoro.minutes(this) + " minuti. Buona concentrazione.");
+        chiudiTra(1800);
+    }
+
+    private static String saluto() {
+        int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        String[] r = {h < 12 ? "Buongiorno! Dimmi pure." : h < 18 ? "Ciao! Dimmi pure." : "Buonasera! Dimmi pure.",
+                "Sono qui. Cosa ti serve?", "Ciao! Cosa faccio?"};
+        return r[new java.util.Random().nextInt(r.length)];
     }
 
     // --- app ---
