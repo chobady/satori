@@ -68,14 +68,6 @@ public class SettingsActivity extends Base {
         }));
         col.addView(button("Sfondo nero (home e schermata di blocco)", v -> setBlackWallpaper()));
 
-        boolean term = Prefs.TERMINAL;
-        col.addView(button("Tema: " + (term ? "terminale verde" : "classico bianco e nero") + "  ⇄", v -> {
-            Prefs.setTheme(this, term ? Prefs.THEME_CLASSIC : Prefs.THEME_TERMINAL);
-            recreate();
-        }));
-        TextView themeHint = text("Terminale: testo a fosforo verde, righe da vecchio monitor e ora con cifre LCD da orologio digitale.", 13, Prefs.DIM, Prefs.LIGHT);
-        themeHint.setPadding(dp(14), 0, 0, dp(8));
-        col.addView(themeHint);
 
         if (!Prefs.netBlocked(this).isEmpty() || NetBlock.running()) {
             col.addView(button("Ridai internet a tutte le app (spegni la VPN di Satori)", v -> {
@@ -215,11 +207,11 @@ public class SettingsActivity extends Base {
             recreate();
         }));
         boolean vol = VolumeKeys.attivo(this);
-        col.addView(button(vol ? "Doppio tocco su volume giù → assistente ✓" : "Attiva il doppio tocco su volume giù  ›", v -> {
+        col.addView(button(vol ? "Servizio di Satori attivo (volume giù e app che distraggono) ✓" : "Attiva il servizio di Satori (volume giù e app che distraggono)  ›", v -> {
             try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
             catch (Exception ignored) { }
         }));
-        TextView assistHint = text("Doppio volume giù: in Accessibilità attiva «Satori · doppio volume giù». Se è grigio, prima vai in "
+        TextView assistHint = text("In Accessibilità attiva «Satori». Se è grigio, prima vai in "
                 + "Impostazioni › App › Satori › ⋮ › «Consenti impostazioni con limitazioni». Funziona a schermo acceso.\n"
                 + "Tasto di accensione: scegli Satori come «App assistente digitale», poi in Impostazioni › Sistema › Gesti › "
                 + "«Tieni premuto il tasto di accensione» scegli l'assistente digitale invece del menu di spegnimento. "
@@ -227,6 +219,27 @@ public class SettingsActivity extends Base {
                 13, Prefs.DIM, Prefs.LIGHT);
         assistHint.setPadding(dp(14), 0, 0, dp(8));
         col.addView(assistHint);
+
+        // app che distraggono: avviso dopo N minuti, pausa totale con pomodoro e IPERZEN
+        col.addView(space(16));
+        col.addView(text("App che distraggono", 15, Prefs.DIM, Prefs.LIGHT));
+        col.addView(space(6));
+        col.addView(button("Avviso sulle app che distraggono: " + (Distrazioni.attivo(this) ? "sì" : "no") + "  ⇄", v -> {
+            Distrazioni.setAttivo(this, !Distrazioni.attivo(this));
+            recreate();
+        }));
+        col.addView(button("Quali app (" + Distrazioni.elenco(this).size() + ")  ›", v -> scegliDistrattive()));
+        col.addView(button("Avviso dopo: " + Distrazioni.minuti(this) + " minuti di fila  ⇄", v -> {
+            int ora = Distrazioni.minuti(this), next = Distrazioni.MINUTI[0];
+            for (int k = 0; k < Distrazioni.MINUTI.length; k++) if (Distrazioni.MINUTI[k] == ora) next = Distrazioni.MINUTI[(k + 1) % Distrazioni.MINUTI.length];
+            Distrazioni.setMinuti(this, next);
+            recreate();
+        }));
+        TextView distHint = text("Dopo questo tempo di fila su una di queste app compare un avviso (puoi chiederne altri 5). "
+                + "Durante un pomodoro o con IPERZEN non si aprono proprio. Serve il servizio di Satori attivo in Accessibilità.",
+                13, Prefs.DIM, Prefs.LIGHT);
+        distHint.setPadding(dp(14), 0, 0, dp(8));
+        col.addView(distHint);
 
         col.addView(button("Fatto", v -> finish()));
 
@@ -445,6 +458,40 @@ public class SettingsActivity extends Base {
         new android.app.AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK)
                 .setTitle("Due tocchi sull'orologio aprono…")
                 .setItems(labels, (d, w) -> { Prefs.setClockDoubleTap(this, pkgs[w]); recreate(); })
+                .show();
+    }
+
+    /** Elenco delle app installate: spunta quelle che distraggono. */
+    private void scegliDistrattive() {
+        android.content.Intent main = new android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER);
+        java.util.List<android.content.pm.ResolveInfo> all = getPackageManager().queryIntentActivities(main, 0);
+        java.util.TreeMap<String, String> byLabel = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (android.content.pm.ResolveInfo r : all) {
+            String p = r.activityInfo.packageName;
+            if (p.equals(getPackageName())) continue;
+            byLabel.put(String.valueOf(r.loadLabel(getPackageManager())) + "\u0000" + p, p);
+        }
+        final String[] labels = new String[byLabel.size()];
+        final String[] pkgs = new String[byLabel.size()];
+        final boolean[] checked = new boolean[byLabel.size()];
+        java.util.Set<String> cur = Distrazioni.elenco(this);
+        int i = 0;
+        for (java.util.Map.Entry<String, String> e : byLabel.entrySet()) {
+            labels[i] = e.getKey().substring(0, e.getKey().indexOf('\u0000'));
+            pkgs[i] = e.getValue();
+            checked[i] = cur.contains(pkgs[i]);
+            i++;
+        }
+        new android.app.AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                .setTitle("App che distraggono")
+                .setMultiChoiceItems(labels, checked, (d, w, on) -> checked[w] = on)
+                .setPositiveButton("Salva", (d, w) -> {
+                    java.util.Set<String> s = new java.util.HashSet<>();
+                    for (int k = 0; k < pkgs.length; k++) if (checked[k]) s.add(pkgs[k]);
+                    Distrazioni.setElenco(this, s);
+                    recreate();
+                })
+                .setNegativeButton("Annulla", null)
                 .show();
     }
 }

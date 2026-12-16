@@ -10,7 +10,8 @@ import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityEvent;
 
 /**
- * Doppio tocco su volume giù → assistente vocale.
+ * Doppio tocco su volume giù → assistente vocale; e quale app è in primo piano, per l'avviso
+ * sulle app che distraggono (Distrazioni).
  * È un servizio di accessibilità perché è l'unico modo per un'app di sentire i tasti del volume;
  * guarda solo quel tasto (non legge lo schermo). Funziona a schermo acceso, anche con le cuffie.
  */
@@ -41,7 +42,12 @@ public class VolumeKeys extends AccessibilityService {
         return false; // il primo tocco funziona come sempre
     }
 
-    @Override public void onAccessibilityEvent(AccessibilityEvent event) { }
+    @Override public void onAccessibilityEvent(AccessibilityEvent event) {
+        // app in primo piano: serve per l'avviso sulle app che distraggono
+        if (event == null || event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
+        CharSequence pkg = event.getPackageName();
+        if (pkg != null) Distrazioni.primoPiano(this, pkg.toString(), event.getClassName());
+    }
 
     @Override public void onInterrupt() { }
 

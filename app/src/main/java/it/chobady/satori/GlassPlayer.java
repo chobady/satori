@@ -59,7 +59,7 @@ final class GlassPlayer extends FrameLayout {
         this.after = after;
         MediaMetadata md = mc.getMetadata();
         durata = md.getLong(MediaMetadata.METADATA_KEY_DURATION);
-        final float r = dp(22);
+        final float r = dp(20);
 
         // forma: angoli tondi e ritaglio
         setOutlineProvider(new ViewOutlineProvider() {
@@ -93,18 +93,18 @@ final class GlassPlayer extends FrameLayout {
         vetro.setBackground(velo);
         addView(vetro, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // 3) contenuto
+        // 3) contenuto, compatto: [copertina | titolo e artista | ⏮ ⏯ ⏭] e sotto [tempo ─── barra ─── resto]
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(16), dp(16), dp(16), dp(12));
+        col.setPadding(dp(12), dp(11), dp(10), dp(8));
         addView(col, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         contenuto = col;
         // riflesso di luce sul bordo alto del vetro
         View riflesso = new View(c);
         GradientDrawable luce = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Color.argb(38, 255, 255, 255), Color.argb(0, 255, 255, 255)});
+                new int[]{Color.argb(34, 255, 255, 255), Color.argb(0, 255, 255, 255)});
         riflesso.setBackground(luce);
-        addView(riflesso, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
+        addView(riflesso, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28)));
 
         LinearLayout top = new LinearLayout(c);
         top.setOrientation(LinearLayout.HORIZONTAL);
@@ -113,67 +113,63 @@ final class GlassPlayer extends FrameLayout {
             ImageView img = new ImageView(c);
             img.setImageBitmap(art);
             img.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            final float ri = dp(12);
+            final float ri = dp(10);
             img.setOutlineProvider(new ViewOutlineProvider() {
                 @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), ri); }
             });
             img.setClipToOutline(true);
-            img.setElevation(dp(4));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(58), dp(58));
-            lp.rightMargin = dp(14);
+            img.setElevation(dp(3));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
+            lp.rightMargin = dp(12);
             top.addView(img, lp);
         }
         LinearLayout info = new LinearLayout(c);
         info.setOrientation(LinearLayout.VERTICAL);
         CharSequence title = md.getText(MediaMetadata.METADATA_KEY_TITLE);
         CharSequence artist = md.getText(MediaMetadata.METADATA_KEY_ARTIST);
-        TextView t = testo(String.valueOf(title), 16, Color.WHITE, Prefs.MEDIUM);
+        TextView t = testo(String.valueOf(title), 15, Color.WHITE, Prefs.MEDIUM);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.MARQUEE);
         t.setMarqueeRepeatLimit(-1);
         t.setSelected(true); // titolo lungo: scorre piano
         info.addView(t);
-        String sub = (artist != null && artist.length() > 0 ? artist + "  ·  " : "")
-                + Prefs.label(c, mc.getPackageName()).toLowerCase(Locale.getDefault());
-        TextView a = testo(sub, 12.5f, Color.argb(185, 255, 255, 255), Prefs.LIGHT);
+        String sub = artist != null && artist.length() > 0 ? artist.toString()
+                : Prefs.label(c, mc.getPackageName()).toLowerCase(Locale.getDefault());
+        TextView a = testo(sub, 12, Color.argb(185, 255, 255, 255), Prefs.LIGHT);
         a.setSingleLine(true);
         a.setEllipsize(TextUtils.TruncateAt.END);
-        a.setPadding(0, dp(3), 0, 0);
+        a.setPadding(0, dp(1), 0, 0);
         info.addView(a);
         if (onInfo != null) info.setOnClickListener(onInfo);
         top.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        col.addView(top);
 
-        // barra di avanzamento + tempi
-        barra = new Barra(c);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(26));
-        blp.topMargin = dp(10);
-        col.addView(barra, blp);
-        LinearLayout tempi = new LinearLayout(c);
-        tempi.setOrientation(LinearLayout.HORIZONTAL);
-        tempo = testo("0:00", 11, Color.argb(170, 255, 255, 255), Prefs.REGULAR);
-        resto = testo("", 11, Color.argb(170, 255, 255, 255), Prefs.REGULAR);
-        resto.setGravity(Gravity.END);
-        tempi.addView(tempo, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        tempi.addView(resto, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (durata <= 0) { barra.setVisibility(GONE); tempi.setVisibility(GONE); } // radio e dirette: niente barra
-        col.addView(tempi);
-
-        // comandi
-        LinearLayout cmd = new LinearLayout(c);
-        cmd.setOrientation(LinearLayout.HORIZONTAL);
-        cmd.setGravity(Gravity.CENTER);
-        cmd.setPadding(0, dp(4), 0, 0);
         final String pkg = mc.getPackageName();
-        cmd.addView(bottone(MediaGlyph.PREV, "Brano precedente", pkg, Music.PREV, false));
+        top.addView(bottone(MediaGlyph.PREV, "Brano precedente", pkg, Music.PREV, false));
         suonava = Music.isPlaying(mc);
         playBtn = bottone(suonava ? MediaGlyph.PAUSE : MediaGlyph.PLAY, suonava ? "Pausa" : "Riproduci", pkg, Music.TOGGLE, true);
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(58), dp(58));
-        plp.leftMargin = dp(22);
-        plp.rightMargin = dp(22);
-        cmd.addView(playBtn, plp);
-        cmd.addView(bottone(MediaGlyph.NEXT, "Brano successivo", pkg, Music.NEXT, false));
-        col.addView(cmd);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        plp.leftMargin = dp(2);
+        plp.rightMargin = dp(2);
+        top.addView(playBtn, plp);
+        top.addView(bottone(MediaGlyph.NEXT, "Brano successivo", pkg, Music.NEXT, false));
+        col.addView(top);
+
+        // tempo · barra · resto, su una riga sola
+        LinearLayout riga = new LinearLayout(c);
+        riga.setOrientation(LinearLayout.HORIZONTAL);
+        riga.setGravity(Gravity.CENTER_VERTICAL);
+        riga.setPadding(0, dp(4), dp(2), 0);
+        tempo = testo("0:00", 10.5f, Color.argb(170, 255, 255, 255), Prefs.REGULAR);
+        tempo.setMinWidth(dp(34));
+        resto = testo("", 10.5f, Color.argb(170, 255, 255, 255), Prefs.REGULAR);
+        resto.setMinWidth(dp(38));
+        resto.setGravity(Gravity.END);
+        barra = new Barra(c);
+        riga.addView(tempo);
+        riga.addView(barra, new LinearLayout.LayoutParams(0, dp(22), 1f));
+        riga.addView(resto);
+        if (durata <= 0) riga.setVisibility(GONE); // radio e dirette: niente barra
+        col.addView(riga);
         aggiorna();
     }
 
@@ -211,7 +207,7 @@ final class GlassPlayer extends FrameLayout {
         boolean ora = Music.isPlaying(mc);
         if (ora != suonava) {
             suonava = ora;
-            playBtn.setImageDrawable(new MediaGlyph(ora ? MediaGlyph.PAUSE : MediaGlyph.PLAY, Color.WHITE, dp(2), dp(22)));
+            playBtn.setImageDrawable(new MediaGlyph(ora ? MediaGlyph.PAUSE : MediaGlyph.PLAY, Color.WHITE, dp(2), dp(17)));
             playBtn.setContentDescription(ora ? "Pausa" : "Riproduci");
         }
         if (durata <= 0 || barra.trascino) return;
@@ -236,7 +232,7 @@ final class GlassPlayer extends FrameLayout {
 
     private ImageView bottone(int kind, String desc, String pkg, int cmd, boolean principale) {
         ImageView b = new ImageView(getContext());
-        int size = principale ? dp(22) : dp(19);
+        int size = principale ? dp(17) : dp(15);
         b.setImageDrawable(new MediaGlyph(kind, Color.WHITE, dp(2), size));
         b.setContentDescription(desc);
         b.setClickable(true);
@@ -248,12 +244,12 @@ final class GlassPlayer extends FrameLayout {
             disco.setColor(Color.argb(46, 255, 255, 255));
             disco.setStroke(Math.max(1, dp(1)), Color.argb(70, 255, 255, 255));
             b.setBackground(disco);
-            int pad = (dp(58) - size) / 2;
+            int pad = (dp(44) - size) / 2;
             b.setPadding(pad, pad, pad, pad);
         } else {
-            int pad = (dp(46) - size) / 2;
+            int pad = (dp(40) - size) / 2;
             b.setPadding(pad, pad, pad, pad);
-            b.setLayoutParams(new LinearLayout.LayoutParams(dp(46), dp(46)));
+            b.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(40)));
         }
         b.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
@@ -305,8 +301,8 @@ final class GlassPlayer extends FrameLayout {
         void setFrazione(float f) { frazione = Math.max(0, Math.min(1, f)); invalidate(); }
 
         @Override protected void onDraw(Canvas c) {
-            float spessore = trascino ? dp(6) : dp(3.5f);
-            float cy = getHeight() / 2f, x0 = dp(6), x1 = getWidth() - dp(6);
+            float spessore = trascino ? dp(5) : dp(3);
+            float cy = getHeight() / 2f, x0 = dp(8), x1 = getWidth() - dp(8);
             rr.set(x0, cy - spessore / 2, x1, cy + spessore / 2);
             c.drawRoundRect(rr, spessore, spessore, traccia);
             float xp = x0 + (x1 - x0) * frazione;
@@ -314,13 +310,13 @@ final class GlassPlayer extends FrameLayout {
                     Color.argb(170, 255, 255, 255), Color.WHITE, Shader.TileMode.CLAMP));
             rr.set(x0, cy - spessore / 2, xp, cy + spessore / 2);
             c.drawRoundRect(rr, spessore, spessore, pieno);
-            c.drawCircle(xp, cy, trascino ? dp(8) : dp(5.5f), pallino);
+            c.drawCircle(xp, cy, trascino ? dp(7) : dp(4.5f), pallino);
         }
 
         @SuppressLint("ClickableViewAccessibility")
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (!puoSpostare() || durata <= 0) return false;
-            float x0 = dp(6), x1 = getWidth() - dp(6);
+            float x0 = dp(8), x1 = getWidth() - dp(8);
             float f = (e.getX() - x0) / (x1 - x0);
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:

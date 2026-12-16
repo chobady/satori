@@ -123,7 +123,7 @@ public class WeatherActivity extends Base {
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        String l = Prefs.TERMINAL ? label.toUpperCase(Locale.ITALIAN) : label;
+        String l = label;
         TextView day = text(l, 16, Prefs.FG, Prefs.MEDIUM);
         top.addView(day, new LinearLayout.LayoutParams(dp(78), ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView desc = text(Glance.describe(d.optInt("code", -1)), 15, Prefs.FG, Prefs.LIGHT);

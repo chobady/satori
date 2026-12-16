@@ -137,7 +137,6 @@ public class ScreenshotTest {
         }
     }
 
-    @Test public void terminale() throws Exception { all(Prefs.THEME_TERMINAL); }
 
     /** Il riquadro musica da solo, con una copertina finta. */
     private void music(String theme) throws Exception {
@@ -187,9 +186,8 @@ public class ScreenshotTest {
         }
     }
 
-    @Test public void musicaTerminale() throws Exception { music(Prefs.THEME_TERMINAL); }
 
-    @Test public void musicaClassico() throws Exception { music(Prefs.THEME_CLASSIC); }
+    @Test public void musicaClassico() throws Exception { music("classico"); }
 
-    @Test public void classico() throws Exception { all(Prefs.THEME_CLASSIC); }
+    @Test public void classico() throws Exception { all("classico"); }
 }

@@ -159,8 +159,7 @@ public class MainActivity extends Base {
         LinearLayout sub = new LinearLayout(this);
         sub.setOrientation(LinearLayout.HORIZONTAL);
         TextClock date = new TextClock(this);
-        // terminale: data corta in maiuscolo, come sul display di un orologio digitale
-        String df = Prefs.TERMINAL ? "EEE d MMM" : "EEEE d MMMM";
+        String df = "EEEE d MMMM";
         date.setFormat24Hour(df);
         date.setFormat12Hour(df);
         styleSmall(date, 15);
@@ -203,14 +202,9 @@ public class MainActivity extends Base {
                 v -> IperzenActivity.start(this),
                 v -> startActivity(new Intent(this, QuickAskActivity.class))};
         for (int i = 0; i < names.length; i++) {
-            TextView l = text(Prefs.TERMINAL ? "[" + names[i] + "]" : names[i], 15, Prefs.DIM, Prefs.LIGHT);
+            TextView l = text(names[i], 15, Prefs.DIM, Prefs.LIGHT);
             l.setOnClickListener(acts[i]);
-            if (Prefs.TERMINAL) {
-                // distribuiti su tutta la larghezza, senza rischio di uscire dallo schermo
-                l.setPadding(0, dp(6), 0, dp(6));
-                if (i > 0) links.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-                links.addView(l);
-            } else {
+            {
                 l.setPadding(0, dp(6), dp(32), dp(6));
                 links.addView(l);
             }
@@ -257,7 +251,6 @@ public class MainActivity extends Base {
 
     private void styleSmall(TextView t, float sp) {
         t.setTextSize(Prefs.sz(sp));
-        t.setAllCaps(Prefs.TERMINAL);
         glow(t);
         t.setTypeface(Prefs.LIGHT);
         t.setTextColor(Prefs.DIM);
@@ -322,13 +315,6 @@ public class MainActivity extends Base {
             notifBox.addView(cv, clp);
         }
 
-        View player = musicCard();
-        if (player != null) {
-            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            mlp.bottomMargin = dp(14);
-            notifBox.addView(player, mlp);
-        }
-
         if (Updater.pendingUrl != null) {
             TextView up = text("aggiornamento disponibile · tocca per installare", 14, Prefs.FG, Prefs.MEDIUM);
             up.setBackground(card(true));
@@ -383,7 +369,7 @@ public class MainActivity extends Base {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.HORIZONTAL);
         box.setBackground(card(wa || Prefs.isPinned(this, s.getPackageName())));
-        int p = Prefs.dp(this, Prefs.TERMINAL ? 12 : 14);
+        int p = Prefs.dp(this, 14);
         box.setPadding(p, Prefs.dp(this, 12), p, Prefs.dp(this, 12));
 
         box.addView(avatar(s), new LinearLayout.LayoutParams(dp(42), dp(42)));
@@ -394,7 +380,7 @@ public class MainActivity extends Base {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView whoV = text(Prefs.TERMINAL ? who.toUpperCase(Locale.getDefault()) : who, 16, Prefs.FG, Prefs.MEDIUM);
+        TextView whoV = text(who, 16, Prefs.FG, Prefs.MEDIUM);
         whoV.setSingleLine(true);
         whoV.setEllipsize(TextUtils.TruncateAt.END);
         head.addView(whoV, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -406,7 +392,7 @@ public class MainActivity extends Base {
         body.addView(head);
 
         for (String line : lines) {
-            TextView l = text(Prefs.TERMINAL ? "> " + line : line, 14, Prefs.TERMINAL ? Prefs.FG : 0xFFBDBDBD, Prefs.LIGHT);
+            TextView l = text(line, 14, 0xFFBDBDBD, Prefs.LIGHT);
             l.setMaxLines(3);
             l.setEllipsize(TextUtils.TruncateAt.END);
             l.setPadding(0, Prefs.dp(this, 3), 0, 0);
@@ -445,11 +431,9 @@ public class MainActivity extends Base {
         main.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
         if (photo != null) {
             main.setImageDrawable(photo);
-            final boolean square = Prefs.TERMINAL;
             main.setOutlineProvider(new android.view.ViewOutlineProvider() {
                 @Override public void getOutline(View v, android.graphics.Outline o) {
-                    if (square) o.setRect(0, 0, v.getWidth(), v.getHeight());
-                    else o.setOval(0, 0, v.getWidth(), v.getHeight());
+                    o.setOval(0, 0, v.getWidth(), v.getHeight());
                 }
             });
             main.setClipToOutline(true);
@@ -466,14 +450,6 @@ public class MainActivity extends Base {
             f.addView(main, new android.widget.FrameLayout.LayoutParams(dp(42), dp(42)));
         }
         return f;
-    }
-
-    /** Mini lettore: cosa suona + indietro / pausa / avanti. */
-    private View musicCard() {
-        android.media.session.MediaController mc = Music.current(this);
-        if (mc == null) return null;
-        String pkg = mc.getPackageName();
-        return musicCard(mc, this::refresh, v -> launch(pkg));
     }
 
     private void openNotification(StatusBarNotification s) {
@@ -499,15 +475,13 @@ public class MainActivity extends Base {
         for (String pkg : apps) {
             String label = entryLabel(pkg).toLowerCase(Locale.getDefault());
             boolean off = offline.contains(pkg);
-            String tag = off ? (Prefs.TERMINAL ? "  [offline]" : "  · offline") : "";
-            TextView t = Prefs.TERMINAL
-                    ? text("> " + label + (withNews.contains(pkg) ? "  *" : "") + tag, 24, Prefs.FG, Prefs.LIGHT)
-                    : text(label + (withNews.contains(pkg) ? "  •" : "") + tag, 26, Prefs.FG, Prefs.LIGHT);
+            String tag = off ? "  · offline" : "";
+            TextView t = text(label + (withNews.contains(pkg) ? "  •" : "") + tag, 26, Prefs.FG, Prefs.LIGHT);
             if (off) t.setAlpha(0.45f);
             if (!Shortcuts.isShortcut(pkg)) {
                 t.setOnLongClickListener(x -> { toggleNet(pkg); return true; });
             }
-            int v = Prefs.dp(this, Prefs.TERMINAL ? 5 : 7);
+            int v = Prefs.dp(this, 7);
             t.setPadding(0, v, 0, v);
             t.setOnClickListener(x -> openEntry(pkg));
             appsBox.addView(t);

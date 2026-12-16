@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="volume_service_desc">Premi due volte di seguito il tasto volume giù per aprire l\'assistente vocale di Satori. Satori guarda solo il tasto volume giù: non legge lo schermo né quello che scrivi.</string>
+    <string name="volume_service_desc">Satori usa questo servizio per due cose: il doppio tocco su volume giù apre l\'assistente vocale, e sapere quale app hai davanti serve per avvisarti dopo qualche minuto sulle app che distraggono. Satori vede solo il nome dell\'app e il tasto volume giù: non legge lo schermo né quello che scrivi.</string>
 </resources>
