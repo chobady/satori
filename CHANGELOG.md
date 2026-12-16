@@ -2,6 +2,10 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.2.1
+- **Statistiche dei giorni passati non più a zero**: Android a volte non restituisce il dettaglio dei giorni precedenti. Ora Satori salva una copia di ogni giorno (a ogni spegnimento dello schermo) e, se manca, usa i totali giornalieri che Android conserva più a lungo e i suoi contatori di accensioni e sblocchi.
+- **Contano solo i giorni da quando Satori è sul telefono**: niente più giorni a zero prima dell'installazione nel grafico e nella media. La media non include oggi (che non è finito).
+
 ## 1.2.0
 - **Doppio tocco su volume giù** apre l'assistente vocale (a schermo acceso). Si attiva da Impostazioni di Satori › «Attiva il doppio tocco su volume giù» (è un servizio di accessibilità che guarda solo quel tasto). Il primo tocco abbassa il volume come sempre, il secondo no, e il volume torna com'era.
 - Nelle Impostazioni, spiegato meglio come far aprire l'assistente al tasto di accensione tenuto premuto invece del menu di spegnimento.

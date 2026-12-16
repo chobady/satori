@@ -18,7 +18,7 @@ public class NotifService extends NotificationListenerService {
     private final BroadcastReceiver screenRx = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             String a = i.getAction();
-            if (Intent.ACTION_SCREEN_OFF.equals(a)) LockActivity.maybeShow(c);
+            if (Intent.ACTION_SCREEN_OFF.equals(a)) { LockActivity.maybeShow(c); Stats.snapshot(c); }
             else if (Intent.ACTION_SCREEN_ON.equals(a)) Stats.countScreenOn(c);
             else if (Intent.ACTION_USER_PRESENT.equals(a)) { Stats.countUnlock(c); Pomodoro.onUnlock(c); }
         }

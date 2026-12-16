@@ -60,8 +60,13 @@ public class StatsActivity extends Base {
 
         col.addView(text("calcolo…", 15, Prefs.DIM, Prefs.LIGHT));
         new Thread(() -> {
+            // solo i giorni da quando Satori è su questo telefono (massimo 7)
+            long first = Stats.firstDay(this);
             List<Stats.Day> days = new ArrayList<>();
-            for (int i = 0; i < 7; i++) days.add(Stats.day(this, i));
+            for (int i = 0; i < 7; i++) {
+                if (i > 0 && Stats.startOfDay(i) < first) break;
+                days.add(Stats.day(this, i));
+            }
             runOnUiThread(() -> render(days));
         }).start();
     }
@@ -141,16 +146,19 @@ public class StatsActivity extends Base {
         col.addView(space(24));
 
         // --- ultimi 7 giorni ---
-        col.addView(text("ultimi 7 giorni", 15, Prefs.DIM, Prefs.LIGHT));
+        col.addView(text(days.size() >= 7 ? "ultimi 7 giorni" : "da quando usi Satori", 15, Prefs.DIM, Prefs.LIGHT));
         long max = 1;
         for (Stats.Day d : days) max = Math.max(max, d.screenMs);
         SimpleDateFormat f = new SimpleDateFormat("EEE d", Locale.getDefault());
         long total = 0;
+        int full = 0;
         for (Stats.Day d : days) {
-            total += d.screenMs;
+            if (d != today) { total += d.screenMs; full++; } // oggi non è finito: non entra nella media
             col.addView(bar(f.format(new Date(d.start)), d.screenMs, max, d.screenOns));
         }
-        TextView avg = text("media: " + Stats.fmt(total / days.size()) + " al giorno", 13, Prefs.DIM, Prefs.LIGHT);
+        TextView avg = text(full == 0 ? "la media arriva da domani, dopo il primo giorno intero"
+                : "media: " + Stats.fmt(total / full) + " al giorno" + (full == 1 ? " (1 giorno)" : " (" + full + " giorni)"),
+                13, Prefs.DIM, Prefs.LIGHT);
         avg.setPadding(0, dp(8), 0, 0);
         col.addView(avg);
         col.addView(space(24));

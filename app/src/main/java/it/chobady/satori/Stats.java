@@ -106,8 +106,132 @@ final class Stats {
         return cal.getTimeInMillis();
     }
 
-    /** Statistiche di un giorno (0 = oggi, 1 = ieri, …). */
+    /**
+     * Statistiche di un giorno (0 = oggi, 1 = ieri, …).
+     * Android a volte non restituisce più il dettaglio dei giorni passati: per questo Satori salva
+     * una copia di ogni giorno mentre lo usi e, se serve, usa quella (o i totali giornalieri di Android).
+     */
     static Day day(Context c, int daysAgo) {
+        Day ev = fromEvents(c, daysAgo);
+        if (!granted(c)) return ev;
+        String k = dayKey(ev.start);
+        if (daysAgo == 0) {
+            save(c, k, ev);
+            return ev;
+        }
+        Day best = ev;
+        Day saved = load(c, k);
+        if (saved != null && saved.screenMs > best.screenMs) best = saved;
+        if (best.screenMs == 0) {
+            Day agg = fromDailyTotals(c, ev.start, startOfDay(daysAgo - 1));
+            if (agg.screenMs > 0) best = agg;
+        }
+        // accensioni e sblocchi: se Android non li ha più, uso i contatori di Satori
+        int ons = Math.max(Math.max(ev.screenOns, saved != null ? saved.screenOns : -1), sp(c).getInt("on_" + k, -1));
+        int unl = Math.max(Math.max(ev.unlocks, saved != null ? saved.unlocks : -1), sp(c).getInt("un_" + k, -1));
+        best.screenOns = Math.max(ons, 0);
+        best.unlocks = Math.max(unl, 0);
+        best.start = ev.start;
+        if (best.screenMs > 0 || best.screenOns > 0) save(c, k, best);
+        return best;
+    }
+
+    private static long lastSnapshot;
+
+    /** Salva i dati di oggi (al massimo ogni 5 minuti): chiamato a ogni spegnimento dello schermo. */
+    static void snapshot(Context c) {
+        long now = System.currentTimeMillis();
+        if (now - lastSnapshot < 5 * 60_000L || !granted(c)) return;
+        lastSnapshot = now;
+        final Context app = c.getApplicationContext();
+        new Thread(() -> {
+            try { day(app, 0); } catch (Exception ignored) { }
+        }, "stats-snapshot").start();
+    }
+
+    /** Primo giorno con Satori su questo telefono (i giorni prima non vanno nelle medie). */
+    static long firstDay(Context c) {
+        long t = System.currentTimeMillis();
+        try { t = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).firstInstallTime; } catch (Exception ignored) { }
+        long stored = sp(c).getLong("primoGiorno", 0);
+        if (stored > 0 && stored < t) t = stored;
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(t);
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        return cal.getTimeInMillis();
+    }
+
+    // ---------- copia salvata dei giorni ----------
+
+    private static void save(Context c, String k, Day d) {
+        try {
+            org.json.JSONObject o = new org.json.JSONObject();
+            o.put("ms", d.screenMs);
+            o.put("on", d.screenOns);
+            o.put("un", d.unlocks);
+            org.json.JSONObject apps = new org.json.JSONObject();
+            for (Map.Entry<String, Long> a : d.perApp.entrySet()) if (a.getValue() >= 30_000) apps.put(a.getKey(), a.getValue());
+            o.put("app", apps);
+            sp(c).edit().putString("giorno_" + k, o.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    private static Day load(Context c, String k) {
+        String s = sp(c).getString("giorno_" + k, null);
+        if (s == null) return null;
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(s);
+            Day d = new Day();
+            d.screenMs = o.optLong("ms");
+            d.screenOns = o.optInt("on", -1);
+            d.unlocks = o.optInt("un", -1);
+            org.json.JSONObject apps = o.optJSONObject("app");
+            if (apps != null) {
+                java.util.Iterator<String> it = apps.keys();
+                while (it.hasNext()) { String p = it.next(); d.perApp.put(p, apps.optLong(p)); }
+            }
+            // se nel frattempo hai cambiato le app che non contano, ricalcolo il totale
+            if (!d.perApp.isEmpty()) {
+                Set<String> excluded = excluded(c);
+                long tot = 0;
+                for (Map.Entry<String, Long> a : d.perApp.entrySet()) if (!excluded.contains(a.getKey())) tot += a.getValue();
+                d.screenMs = tot;
+            }
+            return d;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Ultima risorsa: i totali giornalieri per app che Android conserva più a lungo del dettaglio. */
+    private static Day fromDailyTotals(Context c, long start, long end) {
+        Day d = new Day();
+        d.start = start;
+        try {
+            UsageStatsManager usm = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
+            java.util.List<android.app.usage.UsageStats> list = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, start, end);
+            if (list == null) return d;
+            Set<String> excluded = excluded(c);
+            excluded.add(c.getPackageName());
+            for (android.app.usage.UsageStats u : list) {
+                long first = u.getFirstTimeStamp();
+                if (first < start - 2 * 3600_000L || first >= end) continue; // solo il "secchio" di quel giorno
+                long ms = Build.VERSION.SDK_INT >= 29 ? u.getTotalTimeVisible() : u.getTotalTimeInForeground();
+                if (ms <= 0) continue;
+                String pkg = u.getPackageName();
+                Long cur = d.perApp.get(pkg);
+                d.perApp.put(pkg, (cur != null ? cur : 0L) + ms);
+            }
+            for (Map.Entry<String, Long> a : d.perApp.entrySet()) if (!excluded.contains(a.getKey())) d.screenMs += a.getValue();
+            d.perApp.remove(c.getPackageName());
+        } catch (Exception ignored) { }
+        return d;
+    }
+
+    private static Day fromEvents(Context c, int daysAgo) {
         long start = startOfDay(daysAgo);
         long end = daysAgo == 0 ? System.currentTimeMillis() : startOfDay(daysAgo - 1);
         Day d = new Day();
