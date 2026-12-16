@@ -222,6 +222,8 @@ public class SettingsActivity extends Base {
                 }));
             }
             if (Cervello.pronto(this)) {
+                col.addView(button("Ricerca su internet per l'IA: " + (Ricerca.attiva(this) ? Ricerca.motore(this) : "spenta") + "  ›",
+                        v -> Integrations.askRicerca(this, this::recreate)));
                 col.addView(button("Intelligenza artificiale sul telefono: " + (Cervello.attivo(this) ? "attiva" : "spenta") + "  ⇄", v -> {
                     Cervello.setAttivo(this, !Cervello.attivo(this));
                     if (!Cervello.attivo(this)) Cervello.libera();

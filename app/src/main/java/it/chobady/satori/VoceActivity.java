@@ -831,31 +831,56 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             return;
         }
         final int mio = ++turnoAI;
-        final boolean[] parlato = {false};
         final long t0 = System.currentTimeMillis();
         scelte.removeAllViews();
         azione.setText(Cervello.caricato() ? "ci penso…" : "carico l'intelligenza artificiale…");
         lavori++;
-        final StringBuilder mostrato = new StringBuilder();
         new Thread(() -> {
-            String r = Cervello.chiedi(this, domanda, frase -> {
+            final boolean[] parlato = {false};
+            final StringBuilder mostrato = new StringBuilder();
+            Cervello.Frasi frasi = frase -> {
                 if (turnoAI != mio || isFinishing()) return false;
                 main.post(() -> {
                     if (turnoAI != mio || isFinishing()) return;
                     if (mostrato.length() == 0) stato.setText("IA: prima frase in " + secondi(t0) + " s");
-                    mostrato.append(mostrato.length() == 0 ? "" : " ").append(frase);
+                    mostrato.append(mostrato.length() == 0 ? "" : " ").append(Lingue.testo(frase));
                     azione.setText(mostrato.toString());
-                    if (!parlato[0]) { parlato[0] = true; Parla.di(this, frase); }
-                    else Parla.aggiungi(this, frase, null);
+                    parlato[0] = true;
+                    Parla.accoda(this, Lingue.pezzi(frase), null);
                 });
                 return true;
-            });
+            };
+            String r = Cervello.chiedi(this, domanda, frasi);
+
+            // l'IA chiede di cercare su internet: cerco, poi le faccio leggere i risultati
+            String q = Cervello.ricerca(r);
+            String motore = null;
+            if (q != null && turnoAI == mio) {
+                if (!Ricerca.attiva(this)) {
+                    r = "";
+                } else {
+                    motore = Ricerca.motore(this);
+                    final String mq = q, mm = motore;
+                    main.post(() -> { if (turnoAI == mio && !isFinishing()) azione.setText("cerco su " + mm + ": «" + mq + "»…"); });
+                    String ris = Ricerca.cerca(this, q);
+                    if (turnoAI != mio) { main.post(() -> lavori--); return; }
+                    if (ris == null) {
+                        r = "Non sono riuscito a cercare su internet: forse manca la rete.";
+                    } else {
+                        main.post(() -> { if (turnoAI == mio && !isFinishing()) azione.setText("leggo i risultati…"); });
+                        r = Cervello.chiedi(this, domanda, ris, frasi);
+                        if (Cervello.ricerca(r) != null) r = "Non ho trovato una risposta sicura.";
+                    }
+                }
+            }
+            final String risposta = r;
+            final String fonte = motore;
             main.post(() -> {
                 lavori--;
                 if (turnoAI != mio || isFinishing()) return;
-                stato.setText("IA: " + secondi(t0) + " s · tocca qui per parlare");
-                if (r == null) { di("L'intelligenza artificiale non è riuscita a partire: forse manca memoria. Riprova tra poco."); return; }
-                String az = Cervello.azione(r);
+                stato.setText("IA: " + secondi(t0) + " s" + (fonte != null ? " · cercato su " + fonte : "") + " · tocca qui per parlare");
+                if (risposta == null) { di("L'intelligenza artificiale non è riuscita a partire: forse manca memoria. Riprova tra poco."); return; }
+                String az = Cervello.azione(risposta);
                 if (az != null) {
                     Voce.Comando c = Voce.capisci(az);
                     if (c.tipo == Voce.Tipo.BOH) c = VoceEn.capisci(az);
@@ -868,9 +893,9 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
                     mostraEsempi();
                     return;
                 }
-                if (r.isEmpty()) { di(daRegole ? "Non ho capito." : "Non so cosa rispondere."); return; }
-                azione.setText(r);
-                if (!parlato[0]) Parla.di(this, r);
+                if (risposta.isEmpty()) { di(daRegole ? "Non ho capito." : "Non so cosa rispondere."); return; }
+                azione.setText(Lingue.testo(risposta));
+                if (!parlato[0]) Parla.accoda(this, Lingue.pezzi(risposta), null);
             });
         }, "voce-ai").start();
     }

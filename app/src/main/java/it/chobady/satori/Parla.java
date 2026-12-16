@@ -27,6 +27,7 @@ final class Parla {
     private static int contatore;
     /** Pezzi ancora da dire in altre lingue: {tag, testo, ripiego in italiano o null}. */
     private static boolean straniera; // la voce è stata spostata su un'altra lingua
+    private static boolean inCorso;   // sta dicendo i pezzi della coda
     private static final java.util.ArrayDeque<String[]> coda = new java.util.ArrayDeque<>();
     private static final Handler main = new Handler(Looper.getMainLooper());
 
@@ -74,6 +75,7 @@ final class Parla {
     static synchronized void di(Context c, String frase, Runnable poi) {
         dopo = null;
         coda.clear();
+        inCorso = false;
         if (frase == null || frase.isEmpty() || !attiva(c) || stato == -1) {
             if (poi != null) main.postDelayed(poi, 250);
             return;
@@ -95,6 +97,7 @@ final class Parla {
         synchronized (Parla.class) {
             if (!("satori" + contatore).equals(id)) return;
             if (!coda.isEmpty()) { prossimoPezzo(); return; }
+            inCorso = false;
             p = dopo;
             dopo = null;
         }
@@ -105,6 +108,7 @@ final class Parla {
         inAttesa = null;
         dopo = null;
         coda.clear();
+        inCorso = false;
         if (tts != null && stato == 1) try { tts.stop(); } catch (Exception ignored) { }
     }
 
@@ -128,6 +132,7 @@ final class Parla {
         coda.clear();
         coda.addAll(pezzi);
         dopo = poi;
+        inCorso = true;
         prossimoPezzo();
         if (poi != null) {
             final Runnable p = poi;
@@ -147,7 +152,7 @@ final class Parla {
             try { tts.setLanguage(Locale.ITALIAN); straniera = false; } catch (Exception ignored) { }
             testo = x.length > 2 ? x[2] : null;
         }
-        if (testo == null || testo.isEmpty()) { if (!coda.isEmpty()) prossimoPezzo(); else finitoTutto(); return; }
+        if (testo == null || testo.isEmpty()) { if (!coda.isEmpty()) prossimoPezzo(); else { inCorso = false; finitoTutto(); } return; }
         try { tts.speak(pulisci(testo), TextToSpeech.QUEUE_FLUSH, new Bundle(), "satori" + (++contatore)); } catch (Exception ignored) { }
         if (coda.isEmpty() && !l.getLanguage().equals("it")) {
             // l'ultimo pezzo era straniero: la prossima frase torna in italiano
@@ -164,6 +169,27 @@ final class Parla {
     private static void pronuncia(String f) {
         if (straniera) try { tts.setLanguage(Locale.ITALIAN); straniera = false; } catch (Exception ignored) { }
         try { tts.speak(f, TextToSpeech.QUEUE_FLUSH, new Bundle(), "satori" + (++contatore)); } catch (Exception ignored) { }
+    }
+
+    /**
+     * Mette in coda pezzi da dire dopo quelli già in corso, ognuno nella sua lingua (risposte dell'IA che arrivano
+     * a frasi). Se non sta parlando parte subito. [poi] (se non è null) si esegue alla fine di tutta la coda.
+     */
+    static synchronized void accoda(Context c, List<String[]> pezzi, Runnable poi) {
+        if (pezzi.isEmpty()) { if (poi != null && !inCorso) main.post(poi); return; }
+        if (!attiva(c) || stato == -1) { if (poi != null) main.postDelayed(poi, 250); return; }
+        if (stato != 1) { // la voce si sta ancora preparando: dico tutto in italiano
+            StringBuilder b = new StringBuilder();
+            for (String[] x : pezzi) b.append(x[1]).append(' ');
+            prepara(c);
+            inAttesa = (inAttesa == null ? "" : inAttesa + " ") + pulisci(b.toString());
+            if (poi != null) dopo = poi;
+            return;
+        }
+        coda.addAll(pezzi);
+        if (poi != null) dopo = poi;
+        if (!inCorso && !staParlando()) { inCorso = true; prossimoPezzo(); }
+        else if (!inCorso) inCorso = true; // finita la frase di adesso, finito() prende la coda
     }
 
     /** Aggiunge una frase in coda a quella che sta dicendo (risposte che arrivano a pezzi); poi esegue [poi]. */

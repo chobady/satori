@@ -141,6 +141,33 @@ final class Integrations {
                 .show();
     }
 
+    static void askRicerca(Activity a, Runnable then) {
+        LinearLayout l = box(a);
+        EditText brave = field(a, "chiave Brave Search", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        brave.setText(Ricerca.braveKey(a));
+        EditText tav = field(a, "oppure chiave Tavily", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        tav.setText(Ricerca.tavilyKey(a));
+        l.addView(brave);
+        l.addView(tav);
+        dialog(a).setTitle("Ricerca su internet per l'IA")
+                .setMessage("Quando servono notizie recenti l'IA chiede a Satori di cercare; poi legge i risultati e risponde lei, sul telefono. "
+                        + "Su internet va solo la ricerca, in poche parole.\n\n"
+                        + "Senza chiavi usa Wikipedia. Con una chiave Brave Search (api-dashboard.search.brave.com) o Tavily (tavily.com) cerca su tutto il web.")
+                .setView(l)
+                .setPositiveButton("Salva", (d, w) -> {
+                    Ricerca.setBraveKey(a, brave.getText().toString());
+                    Ricerca.setTavilyKey(a, tav.getText().toString());
+                    Ricerca.setAttiva(a, true);
+                    if (then != null) then.run();
+                })
+                .setNeutralButton(Ricerca.attiva(a) ? "Spegni la ricerca" : "Accendi la ricerca", (d, w) -> {
+                    Ricerca.setAttiva(a, !Ricerca.attiva(a));
+                    if (then != null) then.run();
+                })
+                .setNegativeButton("Annulla", null)
+                .show();
+    }
+
     static void editRoutine(Activity a) {
         LinearLayout l = box(a);
         EditText t = field(a, "nome: frase; frase", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);

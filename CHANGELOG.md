@@ -2,6 +2,10 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.14.0
+- **L'IA cerca su internet** quando servono informazioni recenti (ultimi album, risultati, notizie, chi ricopre un ruolo adesso): scrive «CERCA: …», Satori cerca, l'IA legge i risultati e risponde lei sul telefono. Fuori va solo la ricerca. Senza chiavi usa Wikipedia; con una chiave Brave Search o Tavily (Impostazioni › Assistente › Ricerca su internet per l'IA) cerca su tutto il web. Si può spegnere.
+- **Parole straniere con la pronuncia giusta**: l'IA mette le parole in altre lingue tra tag (<en>dog</en>) e la voce le dice in quella lingua, se il motore vocale ha una voce per quella lingua (altrimenti le legge in italiano). Le frasi dell'IA ora vanno in coda una dopo l'altra, senza interrompersi.
+
 ## 1.13.0
 - IA più leggera: Qwen3 4B Instruct 2507 in **Q4_K_M** (circa 2,5 GB) al posto della Q8 da 4,3 GB, circa il doppio più veloce.
 - I pesi vengono riordinati per le istruzioni int8 del processore (i8mm): risposte e lettura della domanda più rapide.

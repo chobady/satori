@@ -243,6 +243,19 @@ public class VoceTest {
         return SoldiTesto.risposta(812.5, 1500, 687.5, 68.75, 12, 10, 1000, cosa, adesso);
     }
 
+    @Test public void lingue() {
+        java.util.List<String[]> p = Lingue.pezzi("In inglese si dice <en>dog</en>.");
+        assertEquals(3, p.size());
+        assertEquals("it", p.get(0)[0]);
+        assertEquals("In inglese si dice", p.get(0)[1]);
+        assertEquals("en-US", p.get(1)[0]);
+        assertEquals("dog", p.get(1)[1]);
+        assertEquals(".", p.get(2)[1]);
+        assertEquals("In inglese si dice dog.", Lingue.testo("In inglese si dice <en>dog</en>."));
+        assertEquals(1, Lingue.pezzi("Ciao a tutti.").size());
+        assertEquals("Hund e chien", Lingue.testo("<de>Hund</de> e <fr>chien</fr>"));
+    }
+
     @Test public void numeri() {
         assertEquals(23, Voce.numero("ventitre"));
         assertEquals(21, Voce.numero("ventuno"));

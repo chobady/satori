@@ -181,13 +181,17 @@ final class Cervello {
     static final String ISTRUZIONI =
             "Sei Satori, l'assistente vocale offline di un telefono. Rispondi in italiano (in inglese se ti parlano in inglese) "
             + "con una o due frasi brevi e semplici, da leggere ad alta voce: niente elenchi, markdown o emoji. "
-            + "Se non conosci la risposta, di' semplicemente che non lo sai. Non hai accesso a internet.\n"
+            + "Le parole o frasi in un'altra lingua scrivile tra tag con la lingua, per esempio <en>dog</en>, <de>Hund</de>, <fr>chien</fr>, <es>perro</es>.\n"
+            + "Se per rispondere servono informazioni recenti o che non conosci con sicurezza (uscite, ultimi album o film, risultati, "
+            + "notizie, prezzi, chi ricopre un ruolo adesso), scrivi solo «CERCA: » e la ricerca in poche parole.\n"
             + "Se la richiesta è un comando per il telefono, scrivi solo «AZIONE: » e il comando, in una di queste forme: "
             + "chiama X; scrivi a X che Y; timer di N minuti; sveglia alle H e M; ricordami tra N minuti di X; ricordami di X alle H; "
             + "annota X; apri X; metti la musica; pausa; prossima canzone; alza il volume; abbassa il volume; accendi la torcia; "
             + "spegni la torcia; che tempo fa; cosa devo fare oggi; segna come fatto X; cosa scade in frigo; quanto ho speso; "
             + "segna N euro di X; leggi i messaggi; portami a X.\n"
             + "Esempi.\nDomanda: fammi sapere tra mezz'ora di girare l'arrosto\nRisposta: AZIONE: ricordami tra 30 minuti di girare l'arrosto\n"
+            + "Domanda: qual è l'ultimo film di Nolan?\nRisposta: CERCA: ultimo film Christopher Nolan\n"
+            + "Domanda: come si dice gatto in inglese?\nRisposta: Si dice <en>cat</en>.\n"
             + "Domanda: quanto è alto l'Everest?\nRisposta: È alto circa 8849 metri.";
 
     static String prefisso() { return "<|im_start|>system\n" + ISTRUZIONI + "<|im_end|>\n"; }
@@ -196,7 +200,10 @@ final class Cervello {
      * Risponde alla domanda (bloccante, da chiamare fuori dal thread principale).
      * Le frasi arrivano a [frasi] appena pronte. Ritorna il testo completo, "" se non ha detto niente, null se non va.
      */
-    static String chiedi(Context c, String domanda, Frasi frasi) {
+    static String chiedi(Context c, String domanda, Frasi frasi) { return chiedi(c, domanda, null, frasi); }
+
+    /** Come sopra; [risultati] = testo di una ricerca su internet da usare per rispondere (oppure null). */
+    static String chiedi(Context c, String domanda, String risultati, Frasi frasi) {
         if (!carica(c)) return null;
         StringBuilder p = new StringBuilder(prefisso());
         synchronized (Cervello.class) {
@@ -209,7 +216,12 @@ final class Cervello {
         String n0 = Voce.norm(domanda);
         boolean tempo = (" " + n0 + " ").matches(".* (oggi|domani|ieri|giorno|giorni|data|ora|ore|anno|mese|settimana|quando|quanto manca|today|tomorrow|date|time|year) .*");
         p.append("<|im_start|>user\n").append(domanda);
-        if (tempo) p.append("\n(Adesso: ").append(new SimpleDateFormat("EEEE d MMMM yyyy, H:mm", Locale.ITALIAN).format(new Date())).append(")");
+        if (risultati != null) {
+            p.append("\n\nRisultati di una ricerca su internet fatta adesso (")
+                    .append(new SimpleDateFormat("d MMMM yyyy", Locale.ITALIAN).format(new Date())).append("):\n")
+                    .append(risultati)
+                    .append("\nRispondi alla domanda usando questi risultati, in una o due frasi. Se non bastano, dillo.");
+        } else if (tempo) p.append("\n(Adesso: ").append(new SimpleDateFormat("EEEE d MMMM yyyy, H:mm", Locale.ITALIAN).format(new Date())).append(")");
         p.append("<|im_end|>\n<|im_start|>assistant\n");
 
         final ByteArrayOutputStream tutto = new ByteArrayOutputStream();
@@ -222,7 +234,7 @@ final class Cervello {
             n = nativeGenerate(h, p.toString().getBytes(StandardCharsets.UTF_8), 120, 0.3f, b -> {
                 tutto.write(b, 0, b.length);
                 String s = senzaEtichetta(new String(tutto.toByteArray(), StandardCharsets.UTF_8));
-                if (s.trim().startsWith("AZIONE")) { azione[0] = true; return s.trim().indexOf('\n') < 0; } // basta la prima riga
+                if (s.trim().startsWith("AZIONE") || s.trim().startsWith("CERCA")) { azione[0] = true; return s.trim().indexOf('\n') < 0; } // basta la prima riga
                 if (frasi == null) return true;
                 // manda le frasi finite (punto, punto esclamativo o interrogativo seguito da spazio)
                 int fine = ultimaFine(s, inviati[0]);
@@ -242,6 +254,7 @@ final class Cervello {
             if (!f.isEmpty()) frasi.frase(f);
         }
         String risposta = azione[0] ? s.split("\n")[0].trim() : pulisci(s);
+        if (risposta.startsWith("CERCA")) return risposta; // la risposta vera arriva dopo la ricerca
         synchronized (Cervello.class) {
             storia.add(new String[]{domanda, risposta});
             while (storia.size() > 3) storia.remove(0);
@@ -253,6 +266,15 @@ final class Cervello {
     /** Toglie un eventuale «Risposta:» / «Satori:» iniziale copiato dagli esempi. */
     static String senzaEtichetta(String s) {
         return s.replaceFirst("^\\s*(Risposta|Satori|Assistente|Answer)\\s*:\\s*", "");
+    }
+
+    /** La ricerca dopo «CERCA:», oppure null. */
+    static String ricerca(String risposta) {
+        if (risposta == null) return null;
+        String t = risposta.trim();
+        if (!t.startsWith("CERCA")) return null;
+        t = t.substring(5).replaceFirst("^\\s*[:：]\\s*", "").replace("«", "").replace("»", "").trim();
+        return t.isEmpty() ? null : t;
     }
 
     /** La frase dopo «AZIONE:», oppure null se è una risposta normale. */
