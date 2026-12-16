@@ -2,6 +2,12 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.14.1
+- Nomi capiti meglio: confronto "come suona" (doppie, h, k/j/y…) e, se non trova il contatto, prova a unire la preposizione al nome («alla Cina» → Aleccina).
+- Nel suggerimento a Whisper vanno per primi i nomi delle persone con cui parli di più (chi ti scrive su WhatsApp, chi chiami o a cui scrivi con l'assistente).
+- «Manda un messaggio a Marco» senza testo: chiede «Cosa scrivo a Marco?» e ascolta (prima rispondeva «A chi lo mando?»).
+- Risposte alle domande dell'assistente solo in italiano: «WhatsApp» non diventa più «what's up» (e capisce anche «uozzap», «watsap», «un messaggio normale», «esse emme esse»…).
+
 ## 1.14.0
 - **L'IA cerca su internet** quando servono informazioni recenti (ultimi album, risultati, notizie, chi ricopre un ruolo adesso): scrive «CERCA: …», Satori cerca, l'IA legge i risultati e risponde lei sul telefono. Fuori va solo la ricerca. Senza chiavi usa Wikipedia; con una chiave Brave Search o Tavily (Impostazioni › Assistente › Ricerca su internet per l'IA) cerca su tutto il web. Si può spegnere.
 - **Parole straniere con la pronuncia giusta**: l'IA mette le parole in altre lingue tra tag (<en>dog</en>) e la voce le dice in quella lingua, se il motore vocale ha una voce per quella lingua (altrimenti le legge in italiano). Le frasi dell'IA ora vanno in coda una dopo l'altra, senza interrompersi.

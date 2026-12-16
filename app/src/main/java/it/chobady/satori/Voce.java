@@ -830,7 +830,20 @@ final class Voce {
         int max = Math.max(ac.length(), bc.length());
         if (max >= 4 && d <= Math.max(1, max / 5)) punti = Math.max(punti, 90 - d * 5);
         if (bc.startsWith(ac) && ac.length() >= 4) punti = Math.max(punti, 80);
+        // suona uguale: doppie, h, k/j/y… ("dalla cina" ≈ "Aleccina", "Kevin" ≈ "chevin")
+        String ak = chiave(ac), bk = chiave(bc);
+        int kd = lev(ak, bk), km = Math.max(ak.length(), bk.length());
+        if (km >= 5 && kd <= km / 4) punti = Math.max(punti, 86 - kd * 5);
         return Math.min(punti, 96);
+    }
+
+    /** Chiave "come suona" di un nome scritto attaccato: niente doppie né h, k→c, j/y→i, w→v. */
+    static String chiave(String s) {
+        String t = s.replace("ch", "c").replace("gh", "g").replace("h", "").replace('k', 'c').replace('j', 'i')
+                .replace('y', 'i').replace('w', 'v').replace("x", "cs").replace("q", "c");
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < t.length(); i++) if (i == 0 || t.charAt(i) != t.charAt(i - 1)) b.append(t.charAt(i));
+        return b.toString();
     }
 
     private static int parolaSimile(String x, String y) {

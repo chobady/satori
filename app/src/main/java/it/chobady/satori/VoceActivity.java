@@ -328,7 +328,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             @Override public void fine(Whisper.Risultato r) { ascoltoW = null; stato.setAlpha(1f); fineWhisper(r); }
             @Override public void silenzio() { ascoltoW = null; stato.setAlpha(1f); VoceActivity.this.silenzio(); }
             @Override public void errore(String m) { ascoltoW = null; stato.setAlpha(1f); VoceActivity.this.errore(m); }
-        }, suggerimento(), VoceModel.inglese(this), ASCOLTO_MS);
+        }, suggerimento(), VoceModel.inglese(this) && domanda == null, ASCOLTO_MS); // risposte: solo italiano
         ascoltoW = aw;
         stato.setText("○ ti ascolto…");
         stato.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
@@ -353,19 +353,27 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
 
     /** Suggerimento per Whisper: le parole dei comandi e i nomi che contano (contatti preferiti, le tue app). */
     private String suggerimento() {
-        StringBuilder b = new StringBuilder("Satori: chiama, scrivi a, timer, sveglia, ricordami, apri Opifex, Dimmispensa, Salvadanaio, Linguanki. Segna come fatto, cose da fare, cosa scade in frigo, quanto ho speso, euro, parola del giorno, quiz di cinese, routine.");
+        // Whisper, se il suggerimento è troppo lungo, tiene la fine: le cose più importanti vanno in fondo
+        StringBuilder b = new StringBuilder("Satori: chiama, scrivi a, timer, sveglia, ricordami, Opifex, Dimmispensa, Salvadanaio, Linguanki, WhatsApp, SMS.");
         List<Contatto> l = contatti != null ? contatti : new ArrayList<>();
-        int n = 0;
-        StringBuilder nomi = new StringBuilder();
-        for (int pass = 0; pass < 2 && n < 40; pass++) {
-            for (Contatto k : l) {
-                if ((pass == 0) != k.preferito) continue;
-                if (nomi.length() > 0) nomi.append(", ");
-                nomi.append(k.nome);
-                if (++n >= 40 || nomi.length() > 500) break;
+        List<String> frequenti = Frequenti.nomi(this);
+        List<String> altri = new ArrayList<>(), preferiti = new ArrayList<>();
+        for (Contatto k : l) {
+            if (frequenti.contains(k.nome)) continue;
+            (k.preferito ? preferiti : altri).add(k.nome);
+        }
+        // spazio: circa 650 caratteri di nomi in tutto
+        List<String> scelti = new ArrayList<>();
+        int spazio = 650;
+        for (List<String> gruppo : java.util.Arrays.asList(frequenti, preferiti, altri)) {
+            for (String n : gruppo) {
+                if (spazio - n.length() - 2 < 0) break;
+                scelti.add(n);
+                spazio -= n.length() + 2;
             }
         }
-        if (nomi.length() > 0) b.append(" Nomi: ").append(nomi).append('.');
+        Collections.reverse(scelti); // i frequenti in fondo
+        if (!scelti.isEmpty()) b.append(" Nomi: ").append(String.join(", ", scelti)).append('.');
         if (domanda != null && domanda.opzioni.length > 0) {
             b.append(" Risposte: sì, no, il primo, il secondo, ").append(String.join(", ", domanda.opzioni)).append('.');
         }
@@ -406,7 +414,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             Recognizer ri = new Recognizer(it, Ascolto.HZ);
             ri.setWords(true);
             Recognizer re = null;
-            if (en != null) { re = new Recognizer(en, Ascolto.HZ); re.setWords(true); }
+            if (en != null && domanda == null) { re = new Recognizer(en, Ascolto.HZ); re.setWords(true); } // risposte: solo italiano
             ascolto = new Ascolto(ri, re, main, this, ASCOLTO_MS);
             // un piccolo bip per dire "ti ascolto"; il microfono parte subito dopo, così non lo sente
             final Ascolto a = ascolto;
@@ -518,6 +526,12 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         Domanda d = domanda;
         if (d != null) {
             int sn = Risposte.siNo(frase);
+            // risposta libera (testo di un messaggio, quiz): «no» annulla solo se è detto da solo o quasi
+            if (d.libera != null && !(sn == Risposte.NO && Voce.norm(frase).split(" ").length <= 3)) {
+                domanda = null;
+                d.libera.accept(frase);
+                return;
+            }
             if (sn == Risposte.SI && d.si != null) { domanda = null; d.si.run(); return; }
             if (sn == Risposte.NO) {
                 domanda = null;
@@ -525,7 +539,6 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
                 if (d.no != null) d.no.run(); else di("Va bene, lascio stare.");
                 return;
             }
-            if (d.libera != null) { domanda = null; d.libera.accept(frase); return; }
             int i = Risposte.scelta(frase, d.opzioni);
             if (i >= 0) { domanda = null; d.azioni[i].run(); return; }
             if (c.tipo == Voce.Tipo.BOH && ++d.tentativi < 2) {
@@ -1203,7 +1216,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             chiamaTra(k, c.numero);
             return;
         }
-        List<Contatto> trovati = cerca(c.chi);
+        List<Contatto> trovati = cercaLarga(c.chi, c.frase);
         if (trovati.isEmpty()) { di("Non trovo «" + c.chi + "» nei contatti."); return; }
         if (trovati.size() == 1) { scegliNumero(trovati.get(0), this::chiamaTra); return; }
         chiedi("Chi chiamo: " + elenco(nomi(trovati)) + "?", domandaContatti(trovati, k -> scegliNumero(k, this::chiamaTra)));
@@ -1243,6 +1256,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
      * o col pulsante. «Sì» chiama subito.
      */
     private void chiamaTra(Contatto k, String numero) {
+        Frequenti.usato(this, k.nome);
         scelte.removeAllViews();
         Domanda d = new Domanda();
         d.si = () -> { annullaChiamata(); fermaAscolto(); telefona(numero); };
@@ -1284,7 +1298,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             // "scrivi a marco arrivo subito": provo a separare il nome dal testo
             String[] w = c.resto.split(" ");
             int bestK = 0, bestScore = 0;
-            for (int k = Math.min(4, w.length - 1); k >= 1; k--) {
+            for (int k = Math.min(4, w.length); k >= 1; k--) { // anche solo il nome, senza testo
                 String nome = String.join(" ", java.util.Arrays.copyOfRange(w, 0, k));
                 int s = miglior(nome);
                 if (s > bestScore + 3) { bestScore = s; bestK = k; }
@@ -1296,16 +1310,30 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             chi = String.join(" ", java.util.Arrays.copyOfRange(w, 0, bestK));
             testo = String.join(" ", java.util.Arrays.copyOfRange(w, bestK, w.length));
         }
-        trovati = cerca(chi);
+        trovati = cercaLarga(chi, c.frase);
         if (trovati.isEmpty()) { di("Non trovo «" + chi + "» nei contatti."); return; }
-        final String msg = Voce.maiuscola(testo);
         final String canale = c.canale;
+        if (testo == null || testo.trim().isEmpty()) {
+            // solo il nome: chiedo cosa scrivere e ascolto la risposta
+            final List<Contatto> chi2 = trovati;
+            Domanda d = new Domanda();
+            d.libera = risposta -> {
+                String t = Voce.maiuscola(risposta.trim());
+                if (chi2.size() == 1) scegliNumero(chi2.get(0), (k, n) -> invia(k, n, t, canale));
+                else chiedi("A chi scrivo: " + elenco(nomi(chi2)) + "?", domandaContatti(chi2, k -> scegliNumero(k, (kk, n) -> invia(kk, n, t, canale))));
+            };
+            d.no = () -> di("Va bene, niente messaggio.");
+            chiedi(chi2.size() == 1 ? "Cosa scrivo a " + chi2.get(0).nome + "?" : "Cosa scrivo?", d);
+            return;
+        }
+        final String msg = Voce.maiuscola(testo);
         if (trovati.size() == 1) { scegliNumero(trovati.get(0), (k, n) -> invia(k, n, msg, canale)); return; }
         chiedi("A chi scrivo: " + elenco(nomi(trovati)) + "?",
                 domandaContatti(trovati, k -> scegliNumero(k, (kk, n) -> invia(kk, n, msg, canale))));
     }
 
     private void invia(Contatto k, String numero, String testo, String canale) {
+        Frequenti.usato(this, k.nome);
         boolean wa = Prefs.launchable(this, Prefs.WHATSAPP) || Prefs.launchable(this, Prefs.WHATSAPP_BIZ);
         if (Voce.SMS.equals(canale) || !wa) { sms(numero, testo); return; }
         if (Voce.WA.equals(canale)) { whatsapp(numero, testo); return; }
@@ -1379,6 +1407,23 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         int best = 0;
         for (Contatto k : tutti()) best = Math.max(best, Voce.somiglianza(detto, k.nome));
         return best;
+    }
+
+    /**
+     * Come cerca(), ma se non trova niente prova a unire al nome la parola che lo precede nella frase:
+     * Whisper a volte attacca o stacca la preposizione ("ad Aleccina" → "alla Cina").
+     */
+    private List<Contatto> cercaLarga(String chi, String frase) {
+        List<Contatto> r = cerca(chi);
+        if (!r.isEmpty() || frase == null || chi == null) return r;
+        String n = " " + Voce.norm(frase) + " ";
+        String nc = Voce.norm(chi);
+        int i = n.indexOf(" " + nc + " ");
+        if (i <= 0) return r;
+        String[] prima = n.substring(0, i).trim().split(" ");
+        String p = prima.length > 0 ? prima[prima.length - 1] : "";
+        if (p.matches("a|ad|al|all|alla|allo|da|dal|dalla|della|del|d|e")) r = cerca(p + nc);
+        return r;
     }
 
     /** Contatti che somigliano a quello che hai detto: uno solo se è chiaro, altrimenti i migliori. */

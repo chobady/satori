@@ -93,6 +93,11 @@ public class NotifService extends NotificationListenerService {
     @Override public void onNotificationPosted(StatusBarNotification sbn) {
         Curve.capture(this, sbn); // pagamenti Curve Pay → coda per Salvadanaio
         Cuffie.forse(this, sbn);   // messaggi letti ad alta voce con le cuffie
+        if (Notifs.isWhatsApp(sbn) && (sbn.getNotification().flags & android.app.Notification.FLAG_GROUP_SUMMARY) == 0
+                && !sbn.getNotification().extras.getBoolean(android.app.Notification.EXTRA_IS_GROUP_CONVERSATION, false)
+                && !"WhatsApp".equalsIgnoreCase(Notifs.who(sbn))) {
+            Frequenti.usato(this, Notifs.who(sbn)); // chi ti scrive: l'assistente capirà meglio il suo nome
+        }
         changed();
     }
 

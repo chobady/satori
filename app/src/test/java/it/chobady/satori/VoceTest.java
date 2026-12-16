@@ -256,6 +256,23 @@ public class VoceTest {
         assertEquals("Hund e chien", Lingue.testo("<de>Hund</de> e <fr>chien</fr>"));
     }
 
+    @Test public void nomiEWhatsapp() {
+        String[] wa = {"WhatsApp", "SMS"};
+        assertEquals(0, Risposte.scelta("What's up?", wa));
+        assertEquals(0, Risposte.scelta("whatsapp", wa));
+        assertEquals(0, Risposte.scelta("su WhatsApp", wa));
+        assertEquals(0, Risposte.scelta("uozzap", wa));
+        assertEquals(0, Risposte.scelta("Watsap.", wa));
+        assertEquals(1, Risposte.scelta("SMS", wa));
+        assertEquals(1, Risposte.scelta("un messaggio normale", wa));
+        assertEquals(1, Risposte.scelta("esse emme esse", wa));
+        assertTrue(Voce.somiglianza("dalla cina", "Aleccina") >= 75);
+        assertTrue(Voce.somiglianza("alla cina", "Aleccina") >= 75);
+        assertTrue(Voce.somiglianza("marco", "Aleccina") < 70);
+        assertTrue(Voce.somiglianza("chevin", "Kevin") >= 75);
+        assertTrue(Voce.somiglianza("mamma", "Mamma") >= 95);
+    }
+
     @Test public void numeri() {
         assertEquals(23, Voce.numero("ventitre"));
         assertEquals(21, Voce.numero("ventuno"));
