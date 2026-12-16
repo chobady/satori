@@ -113,32 +113,41 @@ final class Integrations {
     private static void sendToOpifex(Activity a, String text) {
         if (text.isEmpty()) return;
         final Context app = a.getApplicationContext();
-        final String token = opifexToken(a);
         toast(a, "Invio a Opifex…");
         new Thread(() -> {
-            String msg;
-            try {
-                HttpURLConnection c = (HttpURLConnection) new URL(OPIFEX_CAPTURE).openConnection();
-                c.setConnectTimeout(15000);
-                c.setReadTimeout(45000); // Opifex fa ordinare il pensiero a Gemini
-                c.setRequestMethod("POST");
-                c.setDoOutput(true);
-                c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-                c.setRequestProperty("x-opifex-token", token);
-                JSONObject body = new JSONObject().put("text", text);
-                try (OutputStream os = c.getOutputStream()) { os.write(body.toString().getBytes("UTF-8")); }
-                int code = c.getResponseCode();
-                InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
-                msg = in != null ? read(in) : "";
-                if (code == 401) msg = "Codice di Opifex sbagliato: correggilo nelle impostazioni di Satori.";
-                else if (code >= 400 && msg.isEmpty()) msg = "Opifex non ha risposto (" + code + ").";
-                else if (msg.isEmpty()) msg = "Inviato a Opifex.";
-            } catch (Exception e) {
-                msg = "Niente rete: pensiero non inviato.";
-            }
-            final String out = msg;
+            final String out = inviaOpifex(app, text);
             a.runOnUiThread(() -> toast(app, out));
         }).start();
+    }
+
+    /**
+     * Manda un pensiero a Opifex (che lo fa ordinare a Gemini). Blocca: da chiamare fuori dal thread UI.
+     * Ritorna un messaggio da mostrare o dire.
+     */
+    static String inviaOpifex(Context ctx, String text) {
+        final String token = opifexToken(ctx);
+        if (token.isEmpty()) return "Manca il codice di Opifex: inseriscilo nelle impostazioni di Satori.";
+        String msg;
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(OPIFEX_CAPTURE).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(45000); // Opifex fa ordinare il pensiero a Gemini
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            c.setRequestProperty("x-opifex-token", token);
+            JSONObject body = new JSONObject().put("text", text);
+            try (OutputStream os = c.getOutputStream()) { os.write(body.toString().getBytes("UTF-8")); }
+            int code = c.getResponseCode();
+            InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+            msg = in != null ? read(in) : "";
+            if (code == 401) msg = "Codice di Opifex sbagliato: correggilo nelle impostazioni di Satori.";
+            else if (code >= 400 && msg.isEmpty()) msg = "Opifex non ha risposto (" + code + ").";
+            else if (msg.isEmpty()) msg = "Inviato a Opifex.";
+        } catch (Exception e) {
+            msg = "Niente rete: pensiero non inviato.";
+        }
+        return msg;
     }
 
     private static String read(InputStream in) throws Exception {

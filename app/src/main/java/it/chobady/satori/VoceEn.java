@@ -38,10 +38,13 @@ final class VoceEn {
         Comando c;
         if ((c = cortesie(s, frase)) != null) return c;
         if ((c = ricorda(s, frase)) != null) return c;
+        if ((c = nota(s, frase)) != null) return c;
         if ((c = ferma(s, frase)) != null) return c;
         if ((c = extra(s, frase)) != null) return c;
+        if ((c = converti(s, frase)) != null) return c;
         if ((c = calcolo(s, frase)) != null) return c;
         if ((c = domanda(s, frase)) != null) return c;
+        if ((c = wiki(s, frase)) != null) return c;
         if ((c = musica(s, frase)) != null) return c;
         if ((c = sveglia(s, frase)) != null) return c;
         if ((c = timer(s, frase)) != null) return c;
@@ -52,7 +55,13 @@ final class VoceEn {
     }
 
     private static Comando cortesie(String s, String frase) {
-        String[] hi = {"hello", "hi", "good morning", "good evening", "good night", "how are you", "what s up", "are you there",
+        String[] morning = {"good morning", "morning", "brief me", "briefing", "my briefing", "daily briefing", "morning briefing",
+                "what s my day like", "what does my day look like", "catch me up", "give me a summary", "summary", "what s new today"};
+        String[] night = {"good night", "goodnight", "night", "night night", "i m going to bed", "going to bed", "i m going to sleep",
+                "time for bed", "evening briefing", "bedtime"};
+        for (String x : morning) if (s.equals(x)) { Comando c = new Comando(Tipo.BRIEFING, frase); c.giorno = 0; return c; }
+        for (String x : night) if (s.equals(x)) { Comando c = new Comando(Tipo.BRIEFING, frase); c.giorno = 1; return c; }
+        String[] hi = {"hello", "hi", "good evening", "how are you", "what s up", "are you there",
                 "can you hear me", "who are you", "what s your name", "what is your name"};
         String[] thx = {"thanks", "thank you", "thank you very much", "thanks a lot", "great", "perfect", "awesome", "good job",
                 "nice", "cool", "great thanks", "perfect thanks"};
@@ -317,6 +326,7 @@ final class VoceEn {
                 }
             }
         }
+        boolean conOrario = false;
         for (int i = 0; i < p.length; i++) {
             if (!p[i].equals("at") && !p[i].equals("for")) continue;
             for (int j = p.length; j > i + 1; j--) {
@@ -330,7 +340,51 @@ final class VoceEn {
                 }
             }
         }
+        // "remind me to buy milk" without a time: a thought for Opifex
+        if (!r.isEmpty()) {
+            Comando n = new Comando(Tipo.NOTA, frase);
+            n.testo = r;
+            return n;
+        }
         return null;
+    }
+
+    private static Comando nota(String s, String frase) {
+        String r = cut(s, "take a note that", "take a note", "take note that", "take note", "make a note that", "make a note",
+                "note that", "note down", "note", "write down", "jot down", "add a note", "new note", "save a note", "send to opifex",
+                "add to opifex", "save to opifex", "opifex", "i have an idea", "idea", "remember that");
+        if (r == null) {
+            String x = " " + s + " ";
+            if (startsWithAny(s, "add", "put") && (x.contains(" list ") || x.contains(" opifex ") || x.contains(" to do ")
+                    || x.contains(" shopping "))) r = s;
+            else return null;
+        }
+        r = cut2(r, "that", "to opifex", "about");
+        r = taglia(r, " to opifex", " in opifex");
+        if (r.isEmpty()) return null;
+        Comando c = new Comando(Tipo.NOTA, frase);
+        c.testo = r;
+        return c;
+    }
+
+    private static Comando converti(String s, String frase) {
+        Comando c = new Comando(Tipo.CONVERTI, frase);
+        return Conversioni.capisci(s, true, c) ? c : null;
+    }
+
+    private static Comando wiki(String s, String frase) {
+        String r = cut(s, "who is", "who was", "who are", "who were", "who s", "what is a", "what is an", "what is the", "what is",
+                "what s a", "what s an", "what s the", "what s", "what are", "what were", "tell me about", "tell me something about",
+                "search wikipedia for", "wikipedia", "look up", "what does", "define", "explain", "when was", "where was",
+                "who invented", "who discovered", "who wrote", "who painted", "who founded", "what s the capital of",
+                "what is the capital of", "capital of");
+        if (r == null) return null;
+        r = taglia(r, " mean", " born", " died", " founded", " invented");
+        r = cut2(r, "the", "a", "an");
+        if (r.isEmpty() || r.equals("this") || r.equals("that") || r.equals("it") || r.equals("you")) return null;
+        Comando c = new Comando(Tipo.WIKI, frase);
+        c.testo = r;
+        return c;
     }
 
     private static Comando ferma(String s, String frase) {

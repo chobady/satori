@@ -119,8 +119,28 @@ public class VoceFrasiTest {
                 "ricordami alle sette di portare fuori il cane");
         it(Voce.Tipo.FERMA_TIMER, "ferma il timer", "annulla il timer", "spegni il timer", "cancella il timer");
         it(Voce.Tipo.FERMA_SVEGLIA, "spegni la sveglia", "annulla la sveglia", "cancella la sveglia");
-        it(Voce.Tipo.SALUTO, "ciao", "buongiorno", "come stai", "ci sei", "ehi satori", "satori");
+        it(Voce.Tipo.SALUTO, "ciao", "buonasera", "come stai", "ci sei", "ehi satori", "satori");
         it(Voce.Tipo.GRAZIE, "grazie", "grazie mille", "perfetto grazie", "bravo");
+
+        // briefing, note, wikipedia, conversioni
+        it(Voce.Tipo.BRIEFING, "buongiorno", "buongiorno satori", "dammi il riepilogo", "riepilogo della giornata", "aggiornami",
+                "cosa mi aspetta oggi", "fammi il punto", "buonanotte", "vado a dormire", "vado a letto", "notte", "sto andando a letto");
+        String[] notaIt = {"annota", "prendi nota che", "segna", "segnati", "appunta", "nota", "manda a opifex", "salva su opifex",
+                "scrivi una nota", "idea", "ricordami di", "pensiero"};
+        String[] cosaIt = {"comprare le pile", "chiamare il dentista", "un'app per i podcast", "rinnovare la patente", "cercare un regalo per Giulia"};
+        for (String n : notaIt) for (String x : cosaIt) it(Voce.Tipo.NOTA, n + " " + x);
+        it(Voce.Tipo.NOTA, "aggiungi il latte alla lista della spesa", "metti le pile tra le cose da comprare", "aggiungi a opifex sistemare la bici");
+        String[] wikiIt = {"chi era", "chi è", "cos'è", "che cos'è", "parlami di", "dimmi qualcosa su", "cerca su wikipedia"};
+        String[] temiIt = {"Leonardo da Vinci", "un buco nero", "la fotosintesi", "Napoleone", "il Colosseo", "Albert Einstein"};
+        for (String w : wikiIt) for (String t : temiIt) it(Voce.Tipo.WIKI, w + " " + t);
+        it(Voce.Tipo.WIKI, "quando è nato Mozart", "chi ha inventato il telefono", "qual è la capitale dell'Australia",
+                "cosa significa serendipità", "chi ha scritto i promessi sposi", "chi ha dipinto la gioconda");
+        it(Voce.Tipo.CONVERTI, "quanti dollari sono 50 euro", "converti 100 euro in dollari", "50 euro in sterline",
+                "quanto fanno 20 dollari in euro", "quanto vale il dollaro", "cambio euro dollaro", "quanti chilometri sono 10 miglia",
+                "10 miglia in chilometri", "converti 5 libbre in chili", "quanti grammi sono 3 once", "30 gradi in fahrenheit",
+                "quanti gradi celsius sono 100 gradi fahrenheit", "2 litri in galloni", "quanti centimetri sono sei pollici",
+                "converti cento chilometri orari in miglia orarie", "uno virgola cinque chili in libbre", "1000 yen in euro",
+                "quanti franchi svizzeri sono 200 euro", "converti 3 tazze in millilitri", "quanti metri sono 50 piedi");
 
         // ---------------- ENGLISH ----------------
         String[] names = {"mom", "dad", "Marco", "Giulia", "John Smith", "Luca", "Sarah"};
@@ -186,8 +206,21 @@ public class VoceFrasiTest {
                 "remind me to call mom at 8 pm", "set a reminder to leave at seven thirty");
         en(Voce.Tipo.FERMA_TIMER, "stop the timer", "cancel the timer", "cancel timer");
         en(Voce.Tipo.FERMA_SVEGLIA, "turn off the alarm", "cancel my alarm", "dismiss the alarm");
-        en(Voce.Tipo.SALUTO, "hello", "hi", "good morning", "how are you", "hey satori");
+        en(Voce.Tipo.SALUTO, "hello", "hi", "good evening", "how are you", "hey satori");
         en(Voce.Tipo.GRAZIE, "thanks", "thank you", "thank you very much", "great");
+
+        en(Voce.Tipo.BRIEFING, "good morning", "brief me", "daily briefing", "what's my day like", "good night", "i'm going to bed", "goodnight");
+        String[] noteEn = {"take a note", "note that", "write down", "make a note", "remind me to", "add to opifex", "jot down"};
+        String[] thingsEn = {"buy batteries", "call the dentist", "renew my passport", "fix the bike"};
+        for (String n : noteEn) for (String x : thingsEn) en(Voce.Tipo.NOTA, n + " " + x);
+        en(Voce.Tipo.NOTA, "add milk to my shopping list");
+        String[] wikiEn = {"who was", "who is", "what is", "tell me about", "search wikipedia for", "look up"};
+        String[] topicsEn = {"Leonardo da Vinci", "a black hole", "photosynthesis", "Napoleon", "the Colosseum"};
+        for (String w : wikiEn) for (String t : topicsEn) en(Voce.Tipo.WIKI, w + " " + t);
+        en(Voce.Tipo.WIKI, "who invented the telephone", "what does serendipity mean", "what's the capital of Australia");
+        en(Voce.Tipo.CONVERTI, "how many dollars is 50 euros", "convert 100 euros to dollars", "50 euros in pounds",
+                "how many kilometers is 10 miles", "convert 5 pounds to kilos", "30 celsius to fahrenheit", "how many grams in 3 ounces",
+                "what's 20 dollars in euros", "convert one point five liters to gallons", "100 kilometers per hour in miles per hour");
 
         System.out.println("frasi provate: " + provate + ", sbagliate: " + errori.size());
         for (String e : errori) System.out.println("  " + e);
@@ -213,9 +246,39 @@ public class VoceFrasiTest {
         assertEquals("mamma", VoceEn.capisci("call mom").chi);
         assertEquals(36.0, VoceEn.capisci("what's 12 times 3").risultato, 0.001);
         assertEquals("3471234", VoceEn.capisci("call three four seven one two three four").numero);
+        assertEquals(Voce.Tipo.NOTA, VoceEn.capisci("remind me to buy milk").tipo);
         c = VoceEn.capisci("remind me to buy milk at six pm");
         assertEquals(18, c.ora);
         assertEquals("buy milk", c.testo);
+    }
+
+    @Test public void conversioni() {
+        Voce.Comando c = Voce.capisci("quanti dollari sono 50 euro");
+        assertEquals("EUR", c.unitaDa);
+        assertEquals("USD", c.unitaA);
+        assertEquals(50.0, c.valore, 0.001);
+        c = Voce.capisci("10 miglia in chilometri");
+        assertEquals(16.09, Conversioni.converti(c.valore, c.unitaDa, c.unitaA), 0.01);
+        c = Voce.capisci("30 gradi in fahrenheit");
+        assertEquals(86.0, Conversioni.converti(c.valore, c.unitaDa, c.unitaA), 0.01);
+        c = Voce.capisci("uno virgola cinque chili in libbre");
+        assertEquals(1.5, c.valore, 0.001);
+        assertEquals(3.31, Conversioni.converti(c.valore, c.unitaDa, c.unitaA), 0.01);
+        c = VoceEn.capisci("convert 100 euros to pounds");
+        assertEquals("GBP", c.unitaA);
+        c = VoceEn.capisci("convert 5 pounds to kilos");
+        assertEquals("lb", c.unitaDa);
+        c = Voce.capisci("quanto vale il dollaro");
+        assertEquals("USD", c.unitaDa);
+        assertEquals("EUR", c.unitaA);
+        assertEquals("16,09 chilometri", Conversioni.descrivi(16.0934, "km"));
+        assertEquals(Voce.Tipo.METEO, Voce.capisci("quanti gradi ci sono").tipo);
+        assertEquals(Voce.Tipo.WIKI, Voce.capisci("chi era Leonardo da Vinci").tipo);
+        assertEquals("leonardo da vinci", Voce.capisci("chi era Leonardo da Vinci").testo);
+        assertEquals("buco nero", Voce.capisci("cos'è un buco nero").testo);
+        assertEquals("comprare il latte", Voce.capisci("ricordami di comprare il latte").testo);
+        assertEquals(Voce.Tipo.NOTA, Voce.capisci("ricordami di comprare il latte").tipo);
+        assertEquals(Voce.Tipo.RICORDA, Voce.capisci("ricordami di comprare il latte alle sei").tipo);
     }
 
     @Test public void dettagliItaliano() {

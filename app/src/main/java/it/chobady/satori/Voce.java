@@ -18,7 +18,8 @@ final class Voce {
     enum Tipo { CHIAMA, MESSAGGIO, TIMER, SVEGLIA, APRI, PLAY, PAUSA, AVANTI, INDIETRO, VOLUME_SU, VOLUME_GIU,
         ORA, DATA, METEO, IMPEGNI,
         TORCIA, NON_DISTURBARE, BATTERIA, LEGGI_MESSAGGI, CALCOLO, MONETA, DADO, CASUALE, NAVIGA, FOTO,
-        RICORDA, FERMA_TIMER, FERMA_SVEGLIA, SALUTO, GRAZIE, POMODORO, BOH }
+        RICORDA, FERMA_TIMER, FERMA_SVEGLIA, SALUTO, GRAZIE, POMODORO,
+        NOTA, WIKI, CONVERTI, BRIEFING, BOH }
 
     /** Canale del messaggio: deciso dalla voce ("su whatsapp", "un sms") o lasciato a Satori. */
     static final String WA = "whatsapp", SMS = "sms";
@@ -36,6 +37,8 @@ final class Voce {
         int acceso = -1;      // torcia / non disturbare: 1 accendi, 0 spegni, -1 cambia
         double risultato = Double.NaN; // calcolo
         int da = 1, a = 100;  // numero a caso
+        double valore;        // conversioni: quanto
+        String unitaDa, unitaA; // conversioni: codici (EUR, USD, km, mi…)
         final String frase;
 
         Comando(Tipo t, String frase) { this.tipo = t; this.frase = frase; }
@@ -96,9 +99,12 @@ final class Voce {
         Comando c;
         if (s.isEmpty()) return new Comando(norm(frase).isEmpty() ? Tipo.BOH : Tipo.SALUTO, frase);
         if ((c = cortesie(s, frase)) != null) return c;
+        if ((c = wiki(s, frase)) != null) return c;
         if ((c = ricorda(s, frase)) != null) return c;
+        if ((c = nota(s, frase)) != null) return c;
         if ((c = ferma(s, frase)) != null) return c;
         if ((c = extra(s, frase)) != null) return c;
+        if ((c = converti(s, frase)) != null) return c;
         if ((c = calcolo(s, frase)) != null) return c;
         if ((c = domanda(s, frase)) != null) return c;
         if ((c = musica(s, frase)) != null) return c;
@@ -112,7 +118,15 @@ final class Voce {
 
     // --- saluti e cortesie ---
     private static Comando cortesie(String s, String frase) {
-        String[] saluti = {"ciao", "buongiorno", "buonasera", "buonanotte", "salve", "come stai", "come va", "tutto bene",
+        String[] mattina = {"buongiorno", "buondi", "briefing", "riepilogo", "il riepilogo", "dammi il riepilogo", "fammi il riepilogo",
+                "riepilogo della giornata", "riepilogo di oggi", "aggiornami", "fammi il punto", "fammi il punto della situazione",
+                "com e la giornata", "com e la giornata di oggi", "cosa mi aspetta oggi", "che giornata e oggi", "novita di oggi",
+                "buongiorno satori", "giorno"};
+        String[] sera = {"buonanotte", "notte", "vado a dormire", "vado a letto", "sto andando a letto", "sto andando a dormire",
+                "me ne vado a letto", "a letto", "nanna", "si va a nanna", "buonanotte satori", "e ora di dormire", "riepilogo della sera"};
+        for (String x : mattina) if (s.equals(x)) { Comando c = new Comando(Tipo.BRIEFING, frase); c.giorno = 0; return c; }
+        for (String x : sera) if (s.equals(x)) { Comando c = new Comando(Tipo.BRIEFING, frase); c.giorno = 1; return c; }
+        String[] saluti = {"ciao", "buonasera", "salve", "come stai", "come va", "tutto bene",
                 "ci sei", "mi senti", "sei li", "chi sei", "come ti chiami"};
         String[] grazie = {"grazie", "grazie mille", "ti ringrazio", "perfetto grazie", "ok grazie", "bravo", "brava", "ottimo",
                 "perfetto", "va bene grazie", "sei grande"};
@@ -165,6 +179,14 @@ final class Voce {
             }
         }
         if (s.startsWith("avvisami")) return null; // "avvisami tra" lo gestisce il timer
+        // "ricordami di comprare il latte" senza un quando: diventa un pensiero per Opifex
+        if (s.startsWith("ricordami") || s.startsWith("ricordati")) {
+            String t = cut2(r, "di", "che");
+            if (t.isEmpty()) return null;
+            Comando n = new Comando(Tipo.NOTA, frase);
+            n.testo = t;
+            return n;
+        }
         return null;
     }
 
@@ -310,6 +332,58 @@ final class Voce {
             b.append(n);
         }
         return b.length() >= 3 ? b.toString() : null;
+    }
+
+    // --- note per Opifex: "annota idea per l'app", "segna di chiamare il dentista" ---
+    private static Comando nota(String s, String frase) {
+        String r = cut(s, "prendi nota che", "prendi nota di", "prendi nota", "prendi un appunto", "annota che", "annotami", "annota",
+                "annotati", "appunta", "appuntati", "appuntami", "segnati che", "segnati", "segnami", "segna che", "segna",
+                "scrivi una nota", "scrivimi una nota", "fai una nota", "crea una nota", "nuova nota", "aggiungi una nota", "nota che",
+                "nota", "un pensiero", "pensiero", "idea", "ho un idea", "mi e venuta un idea", "manda a opifex", "invia a opifex",
+                "aggiungi a opifex", "metti in opifex", "metti su opifex", "salva in opifex", "salva su opifex", "scrivi su opifex",
+                "opifex", "salva");
+        if (r == null) {
+            // "aggiungi il latte alla lista della spesa", "metti le pile tra le cose da comprare"
+            String x = " " + s + " ";
+            if (startsWithAny(s, "aggiungi", "metti", "inserisci") && (x.contains(" lista ") || x.contains(" opifex ")
+                    || x.contains(" cose da fare ") || x.contains(" cose da comprare ") || x.contains(" spesa ") || x.contains(" da comprare "))) {
+                r = s;
+            } else {
+                return null;
+            }
+        }
+        r = cut2(r, "di", "che", "su opifex", "in opifex");
+        r = taglia(r, " su opifex", " in opifex", " a opifex");
+        if (r.isEmpty()) return null;
+        Comando c = new Comando(Tipo.NOTA, frase);
+        c.testo = r;
+        return c;
+    }
+
+    // --- Wikipedia: "chi era Leonardo da Vinci", "cos'è un buco nero" ---
+    private static Comando wiki(String s, String frase) {
+        String r = cut(s, "chi e stato", "chi e stata", "chi erano", "chi era", "chi sono", "chi e", "che cos e", "che cosa e",
+                "che cosa sono", "cos e", "cosa e", "cosa sono", "cos erano", "cosa erano", "cosa era", "che cosa era",
+                "dimmi qualcosa su", "dimmi qualcosa di", "dimmi qualcosa sul", "dimmi qualcosa sulla", "dimmi qualcosa sugli",
+                "parlami di", "parlami del", "parlami della", "parlami dello", "parlami dei", "parlami delle", "parlami degli",
+                "cerca su wikipedia", "cerca in wikipedia", "wikipedia", "cosa dice wikipedia su", "cosa significa", "che significa",
+                "cosa vuol dire", "che vuol dire", "spiegami", "spiegami cos e", "spiegami cosa e", "quando e nato", "quando e nata",
+                "quando e morto", "quando e morta", "dove e nato", "dove e nata", "chi ha inventato", "chi ha scoperto",
+                "chi ha scritto", "chi ha dipinto", "chi ha fondato", "qual e la capitale del", "qual e la capitale della",
+                "qual e la capitale dell", "qual e la capitale di", "capitale del", "capitale della", "capitale di");
+        if (r == null) return null;
+        String q = cut2(r, "il", "lo", "la", "i", "gli", "le", "l", "un", "uno", "una", "dei", "degli", "delle", "del", "della");
+        if (q.isEmpty() || q.equals("questo") || q.equals("questa") || q.equals("tu")) return null;
+        // "chi ha inventato il telefono": cerco "telefono invenzione"; per le capitali cerco il paese
+        Comando c = new Comando(Tipo.WIKI, frase);
+        c.testo = q;
+        return c;
+    }
+
+    // --- conversioni: "quanti dollari sono 50 euro", "10 miglia in chilometri", "cambio euro sterlina" ---
+    private static Comando converti(String s, String frase) {
+        Comando c = new Comando(Tipo.CONVERTI, frase);
+        return Conversioni.capisci(s, false, c) ? c : null;
     }
 
     // --- domande: ora, data, meteo, impegni ---

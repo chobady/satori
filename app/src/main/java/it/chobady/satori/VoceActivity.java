@@ -363,6 +363,10 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             case POMODORO: pomodoro(); break;
             case SALUTO: di(saluto()); break;
             case GRAZIE: di("Figurati."); chiudiTra(1500); break;
+            case NOTA: nota(c.testo); break;
+            case WIKI: wikipedia(c.testo); break;
+            case CONVERTI: converti(c); break;
+            case BRIEFING: briefing(c.giorno == 1); break;
             case APRI: apri(c.chi); break;
             case PLAY: case PAUSA: case AVANTI: case INDIETRO: musica(c.tipo); break;
             case VOLUME_SU: volume(true); break;
@@ -388,7 +392,8 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         TextView ex = text("Prova con: «chiama mamma» · «scrivi a Marco che arrivo» · «timer di 5 minuti» · "
                 + "«sveglia alle 7 e mezza» · «ricordami di comprare il latte alle 6» · «apri Opifex» · «pausa» · «prossima» · "
                 + "«che tempo fa domani» · «leggi i messaggi» · «accendi la torcia» · «portami alla stazione» · "
-                + "«call mom» · «set a timer for ten minutes»", 14, Prefs.DIM, Prefs.LIGHT);
+                + "«buongiorno» · «buonanotte» · «chi era Leonardo da Vinci» · «quanti dollari sono 50 euro» · "
+                + "«annota: idea per Opifex…» · «call mom» · «set a timer for ten minutes»", 14, Prefs.DIM, Prefs.LIGHT);
         scelte.addView(ex);
     }
 
@@ -427,24 +432,236 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
     }
 
     private void impegni(int giorno) {
+        di(impegniTesto(giorno, true));
+        avvisaVoce();
+    }
+
+    /** "Hai 2 impegni: 15:00 dentista; 18:00 palestra." */
+    private String impegniTesto(int giorno, boolean prossimo) {
         List<String> tutti = Glance.nextEvents(this, 30);
         String chiave = giorno == 0 ? "oggi" : giorno == 1 ? "domani" : null;
         List<String> scelti = new ArrayList<>();
         for (String e : tutti) if (chiave == null || e.startsWith(chiave)) scelti.add(e);
+        String quando = giorno == 0 ? "Oggi" : "Domani";
         if (scelti.isEmpty()) {
-            String prossimo = tutti.isEmpty() ? null : tutti.get(0);
-            di((giorno == 0 ? "Oggi" : "Domani") + " non hai impegni." + (prossimo != null ? " Il prossimo: " + prossimo + "." : ""));
-        } else {
-            StringBuilder b = new StringBuilder();
-            b.append(scelti.size() == 1 ? "Hai un impegno: " : "Hai " + scelti.size() + " impegni: ");
-            for (int i = 0; i < Math.min(5, scelti.size()); i++) {
-                String e = scelti.get(i);
-                if (chiave != null && e.startsWith(chiave)) e = e.substring(chiave.length()).trim();
-                b.append(i == 0 ? "" : "; ").append(e);
-            }
-            di(b.append(".").toString());
+            String p = prossimo && !tutti.isEmpty() ? tutti.get(0) : null;
+            return quando + " non hai impegni." + (p != null ? " Il prossimo: " + p + "." : "");
         }
-        avvisaVoce();
+        StringBuilder b = new StringBuilder(quando + (scelti.size() == 1 ? " hai un impegno: " : " hai " + scelti.size() + " impegni: "));
+        for (int i = 0; i < Math.min(5, scelti.size()); i++) {
+            String e = scelti.get(i);
+            if (chiave != null && e.startsWith(chiave)) e = e.substring(chiave.length()).trim();
+            b.append(i == 0 ? "" : "; ").append(e);
+        }
+        return b.append(".").toString();
+    }
+
+    // --- briefing del mattino e della sera ---
+
+    private void briefing(boolean sera) {
+        azione.setText("preparo il riepilogo…");
+        new Thread(() -> {
+            if (Glance.weatherStale(this)) { try { Glance.refreshWeather(this); } catch (Exception ignored) { } }
+            try { Glance.refreshOpifex(this); } catch (Exception ignored) { }
+            String testo = sera ? briefingSera() : briefingMattina();
+            main.post(() -> { if (!isFinishing()) { di(testo); avvisaVoce(); } });
+        }, "voce-briefing").start();
+    }
+
+    private String briefingMattina() {
+        int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        StringBuilder b = new StringBuilder(h < 12 ? "Buongiorno! " : h < 18 ? "Ciao! " : "Buonasera! ");
+        b.append("Sono le ").append(new java.text.SimpleDateFormat("H:mm", Locale.ITALIAN).format(new java.util.Date()))
+                .append(" di ").append(new java.text.SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN).format(new java.util.Date())).append(". ");
+        String meteo = Glance.meteoParlato(this, 0);
+        if (meteo != null) b.append(meteo).append(' ');
+        b.append(impegniTesto(0, false)).append(' ');
+        b.append(riassuntoNotifiche());
+        return b.toString().trim();
+    }
+
+    private String briefingSera() {
+        StringBuilder b = new StringBuilder("Buonanotte! ");
+        if (Stats.granted(this)) {
+            long ms = Stats.day(this, 0).screenMs;
+            if (ms >= 60_000) b.append("Oggi hai usato il telefono per ").append(durataTesto((int) (ms / 1000) / 60 * 60)).append(". ");
+        }
+        b.append(prossimaSveglia()).append(' ');
+        String meteo = Glance.meteoParlato(this, 1);
+        if (meteo != null) b.append(meteo).append(' ');
+        b.append(impegniTesto(1, false)).append(' ');
+        // la sera il telefono si zittisce
+        int f = NotifService.filter();
+        if (f == android.service.notification.NotificationListenerService.INTERRUPTION_FILTER_ALL
+                && NotifService.setFilter(android.service.notification.NotificationListenerService.INTERRUPTION_FILTER_PRIORITY)) {
+            b.append("Ho attivato il non disturbare.");
+        }
+        return b.toString().trim();
+    }
+
+    private String prossimaSveglia() {
+        try {
+            android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
+            android.app.AlarmManager.AlarmClockInfo n = am == null ? null : am.getNextAlarmClock();
+            if (n == null) return "Non hai sveglie impostate.";
+            long t = n.getTriggerTime();
+            if (t - System.currentTimeMillis() > 36 * 3600_000L) return "Domani non suona nessuna sveglia.";
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            cal.setTimeInMillis(t);
+            boolean domani = cal.get(java.util.Calendar.DAY_OF_YEAR) != java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR);
+            return "La sveglia suona " + (domani ? "domani " : "") + "alle " + new java.text.SimpleDateFormat("H:mm", Locale.ITALIAN).format(new java.util.Date(t)) + ".";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** "Hai 3 notifiche, da Marco, Giulia e Opifex." */
+    private String riassuntoNotifiche() {
+        if (!NotifService.connected()) return "";
+        List<android.service.notification.StatusBarNotification> l = Notifs.visible(this);
+        if (l.isEmpty()) return "Nessun messaggio nuovo.";
+        List<String> chi = new ArrayList<>();
+        for (android.service.notification.StatusBarNotification sbn : l) {
+            String w = Notifs.who(sbn);
+            if (w.isEmpty()) w = Prefs.label(this, sbn.getPackageName());
+            if (!chi.contains(w)) chi.add(w);
+            if (chi.size() >= 4) break;
+        }
+        String elenco = chi.size() == 1 ? chi.get(0) : String.join(", ", chi.subList(0, chi.size() - 1)) + " e " + chi.get(chi.size() - 1);
+        return (l.size() == 1 ? "Hai una notifica, da " : "Hai " + l.size() + " notifiche, da ") + elenco + ".";
+    }
+
+    // --- note in Opifex ---
+
+    private void nota(String testo) {
+        if (testo == null || testo.isEmpty()) { di("Cosa devo annotare?"); return; }
+        if (Integrations.opifexToken(this).isEmpty()) {
+            di("Per mandare le note a Opifex mi serve il suo codice: inseriscilo nelle impostazioni di Satori.");
+            return;
+        }
+        azione.setText("lo mando a Opifex…");
+        final String t = Voce.maiuscola(testo);
+        new Thread(() -> {
+            String r = Integrations.inviaOpifex(this, t);
+            String detto = r;
+            if (r.startsWith("{")) {
+                try {
+                    JSONObject o = new JSONObject(r);
+                    detto = o.optString("message", o.optString("messaggio", o.optString("summary", "")));
+                } catch (Exception ignored) { detto = ""; }
+                if (detto.isEmpty()) detto = "Fatto, è in Opifex.";
+            } else if (r.length() > 160) {
+                detto = "Fatto, è in Opifex.";
+            }
+            final String out = detto;
+            main.post(() -> { if (!isFinishing()) { di(out); chiudiTra(2500); } });
+        }, "voce-opifex").start();
+    }
+
+    // --- Wikipedia ---
+
+    private void wikipedia(String cosa) {
+        azione.setText("cerco su Wikipedia…");
+        new Thread(() -> {
+            String r;
+            try { r = riassuntoWikipedia(cosa); }
+            catch (Exception e) { r = null; }
+            final String out = r != null ? r : "Non ho trovato niente su «" + cosa + "».";
+            main.post(() -> { if (!isFinishing()) { di(out); avvisaVoce(); } });
+        }, "voce-wiki").start();
+    }
+
+    /** Cerca su it.wikipedia e ritorna le prime due frasi del riassunto della voce migliore. */
+    static String riassuntoWikipedia(String cosa) throws Exception {
+        String cerca = rete("https://it.wikipedia.org/w/api.php?action=query&list=search&format=json&utf8=1&srlimit=4&srsearch="
+                + Uri.encode(cosa));
+        org.json.JSONArray ris = new JSONObject(cerca).getJSONObject("query").getJSONArray("search");
+        for (int i = 0; i < ris.length(); i++) {
+            String titolo = ris.getJSONObject(i).getString("title");
+            JSONObject sum = new JSONObject(rete("https://it.wikipedia.org/api/rest_v1/page/summary/" + Uri.encode(titolo.replace(' ', '_'))));
+            if ("disambiguation".equals(sum.optString("type"))) continue;
+            String ex = sum.optString("extract", "").replaceAll("\\[[^\\]]*\\]", "").trim();
+            if (ex.isEmpty()) continue;
+            return primeFrasi(ex, 2, 420);
+        }
+        return null;
+    }
+
+    static String primeFrasi(String t, int n, int max) {
+        StringBuilder b = new StringBuilder();
+        int frasi = 0, i = 0;
+        while (i < t.length() && frasi < n) {
+            int p = t.indexOf(". ", i);
+            if (p < 0) { b.append(t.substring(i)); break; }
+            b.append(t, i, p + 1).append(' ');
+            i = p + 2;
+            frasi++;
+        }
+        String out = b.toString().trim();
+        if (out.length() > max) {
+            int cut = out.lastIndexOf(' ', max);
+            out = out.substring(0, cut > 0 ? cut : max) + "…";
+        }
+        return out;
+    }
+
+    // --- cambi e conversioni ---
+
+    private void converti(Voce.Comando c) {
+        Conversioni.Unita da = Conversioni.unita(c.unitaDa);
+        if (da == null) { di("Non ho capito le unità."); return; }
+        if (!da.categoria.equals(Conversioni.VAL)) {
+            double v = Conversioni.converti(c.valore, c.unitaDa, c.unitaA);
+            if (Double.isNaN(v)) { di("Non so convertire queste unità."); return; }
+            di(Conversioni.descrivi(c.valore, c.unitaDa) + " sono " + Conversioni.descrivi(v, c.unitaA) + ".");
+            return;
+        }
+        azione.setText("controllo il cambio…");
+        new Thread(() -> {
+            String out;
+            try {
+                double tasso = cambio(c.unitaDa, c.unitaA);
+                double v = c.valore * tasso;
+                out = Conversioni.descrivi(c.valore, c.unitaDa) + " sono " + Conversioni.descrivi(v, c.unitaA) + ".";
+                if (Math.abs(c.valore - 1) > 1e-9) out += " Un " + Conversioni.unita(c.unitaDa).nome + " vale " + Conversioni.descrivi(tasso, c.unitaA) + ".";
+            } catch (Exception e) {
+                out = "Non riesco a leggere il cambio adesso: serve internet.";
+            }
+            final String o = out;
+            main.post(() -> { if (!isFinishing()) di(o); });
+        }, "voce-cambio").start();
+    }
+
+    /** Tasso di cambio BCE (Frankfurter, gratuito e senza account). */
+    static double cambio(String da, String a) throws Exception {
+        if (da.equals(a)) return 1;
+        try {
+            JSONObject o = new JSONObject(rete("https://api.frankfurter.dev/v2/rate/" + da + "/" + a));
+            double r = o.optDouble("rate", Double.NaN);
+            if (!Double.isNaN(r)) return r;
+        } catch (Exception ignored) { }
+        JSONObject o = new JSONObject(rete("https://api.frankfurter.dev/v1/latest?base=" + da + "&symbols=" + a));
+        return o.getJSONObject("rates").getDouble(a);
+    }
+
+    /** GET semplice, con un nome per Satori (Wikipedia lo chiede). */
+    static String rete(String url) throws Exception {
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+        c.setConnectTimeout(10000);
+        c.setReadTimeout(15000);
+        c.setRequestProperty("User-Agent", "Satori/" + "1 (https://github.com/chobady/satori)");
+        c.setRequestProperty("Accept", "application/json");
+        int code = c.getResponseCode();
+        if (code != 200) throw new java.io.IOException("HTTP " + code);
+        try (java.io.InputStream in = c.getInputStream()) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return out.toString("UTF-8");
+        } finally {
+            c.disconnect();
+        }
     }
 
     // --- chiamate ---

@@ -2,6 +2,14 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.5.0
+- **Briefing del mattino**: «buongiorno» (o «riepilogo», «cosa mi aspetta oggi») → ora, meteo di oggi, impegni e chi ti ha scritto.
+- **Briefing della sera**: «buonanotte» (o «vado a letto») → quanto hai usato il telefono oggi, a che ora suona la sveglia, meteo e impegni di domani; attiva il non disturbare.
+- **Note dirette in Opifex**: «annota…», «segna…», «prendi nota che…», «aggiungi il latte alla lista della spesa», «ricordami di…» (senza un orario) vanno dritte in Opifex, che le ordina con Gemini. Usa lo stesso codice di Opifex già impostato in Satori.
+- **Wikipedia a voce**: «chi era…», «cos'è…», «parlami di…», «quando è nato…», «cosa significa…» → le prime frasi della voce di Wikipedia, lette ad alta voce.
+- **Cambi e conversioni**: «quanti dollari sono 50 euro», «quanto vale la sterlina» (tassi BCE da Frankfurter), «10 miglia in chilometri», «30 gradi in fahrenheit», «3 tazze in millilitri», «100 km orari in miglia orarie»… Anche in inglese.
+- Test automatico ora su oltre 2000 frasi.
+
 ## 1.4.0
 - **L'assistente capisce anche l'inglese**: un secondo modello vocale (circa 40 MB, si aggiunge con un tocco dalla schermata dell'assistente) ascolta insieme all'italiano; vince l'interpretazione più sensata. Le risposte restano in italiano. Si spegne da Impostazioni › «L'assistente capisce anche l'inglese».
 - **Molte più frasi** (provate con un test automatico su oltre 1800 frasi, italiano e inglese): sinonimi per chiamate, messaggi, timer, sveglie, app e musica; si può dire il numero di telefono a voce.
