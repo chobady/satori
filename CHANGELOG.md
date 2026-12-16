@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.7.1
+- **Tocco sul lettore musicale** (schermata di blocco): sblocca e apre l'app che sta suonando, direttamente sul brano se l'app lo permette. I comandi e la barra di avanzamento funzionano come prima.
+
 ## 1.7.0
 - **Avviso sulle app che distraggono**: dopo 10 minuti di fila su Instagram, TikTok, YouTube e simili compare una schermata «Sei su … da 10 minuti» con «Basta, chiudi» (torna alla home) o «ancora 5 minuti». Durante un pomodoro o con IPERZEN quelle app non si aprono proprio. Le app si scelgono in Impostazioni › «Quali app» (la prima volta Satori propone quelle tipiche già installate); il tempo si cambia (5–45 minuti). Usa il servizio di accessibilità di Satori, lo stesso del doppio volume giù: vede solo il nome dell'app in primo piano, non legge lo schermo.
 - **Lettore musicale**: più compatto (una riga con copertina, titolo e comandi; sotto la barra con i tempi), più vicino ai bordi, **in fondo alla schermata di blocco**. Tolto dalla home.

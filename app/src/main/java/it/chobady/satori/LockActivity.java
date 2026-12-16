@@ -328,7 +328,8 @@ public class LockActivity extends Base {
     /** Riquadro musica: copertina, titolo, artista e ⏮ ▶/⏸ ⏭. */
     private void renderMusic() {
         musicBox.removeAllViews();
-        View card = musicCard(Music.current(this), this::renderMusic, null);
+        final android.media.session.MediaController mc = Music.current(this);
+        View card = musicCard(mc, this::renderMusic, mc == null ? null : v -> apriLettore(mc));
         musicBox.setVisibility(card == null ? View.GONE : View.VISIBLE);
         if (card != null) musicBox.addView(card);
     }
@@ -444,6 +445,40 @@ public class LockActivity extends Base {
         } else {
             then.run();
             finishQuietly();
+        }
+    }
+
+    /** Tocco sul lettore: sblocca e apre l'app che sta suonando (sulla sua schermata del brano, se la offre). */
+    private void apriLettore(android.media.session.MediaController mc) {
+        final String pkg = mc.getPackageName();
+        final android.app.PendingIntent pi = mc.getSessionActivity();
+        Runnable apri = () -> {
+            boolean ok = false;
+            if (pi != null) {
+                try {
+                    if (Build.VERSION.SDK_INT >= 34) {
+                        android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+                        o.setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                        pi.send(this, 0, null, null, null, null, o.toBundle());
+                    } else {
+                        pi.send();
+                    }
+                    ok = true;
+                } catch (Exception ignored) { }
+            }
+            if (!ok) {
+                Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+                if (i != null) try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
+            }
+            finishQuietly();
+        };
+        KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && km != null && km.isKeyguardLocked()) {
+            km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+                @Override public void onDismissSucceeded() { apri.run(); }
+            });
+        } else {
+            apri.run();
         }
     }
 

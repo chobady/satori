@@ -140,7 +140,15 @@ final class GlassPlayer extends FrameLayout {
         a.setEllipsize(TextUtils.TruncateAt.END);
         a.setPadding(0, dp(1), 0, 0);
         info.addView(a);
-        if (onInfo != null) info.setOnClickListener(onInfo);
+        // tutto il riquadro (tranne comandi e barra) apre l'app che sta suonando
+        if (onInfo != null) {
+            setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                v.animate().scaleX(0.98f).scaleY(0.98f).setDuration(80)
+                        .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(140).start()).start();
+                onInfo.onClick(v);
+            });
+        }
         top.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         final String pkg = mc.getPackageName();
