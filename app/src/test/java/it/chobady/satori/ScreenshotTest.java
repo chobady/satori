@@ -145,7 +145,13 @@ public class ScreenshotTest {
         Context c = RuntimeEnvironment.getApplication();
         android.media.session.MediaSession ses = new android.media.session.MediaSession(c, "demo");
         Bitmap art = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
-        new Canvas(art).drawColor(0xFFB0573A);
+        Canvas ac = new Canvas(art);
+        android.graphics.Paint gp = new android.graphics.Paint();
+        gp.setShader(new android.graphics.LinearGradient(0, 0, 300, 300, 0xFFE0703A, 0xFF3A2A7A, android.graphics.Shader.TileMode.CLAMP));
+        ac.drawRect(0, 0, 300, 300, gp);
+        gp.setShader(null);
+        gp.setColor(0x66FFFFFF);
+        ac.drawCircle(190, 120, 70, gp);
         ses.setMetadata(new android.media.MediaMetadata.Builder()
                 .putString(android.media.MediaMetadata.METADATA_KEY_TITLE, "Teardrop")
                 .putString(android.media.MediaMetadata.METADATA_KEY_ARTIST, "Massive Attack")
@@ -154,13 +160,15 @@ public class ScreenshotTest {
                 .setState(android.media.session.PlaybackState.STATE_PLAYING, 0, 1f).build());
         android.media.session.MediaController mc = new android.media.session.MediaController(c, ses.getSessionToken());
         android.media.MediaMetadata md = new android.media.MediaMetadata.Builder()
+                .putLong(android.media.MediaMetadata.METADATA_KEY_DURATION, 330_000)
                 .putString(android.media.MediaMetadata.METADATA_KEY_TITLE, "Teardrop")
                 .putString(android.media.MediaMetadata.METADATA_KEY_ARTIST, "Massive Attack")
                 .putBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART, art).build();
         org.robolectric.shadows.ShadowMediaController smc = shadowOf(mc);
         smc.setMetadata(md);
         smc.setPlaybackState(new android.media.session.PlaybackState.Builder()
-                .setState(android.media.session.PlaybackState.STATE_PLAYING, 0, 1f).build());
+                .setActions(android.media.session.PlaybackState.ACTION_SEEK_TO)
+                .setState(android.media.session.PlaybackState.STATE_PLAYING, 112_000, 0f).build());
         smc.setPackageName("com.apple.android.music");
         try {
             SettingsActivity a = Robolectric.buildActivity(SettingsActivity.class).setup().get();

@@ -167,6 +167,8 @@ abstract class Base extends Activity {
         CharSequence title = md.getText(android.media.MediaMetadata.METADATA_KEY_TITLE);
         CharSequence artist = md.getText(android.media.MediaMetadata.METADATA_KEY_ARTIST);
         if (android.text.TextUtils.isEmpty(title)) return null;
+        // tema classico: lettore "glass" con barra di avanzamento; il tema terminale tiene il suo riquadro
+        if (!Prefs.TERMINAL) return new GlassPlayer(this, mc, after, onInfo);
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.HORIZONTAL);

@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.6.0
+- **Lettore musicale nuovo, stile "glass"** (tema classico, home e schermata di blocco): vetro smerigliato con la copertina sfocata dietro, bordo e riflesso di luce, titolo che scorre se è lungo, **barra di avanzamento** con tempo trascorso e mancante (si trascina per spostarsi nel brano), tasto play in un disco di vetro. Si aggiorna da solo mentre la guardi. Il tema terminale tiene il suo riquadro.
+
 ## 1.5.0
 - **Briefing del mattino**: «buongiorno» (o «riepilogo», «cosa mi aspetta oggi») → ora, meteo di oggi, impegni e chi ti ha scritto.
 - **Briefing della sera**: «buonanotte» (o «vado a letto») → quanto hai usato il telefono oggi, a che ora suona la sveglia, meteo e impegni di domani; attiva il non disturbare.
