@@ -2,6 +2,10 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.8.0
+- **Fasce orarie nelle Statistiche**: nuova sezione «quando l'hai usato di più» con un grafico a 24 barrette (una per ora, le più usate in bianco pieno) e le fasce più intense della giornata, per esempio «tra le 21 e le 23 · 1h 5m». Le ore vengono salvate insieme alla copia del giorno, così restano anche per i giorni passati.
+- **«Buonanotte»**: il briefing della sera ora dice anche in che fascia hai usato di più il telefono.
+
 ## 1.7.2
 - **Assistente vocale**: un piccolo bip quando inizia ad ascoltare.
 - **Pagamenti Curve → Salvadanaio**: aprendo Salvadanaio da Satori (o dalla notifica di Curve) si apre «Nuova spesa» con **solo l'importo** (e la data) già scritti; cosa, categoria e il resto li completi tu. Niente più movimenti "da confermare". Se ci sono più pagamenti, arrivano uno alla volta.

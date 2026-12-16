@@ -34,6 +34,46 @@ final class Stats {
         long screenMs;                       // escluse le app escluse
         int screenOns = -1, unlocks = -1;    // -1 = non disponibile
         Map<String, Long> perApp = new HashMap<>();
+        long[] perOra = new long[24];        // tempo schermo per ora del giorno (vuoto se non disponibile)
+    }
+
+    /** Una fascia oraria di uso intenso: dalle [da] alle [a] (ore intere), con il tempo totale. */
+    static final class Fascia {
+        final int da, a;
+        final long ms;
+        Fascia(int da, int a, long ms) { this.da = da; this.a = a; this.ms = ms; }
+    }
+
+    static boolean haOre(Day d) {
+        for (long x : d.perOra) if (x > 0) return true;
+        return false;
+    }
+
+    /**
+     * Le fasce in cui hai usato di più il telefono (massimo [quante]): parte dall'ora più usata e
+     * la allarga alle ore vicine se sono almeno la metà, poi passa alla successiva.
+     */
+    static java.util.List<Fascia> fasce(Day d, int quante) {
+        long[] h = d.perOra.clone();
+        java.util.List<Fascia> out = new java.util.ArrayList<>();
+        while (out.size() < quante) {
+            int top = -1;
+            for (int i = 0; i < 24; i++) if (h[i] > 0 && (top < 0 || h[i] > h[top])) top = i;
+            if (top < 0 || h[top] < 5 * 60_000L) break; // sotto i 5 minuti non è una "fascia"
+            int da = top, a = top;
+            long soglia = h[top] / 2, tot = h[top];
+            while (da > 0 && h[da - 1] >= soglia && h[da - 1] >= 3 * 60_000L) { da--; tot += h[da]; }
+            while (a < 23 && h[a + 1] >= soglia && h[a + 1] >= 3 * 60_000L) { a++; tot += h[a]; }
+            for (int i = da; i <= a; i++) h[i] = 0;
+            out.add(new Fascia(da, a + 1, tot));
+        }
+        java.util.Collections.sort(out, (x, y) -> Long.compare(y.ms, x.ms));
+        return out;
+    }
+
+    /** "tra le 21 e le 23" */
+    static String fasciaTesto(Fascia f) {
+        return "tra le " + f.da + " e le " + (f.a == 24 ? "24" : String.valueOf(f.a));
     }
 
     private Stats() { }
@@ -129,6 +169,10 @@ final class Stats {
         // accensioni e sblocchi: se Android non li ha più, uso i contatori di Satori
         int ons = Math.max(Math.max(ev.screenOns, saved != null ? saved.screenOns : -1), sp(c).getInt("on_" + k, -1));
         int unl = Math.max(Math.max(ev.unlocks, saved != null ? saved.unlocks : -1), sp(c).getInt("un_" + k, -1));
+        if (!haOre(best)) {
+            if (haOre(ev)) best.perOra = ev.perOra;
+            else if (saved != null && haOre(saved)) best.perOra = saved.perOra;
+        }
         best.screenOns = Math.max(ons, 0);
         best.unlocks = Math.max(unl, 0);
         best.start = ev.start;
@@ -175,6 +219,11 @@ final class Stats {
             org.json.JSONObject apps = new org.json.JSONObject();
             for (Map.Entry<String, Long> a : d.perApp.entrySet()) if (a.getValue() >= 30_000) apps.put(a.getKey(), a.getValue());
             o.put("app", apps);
+            if (haOre(d)) {
+                org.json.JSONArray ore = new org.json.JSONArray();
+                for (long x : d.perOra) ore.put(x / 1000);
+                o.put("ore", ore);
+            }
             sp(c).edit().putString("giorno_" + k, o.toString()).apply();
         } catch (Exception ignored) { }
     }
@@ -193,6 +242,8 @@ final class Stats {
                 java.util.Iterator<String> it = apps.keys();
                 while (it.hasNext()) { String p = it.next(); d.perApp.put(p, apps.optLong(p)); }
             }
+            org.json.JSONArray ore = o.optJSONArray("ore");
+            if (ore != null && ore.length() == 24) for (int i = 0; i < 24; i++) d.perOra[i] = ore.optLong(i) * 1000;
             // se nel frattempo hai cambiato le app che non contano, ricalcolo il totale
             if (!d.perApp.isEmpty()) {
                 Set<String> excluded = excluded(c);
@@ -257,9 +308,9 @@ final class Stats {
                     open.put(key, t);
                 } else if (type == PAUSED || type == STOPPED) {
                     Long s = open.remove(key);
-                    if (s != null) add(d, pkg, s, t, start, end);
+                    if (s != null) add(d, pkg, s, t, start, end, excluded);
                 } else if (type == SCREEN_OFF || type == SHUTDOWN) {
-                    for (Map.Entry<String, Long> o : open.entrySet()) add(d, o.getKey().split("\\|")[0], o.getValue(), t, start, end);
+                    for (Map.Entry<String, Long> o : open.entrySet()) add(d, o.getKey().split("\\|")[0], o.getValue(), t, start, end, excluded);
                     open.clear();
                 } else if (type == SCREEN_ON && t >= start) {
                     ons++;
@@ -267,7 +318,7 @@ final class Stats {
                     unl++;
                 }
             }
-            for (Map.Entry<String, Long> o : open.entrySet()) add(d, o.getKey().split("\\|")[0], o.getValue(), end, start, end);
+            for (Map.Entry<String, Long> o : open.entrySet()) add(d, o.getKey().split("\\|")[0], o.getValue(), end, start, end, excluded);
         } catch (Exception ignored) { }
 
         for (Map.Entry<String, Long> a : d.perApp.entrySet()) {
@@ -286,11 +337,21 @@ final class Stats {
         return d;
     }
 
-    private static void add(Day d, String pkg, long a, long b, long start, long end) {
+    private static void add(Day d, String pkg, long a, long b, long start, long end, Set<String> excluded) {
         long from = Math.max(a, start), to = Math.min(b, end);
         if (to <= from) return;
         Long cur = d.perApp.get(pkg);
         d.perApp.put(pkg, (cur != null ? cur : 0L) + (to - from));
+        if (excluded.contains(pkg)) return;
+        // divido l'intervallo sulle ore del giorno
+        long t = from;
+        while (t < to) {
+            int ora = (int) Math.min(23, Math.max(0, (t - start) / 3600_000L));
+            long fineOra = start + (ora + 1) * 3600_000L;
+            long fino = ora == 23 ? to : Math.min(to, fineOra);
+            d.perOra[ora] += fino - t;
+            t = fino;
+        }
     }
 
     static String fmt(long ms) {

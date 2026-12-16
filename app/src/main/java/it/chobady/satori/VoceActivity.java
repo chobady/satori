@@ -496,7 +496,10 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         StringBuilder b = new StringBuilder("Buonanotte! ");
         if (Stats.granted(this)) {
             long ms = Stats.day(this, 0).screenMs;
+            Stats.Day oggi = Stats.day(this, 0);
             if (ms >= 60_000) b.append("Oggi hai usato il telefono per ").append(durataTesto((int) (ms / 1000) / 60 * 60)).append(". ");
+            List<Stats.Fascia> fs = Stats.fasce(oggi, 1);
+            if (!fs.isEmpty()) b.append("Soprattutto ").append(Stats.fasciaTesto(fs.get(0))).append(". ");
         }
         b.append(prossimaSveglia()).append(' ');
         String meteo = Glance.meteoParlato(this, 1);

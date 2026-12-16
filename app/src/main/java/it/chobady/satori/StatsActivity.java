@@ -113,6 +113,19 @@ public class StatsActivity extends Base {
         col.addView(text(countsLine(today), 15, Prefs.DIM, Prefs.LIGHT));
         col.addView(space(24));
 
+        // --- fasce orarie di oggi ---
+        if (Stats.haOre(today)) {
+            col.addView(text("quando l'hai usato di più", 15, Prefs.DIM, Prefs.LIGHT));
+            col.addView(space(8));
+            col.addView(new OreChart(this, today.perOra));
+            List<Stats.Fascia> fs = Stats.fasce(today, 3);
+            for (Stats.Fascia fa : fs) {
+                col.addView(row(Stats.fasciaTesto(fa), Stats.fmt(fa.ms), Prefs.FG));
+            }
+            if (fs.isEmpty()) col.addView(text("nessuna fascia sopra i 5 minuti: bene così.", 15, Prefs.DIM, Prefs.LIGHT));
+            col.addView(space(24));
+        }
+
         // --- app di oggi ---
         col.addView(text("app di oggi", 15, Prefs.DIM, Prefs.LIGHT));
         List<Map.Entry<String, Long>> apps = new ArrayList<>(today.perApp.entrySet());
