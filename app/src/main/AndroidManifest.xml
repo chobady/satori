@@ -233,6 +233,20 @@
             </intent-filter>
         </service>
 
+        <!-- doppio tocco su volume giù → assistente vocale -->
+        <service
+            android:name=".VolumeKeys"
+            android:label="Satori · doppio volume giù"
+            android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/satori_volume" />
+        </service>
+
         <service
             android:name=".NotifService"
             android:label="Satori"

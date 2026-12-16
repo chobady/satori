@@ -206,8 +206,16 @@ public class SettingsActivity extends Base {
             Assist.setTarget(this, targets.get((i + 1) % targets.size()));
             recreate();
         }));
-        TextView assistHint = text("Scegli Satori come «App assistente digitale». Poi in Impostazioni › Sistema › Gesti › "
-                + "«Tieni premuto il tasto di accensione» scegli l'assistente digitale. Funziona anche col tasto delle cuffie tenuto premuto.",
+        boolean vol = VolumeKeys.attivo(this);
+        col.addView(button(vol ? "Doppio tocco su volume giù → assistente ✓" : "Attiva il doppio tocco su volume giù  ›", v -> {
+            try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+            catch (Exception ignored) { }
+        }));
+        TextView assistHint = text("Doppio volume giù: in Accessibilità attiva «Satori · doppio volume giù». Se è grigio, prima vai in "
+                + "Impostazioni › App › Satori › ⋮ › «Consenti impostazioni con limitazioni». Funziona a schermo acceso.\n"
+                + "Tasto di accensione: scegli Satori come «App assistente digitale», poi in Impostazioni › Sistema › Gesti › "
+                + "«Tieni premuto il tasto di accensione» scegli l'assistente digitale invece del menu di spegnimento. "
+                + "Funziona anche col tasto delle cuffie tenuto premuto.",
                 13, Prefs.DIM, Prefs.LIGHT);
         assistHint.setPadding(dp(14), 0, 0, dp(8));
         col.addView(assistHint);

@@ -2,6 +2,10 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.2.0
+- **Doppio tocco su volume giù** apre l'assistente vocale (a schermo acceso). Si attiva da Impostazioni di Satori › «Attiva il doppio tocco su volume giù» (è un servizio di accessibilità che guarda solo quel tasto). Il primo tocco abbassa il volume come sempre, il secondo no, e il volume torna com'era.
+- Nelle Impostazioni, spiegato meglio come far aprire l'assistente al tasto di accensione tenuto premuto invece del menu di spegnimento.
+
 ## 1.1.0
 - **Assistente vocale** (tieni premuto il tasto di accensione, oppure Strumenti › assistente vocale). Capisce l'italiano **senza internet e senza Google**: il modello vocale (circa 48 MB) si scarica una volta sola al primo uso.
   - «chiama mamma», «telefona a Mario Rossi» → chiama dopo 2 secondi e mezzo (in tempo per annullare); se ci sono più contatti o più numeri, li mostra.
