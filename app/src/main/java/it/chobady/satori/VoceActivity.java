@@ -48,6 +48,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
     private TextView stato, detto, azione;
     private LinearLayout scelte;
     private Ascolto ascolto;
+    private AscoltoWhisper ascoltoW;
     private TextView inglese;
     private String ultimoParziale = "";
     private boolean gestito;
@@ -130,9 +131,13 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             return;
         }
         caricaContattiDopo();
+        if (usaWhisper()) { preparaWhisper(); return; }
         if (!VoceModel.pronto(this)) { proponiDownload(); return; }
         preparaEAscolta();
     }
+
+    /** Whisper (preciso) se è scaricato e scelto; altrimenti Vosk (veloce). */
+    private boolean usaWhisper() { return Whisper.attivo(this) && Whisper.pronto(this); }
 
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
@@ -153,6 +158,19 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
     }
 
     private void proponiDownload() {
+        if (Whisper.disponibile() && Whisper.attivo(this)) {
+            stato.setText("Prima volta: serve il modello per capire la voce");
+            detto.setText("Whisper capisce italiano e inglese molto bene: circa " + Whisper.MB
+                    + " MB, una volta sola (meglio col Wi-Fi). Poi funziona sempre senza internet.");
+            detto.setTextSize(Prefs.sz(18));
+            scelte.removeAllViews();
+            scelte.addView(button("Scarica Whisper", v -> scaricaWhisper(true)));
+            TextView leggero = text("oppure la versione leggera, meno precisa (" + (VoceModel.mb(VoceModel.IT)) + " MB)", 14, Prefs.DIM, Prefs.LIGHT);
+            leggero.setPadding(0, dp(12), 0, dp(4));
+            leggero.setOnClickListener(v -> { Whisper.setAttivo(this, false); scaricaModello(); });
+            scelte.addView(leggero);
+            return;
+        }
         boolean en = VoceModel.inglese(this);
         int mb = VoceModel.mb(VoceModel.IT) + (en ? VoceModel.mb(VoceModel.EN) : 0);
         stato.setText("Prima volta: servono i modelli per capire la voce");
@@ -195,12 +213,46 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
 
     private void aggiornaInglese() {
         if (inglese == null) return;
-        boolean serve = VoceModel.inglese(this) && VoceModel.pronto(this, VoceModel.IT) && !VoceModel.pronto(this, VoceModel.EN);
+        if (Whisper.disponibile() && Whisper.attivo(this) && !Whisper.pronto(this) && VoceModel.pronto(this, VoceModel.IT)) {
+            inglese.setVisibility(View.VISIBLE);
+            if (!scaricandoInglese) inglese.setText("+ riconoscimento molto più preciso, italiano e inglese (Whisper, " + Whisper.MB + " MB)");
+            return;
+        }
+        boolean serve = !usaWhisper() && VoceModel.inglese(this) && VoceModel.pronto(this, VoceModel.IT) && !VoceModel.pronto(this, VoceModel.EN);
         inglese.setVisibility(serve ? View.VISIBLE : View.GONE);
         if (serve && !scaricandoInglese) inglese.setText("+ capisci anche l'inglese (" + VoceModel.mb(VoceModel.EN) + " MB)");
     }
 
+    /** Scarica Whisper; [subito] = poi ascolta (prima volta), altrimenti resta un link in basso. */
+    private void scaricaWhisper(boolean subito) {
+        if (scaricandoInglese) return;
+        scaricandoInglese = true;
+        if (subito) { scelte.removeAllViews(); stato.setText("Scarico Whisper…"); }
+        else inglese.setText("scarico Whisper… 0%");
+        new Thread(() -> {
+            try {
+                Whisper.scarica(this, pc -> main.post(() -> {
+                    if (subito) detto.setText(pc + "%"); else inglese.setText("scarico Whisper… " + pc + "%");
+                }));
+                main.post(() -> {
+                    scaricandoInglese = false;
+                    if (subito) { detto.setTextSize(Prefs.sz(30)); detto.setText(""); preparaWhisper(); }
+                    else inglese.setText("Whisper pronto: dalla prossima frase ti capisco molto meglio");
+                    main.postDelayed(this::aggiornaInglese, 2500);
+                });
+            } catch (Exception e) {
+                main.post(() -> {
+                    scaricandoInglese = false;
+                    String m = "Whisper non scaricato (" + e.getMessage() + "): tocca per riprovare";
+                    if (subito) { stato.setText(m); scelte.removeAllViews(); scelte.addView(button("Riprova", v -> scaricaWhisper(true))); }
+                    else inglese.setText(m);
+                });
+            }
+        }, "voce-download-whisper").start();
+    }
+
     private void scaricaInglese() {
+        if (Whisper.disponibile() && Whisper.attivo(this) && !Whisper.pronto(this)) { scaricaWhisper(false); return; }
         if (scaricandoInglese) return;
         scaricandoInglese = true;
         inglese.setText("scarico l'inglese… 0%");
@@ -219,6 +271,82 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
                 });
             }
         }, "voce-download-en").start();
+    }
+
+    // ------------------------------------------------------------------ Whisper
+
+    private void preparaWhisper() {
+        stato.setText("un attimo…");
+        new Thread(() -> {
+            boolean ok = Whisper.carica(this);
+            main.post(() -> {
+                if (isFinishing()) return;
+                if (ok) { ascoltaWhisper(); return; }
+                // Whisper non parte: provo con Vosk, se c'è
+                if (VoceModel.pronto(this)) preparaEAscolta();
+                else { stato.setText("Whisper non si carica. Lo riscarico?"); scelte.removeAllViews();
+                    scelte.addView(button("Riscarica Whisper", v -> { Whisper.elimina(this); scaricaWhisper(true); })); }
+            });
+        }, "voce-whisper-carica").start();
+    }
+
+    private void ascoltaWhisper() {
+        if (isFinishing()) return;
+        fermaAscolto();
+        Parla.zitto();
+        gestito = false;
+        scelte.removeAllViews();
+        azione.setText("");
+        detto.setText("");
+        final AscoltoWhisper aw = new AscoltoWhisper(main, new AscoltoWhisper.Ascoltatore() {
+            @Override public void livello(float x) {
+                if (ascoltoW == null) return;
+                stato.setAlpha(0.45f + 0.55f * x);
+                stato.setText(x > 0.15f ? "● ti ascolto…" : "○ ti ascolto…");
+            }
+            @Override public void staCapendo() { stato.setAlpha(1f); stato.setText("sto capendo…"); }
+            @Override public void fine(Whisper.Risultato r) { ascoltoW = null; stato.setAlpha(1f); fineWhisper(r); }
+            @Override public void silenzio() { ascoltoW = null; stato.setAlpha(1f); VoceActivity.this.silenzio(); }
+            @Override public void errore(String m) { ascoltoW = null; stato.setAlpha(1f); VoceActivity.this.errore(m); }
+        }, suggerimento(), VoceModel.inglese(this), ASCOLTO_MS);
+        ascoltoW = aw;
+        stato.setText("○ ti ascolto…");
+        stato.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+        bip();
+        main.postDelayed(() -> { if (ascoltoW == aw) aw.avvia(); }, 230);
+    }
+
+    /** Whisper ha scritto la frase: la passo alle regole della sua lingua (e, se non capiscono, all'altra). */
+    private void fineWhisper(Whisper.Risultato r) {
+        if (gestito) return;
+        gestito = true;
+        stato.setText("");
+        boolean en = "en".equals(r.lingua);
+        Voce.Comando c = en ? VoceEn.capisci(r.testo) : Voce.capisci(r.testo);
+        if (c.tipo == Voce.Tipo.BOH) {
+            Voce.Comando altro = en ? Voce.capisci(r.testo) : VoceEn.capisci(r.testo);
+            if (altro.tipo != Voce.Tipo.BOH) c = altro;
+        }
+        detto.setText("«" + r.testo + "»");
+        esegui(c);
+    }
+
+    /** Suggerimento per Whisper: le parole dei comandi e i nomi che contano (contatti preferiti, le tue app). */
+    private String suggerimento() {
+        StringBuilder b = new StringBuilder("Satori: chiama, scrivi a, timer, sveglia, ricordami, apri Opifex, Dimmispensa, Salvadanaio.");
+        List<Contatto> l = contatti != null ? contatti : new ArrayList<>();
+        int n = 0;
+        StringBuilder nomi = new StringBuilder();
+        for (int pass = 0; pass < 2 && n < 40; pass++) {
+            for (Contatto k : l) {
+                if ((pass == 0) != k.preferito) continue;
+                if (nomi.length() > 0) nomi.append(", ");
+                nomi.append(k.nome);
+                if (++n >= 40 || nomi.length() > 500) break;
+            }
+        }
+        if (nomi.length() > 0) b.append(" Nomi: ").append(nomi).append('.');
+        return b.toString();
     }
 
     private void preparaEAscolta() {
@@ -279,6 +407,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
 
     private void riascolta() {
         annullaChiamata();
+        if (usaWhisper()) { preparaWhisper(); return; }
         if (!VoceModel.pronto(this)) return;
         preparaEAscolta();
     }
@@ -287,6 +416,10 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         if (ascolto != null) {
             ascolto.ferma();
             ascolto = null;
+        }
+        if (ascoltoW != null) {
+            ascoltoW.ferma();
+            ascoltoW = null;
         }
     }
 

@@ -21,7 +21,22 @@ final class VoceEn {
             "hey", "ok", "okay", "so", "um", "uh", "well", "could you", "can you", "would you", "will you", "i want to",
             "i d like to", "i would like to", "i need to", "i wanna", "let s", "lets", "go ahead and", "just", "quickly"};
 
+    /** Same as Voce.preparaIt, for English text written by Whisper ("$50", "7:30", "1,000", "1.5"). */
+    static String prepara(String f) {
+        if (f == null) return "";
+        f = f.replaceAll("\\$\\s?(\\d[\\d.,]*)", "$1 dollars").replaceAll("€\\s?(\\d[\\d.,]*)", "$1 euros")
+             .replaceAll("£\\s?(\\d[\\d.,]*)", "$1 pounds");
+        f = f.replace("$", " dollars ").replace("€", " euros ").replace("£", " pounds ").replace("%", " percent ")
+             .replace("°C", " celsius").replace("°F", " fahrenheit").replace("°", " degrees")
+             .replace("×", " times ").replace("÷", " divided by ").replace("+", " plus ");
+        f = f.replaceAll("\\b(\\d{1,2}):(\\d{2})\\b", "$1 $2");
+        f = f.replaceAll("(\\d),(\\d{3})(?!\\d)", "$1$2");
+        f = f.replaceAll("(\\d)\\.(\\d)", "$1 point $2");
+        return f;
+    }
+
     static Comando capisci(String frase) {
+        frase = prepara(frase);
         String s = norm(frase).replace(" o clock", "").replace(" oclock", "");
         boolean changed = true;
         while (changed) {

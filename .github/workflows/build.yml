@@ -32,6 +32,8 @@ jobs:
             && curl -fsSL -o app/src/main/assets/fonts/OFL.txt "https://raw.githubusercontent.com/google/fonts/main/ofl/notoemoji/OFL.txt" \
             || echo "Font non scaricato: Satori userà le emoji di sistema"
           ls -la app/src/main/assets/fonts
+      - name: Scarica whisper.cpp (riconoscimento vocale)
+        run: git clone --depth 1 --branch "v$(cat app/src/main/cpp/WHISPER_VERSION | tr -d '[:space:]')" https://github.com/ggml-org/whisper.cpp app/src/main/cpp/whisper.cpp
       - name: Leggi la versione
         run: echo "VER=$(cat VERSION | tr -d '[:space:]')" >> "$GITHUB_ENV"
       - name: Compila

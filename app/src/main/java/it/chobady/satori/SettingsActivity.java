@@ -202,6 +202,12 @@ public class SettingsActivity extends Base {
             Parla.setAttiva(this, !Parla.attiva(this));
             recreate();
         }));
+        if (Whisper.disponibile()) {
+            col.addView(button("Riconoscimento vocale: " + (Whisper.attivo(this) ? "Whisper (preciso)" : "Vosk (veloce)") + "  ⇄", v -> {
+                Whisper.setAttivo(this, !Whisper.attivo(this));
+                recreate();
+            }));
+        }
         col.addView(button("L'assistente capisce anche l'inglese: " + (VoceModel.inglese(this) ? "sì" : "no") + "  ⇄", v -> {
             VoceModel.setInglese(this, !VoceModel.inglese(this));
             recreate();

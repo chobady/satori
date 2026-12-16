@@ -2,6 +2,12 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.9.0
+- **Whisper nell'assistente**: il riconoscimento vocale ora può usare Whisper (whisper.cpp, tutto sul telefono): molto più preciso su nomi e frasi lunghe, capisce **italiano e inglese con un solo modello** (sceglie da solo la lingua) e conosce i nomi dei tuoi contatti preferiti. Il modello (circa 190 MB) si scarica una volta sola dal link in basso nella schermata dell'assistente. Capisce da solo quando hai finito di parlare; mentre parli il «●» segue la voce, poi «sto capendo…» per un paio di secondi.
+- Vosk resta come versione leggera: si sceglie in Impostazioni › «Riconoscimento vocale».
+- Le regole capiscono anche il testo scritto da Whisper: «7:30», «12,5 €», «$50», «5 × 3», «+39 347…».
+- L'APK è solo per telefoni a 64 bit (come il Pixel).
+
 ## 1.8.0
 - **Fasce orarie nelle Statistiche**: nuova sezione «quando l'hai usato di più» con un grafico a 24 barrette (una per ora, le più usate in bianco pieno) e le fasce più intense della giornata, per esempio «tra le 21 e le 23 · 1h 5m». Le ore vengono salvate insieme alla copia del giorno, così restano anche per i giorni passati.
 - **«Buonanotte»**: il briefing della sera ora dice anche in che fascia hai usato di più il telefono.

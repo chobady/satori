@@ -118,6 +118,31 @@ public class VoceTest {
         assertTrue(Voce.somiglianza("luca", "Lucia Bianchi") < Voce.somiglianza("luca", "Luca Verdi"));
     }
 
+    @Test public void testoDiWhisper() {
+        assertEquals("marco", c("Chiama Marco.").chi);
+        Voce.Comando a = c("Sveglia alle 7:30.");
+        assertEquals(7, a.ora);
+        assertEquals(30, a.minuti);
+        assertEquals(300, c("Timer di 5 minuti.").secondi);
+        Voce.Comando x = c("Quanti dollari sono 50 €?");
+        assertEquals(Voce.Tipo.CONVERTI, x.tipo);
+        assertEquals(50.0, x.valore, 0.001);
+        x = c("Quanti dollari sono €12.50?");
+        assertEquals(12.5, x.valore, 0.001);
+        assertEquals(36.0, c("Quanto fa 12 × 3?").risultato, 0.001);
+        assertEquals(12.5, c("Converti 12,5 chili in libbre.").valore, 0.001);
+        assertEquals("393471234567", Voce.waNumber(c("Chiama +39 347 123 4567.").numero));
+        assertEquals(Voce.Tipo.MESSAGGIO, c("Scrivi a Giulia che arrivo alle 8:15.").tipo);
+        Voce.Comando e = VoceEn.capisci("Set an alarm for 7:30 a.m.");
+        assertEquals(7, e.ora);
+        assertEquals(30, e.minuti);
+        e = VoceEn.capisci("What's $50 in euros?");
+        assertEquals(Voce.Tipo.CONVERTI, e.tipo);
+        assertEquals(50.0, e.valore, 0.001);
+        assertEquals(1.5, VoceEn.capisci("Convert 1.5 liters to gallons.").valore, 0.001);
+        assertEquals(Voce.Tipo.ORA, VoceEn.capisci("What time is it?").tipo);
+    }
+
     @Test public void numeri() {
         assertEquals(23, Voce.numero("ventitre"));
         assertEquals(21, Voce.numero("ventuno"));

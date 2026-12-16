@@ -18,6 +18,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Scarica whisper.cpp (riconoscimento vocale)
+        run: git clone --depth 1 --branch "v$(cat app/src/main/cpp/WHISPER_VERSION | tr -d '[:space:]')" https://github.com/ggml-org/whisper.cpp app/src/main/cpp/whisper.cpp
       - name: Fotografa le schermate (Robolectric, 1080x2424)
         run: gradle testDebugUnitTest --no-daemon --tests 'it.chobady.satori.*' || echo "test non riuscito" > app/build/test-failed.txt
       - name: Pubblica le foto sul ramo screens

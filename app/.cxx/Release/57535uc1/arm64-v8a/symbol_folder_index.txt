@@ -1,0 +1,1 @@
+/home/claude/satori/app/build/intermediates/cxx/Release/57535uc1/obj/arm64-v8a

@@ -94,7 +94,26 @@ final class Voce {
 
     // ---------------------------------------------------------------- analisi
 
+    /**
+     * Prepara il testo scritto da Whisper (punteggiatura, cifre, simboli) per le regole:
+     * "7:30" → "7 e 30", "12,5 €" → "12 virgola 5 euro", "1.000" → "1000", "5 × 3" → "5 per 3".
+     */
+    static String preparaIt(String f) {
+        if (f == null) return "";
+        f = f.replaceAll("€\\s?(\\d[\\d.,]*)", "$1 euro").replaceAll("\\$\\s?(\\d[\\d.,]*)", "$1 dollari")
+             .replaceAll("£\\s?(\\d[\\d.,]*)", "$1 sterline");
+        f = f.replace("€", " euro ").replace("$", " dollari ").replace("£", " sterline ").replace("%", " per cento ")
+             .replace("°C", " gradi celsius").replace("°F", " gradi fahrenheit").replace("°", " gradi")
+             .replace("×", " per ").replace("÷", " diviso ").replace("+", " più ").replace(" x ", " per ");
+        f = f.replaceAll("\\b(\\d{1,2})[:.](\\d{2})\\b(?![.,]\\d)(?!\\s*(euro|dollari|sterline|franchi|yen|per cento))", "$1 e $2"); // orari
+        f = f.replaceAll("(\\d)\\.(\\d{3})(?!\\d)", "$1$2");                        // migliaia
+        f = f.replaceAll("(\\d)[,.](\\d{1,2})(?=\\s*(euro|dollari|sterline|franchi|yen))", "$1 virgola $2"); // prezzi
+        f = f.replaceAll("(\\d),(\\d)", "$1 virgola $2");                             // decimali
+        return f;
+    }
+
     static Comando capisci(String frase) {
+        frase = preparaIt(frase);
         String s = pulisci(norm(frase));
         Comando c;
         if (s.isEmpty()) return new Comando(norm(frase).isEmpty() ? Tipo.BOH : Tipo.SALUTO, frase);
