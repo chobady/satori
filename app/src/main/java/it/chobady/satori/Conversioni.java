@@ -99,6 +99,12 @@ final class Conversioni {
 
     static Unita unita(String codice) { return CODICI.get(codice); }
 
+    /** Codice dell'unità detta a parole ("sterline" → GBP, "chilometri" → km); null se non la conosco. */
+    static String codice(String parole) {
+        Unita u = PAROLE.get(Voce.norm(parole));
+        return u == null ? null : u.codice;
+    }
+
     private static final class Trovata { Unita u; int da, a; }
 
     /** Tutte le unità nella frase (la più lunga vince: "dollari canadesi" prima di "dollari"). */

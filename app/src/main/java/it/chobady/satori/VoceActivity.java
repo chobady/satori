@@ -49,6 +49,21 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
     private LinearLayout scelte;
     private Ascolto ascolto;
     private AscoltoWhisper ascoltoW;
+
+    /** Domanda in sospeso: la prossima frase può essere la risposta («sì», «il secondo», «SMS»…). */
+    private static final class Domanda {
+        String testo;
+        String[] opzioni = new String[0];
+        Runnable[] azioni = new Runnable[0];
+        Runnable si, no;
+        int tentativi;
+    }
+    private Domanda domanda;
+    /** Riascolto per una risposta: non cancello domanda e pulsanti sullo schermo. */
+    private boolean mantieni;
+    /** Ultimo comando, per i seguiti («e domani?», «e in sterline?»): vale due minuti. */
+    private static Voce.Comando ultimo;
+    private static long ultimoAlle;
     private TextView inglese;
     private String ultimoParziale = "";
     private boolean gestito;
@@ -295,9 +310,8 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         fermaAscolto();
         Parla.zitto();
         gestito = false;
-        scelte.removeAllViews();
-        azione.setText("");
-        detto.setText("");
+        if (!mantieni) { scelte.removeAllViews(); azione.setText(""); detto.setText(""); domanda = null; }
+        mantieni = false;
         final AscoltoWhisper aw = new AscoltoWhisper(main, new AscoltoWhisper.Ascoltatore() {
             @Override public void livello(float x) {
                 if (ascoltoW == null) return;
@@ -328,7 +342,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             if (altro.tipo != Voce.Tipo.BOH) c = altro;
         }
         detto.setText("«" + r.testo + "»");
-        esegui(c);
+        gestisci(r.testo, c);
     }
 
     /** Suggerimento per Whisper: le parole dei comandi e i nomi che contano (contatti preferiti, le tue app). */
@@ -346,6 +360,9 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             }
         }
         if (nomi.length() > 0) b.append(" Nomi: ").append(nomi).append('.');
+        if (domanda != null && domanda.opzioni.length > 0) {
+            b.append(" Risposte: sì, no, il primo, il secondo, ").append(String.join(", ", domanda.opzioni)).append('.');
+        }
         return b.toString();
     }
 
@@ -376,9 +393,8 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         Parla.zitto(); // il microfono non deve sentire la voce dell'assistente
         gestito = false;
         ultimoParziale = "";
-        scelte.removeAllViews();
-        azione.setText("");
-        detto.setText("");
+        if (!mantieni) { scelte.removeAllViews(); azione.setText(""); detto.setText(""); domanda = null; }
+        mantieni = false;
         try {
             Recognizer ri = new Recognizer(it, Ascolto.HZ);
             ri.setWords(true);
@@ -468,11 +484,15 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         else if (okIt) { scelto = ci; frase = it; }
         else { scelto = ci != null ? ci : ce; frase = !it.isEmpty() ? it : en; }
         detto.setText("«" + frase + "»");
-        esegui(scelto);
+        gestisci(frase, scelto);
     }
 
     @Override public void silenzio() {
         ascolto = null;
+        if (domanda != null) {
+            stato.setText("Non ho sentito la risposta: tocca un'opzione o «parla di nuovo».");
+            return;
+        }
         stato.setText("Non ho sentito niente. Tocca qui per riprovare.");
         mostraEsempi();
     }
@@ -482,9 +502,89 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         stato.setText("Errore del microfono: " + m);
     }
 
+    // ------------------------------------------------------------------ conversazione
+
+    /** La frase è la risposta a una domanda, un seguito («e domani?») o un comando nuovo. */
+    private void gestisci(String frase, Voce.Comando c) {
+        Domanda d = domanda;
+        if (d != null) {
+            int sn = Risposte.siNo(frase);
+            if (sn == Risposte.SI && d.si != null) { domanda = null; d.si.run(); return; }
+            if (sn == Risposte.NO) {
+                domanda = null;
+                scelte.removeAllViews();
+                if (d.no != null) d.no.run(); else di("Va bene, lascio stare.");
+                return;
+            }
+            int i = Risposte.scelta(frase, d.opzioni);
+            if (i >= 0) { domanda = null; d.azioni[i].run(); return; }
+            if (c.tipo == Voce.Tipo.BOH && ++d.tentativi < 2) {
+                chiedi("Non ho capito. " + d.testo, d);
+                return;
+            }
+            domanda = null; // era un comando nuovo
+            scelte.removeAllViews();
+        }
+        if (ultimo != null && System.currentTimeMillis() - ultimoAlle < 120_000) {
+            int g = Risposte.giornoSeguito(frase);
+            if (g >= 0 && (ultimo.tipo == Voce.Tipo.METEO || ultimo.tipo == Voce.Tipo.IMPEGNI)) {
+                Voce.Comando n = new Voce.Comando(ultimo.tipo, frase);
+                n.giorno = g;
+                esegui(n);
+                return;
+            }
+            String u = ultimo.tipo == Voce.Tipo.CONVERTI ? Risposte.unitaSeguito(frase) : null;
+            if (u != null && !u.equals(ultimo.unitaDa)) {
+                Voce.Comando n = new Voce.Comando(Voce.Tipo.CONVERTI, frase);
+                n.valore = ultimo.valore;
+                n.unitaDa = ultimo.unitaDa;
+                n.unitaA = u;
+                Conversioni.Unita a = Conversioni.unita(n.unitaDa), b = Conversioni.unita(u);
+                if (a != null && b != null && a.categoria.equals(b.categoria)) { esegui(n); return; }
+            }
+        }
+        esegui(c);
+    }
+
+    /**
+     * Fa una domanda a voce, mostra le opzioni come pulsanti e, quando ha finito di parlare,
+     * riascolta per la risposta (una sola volta: niente microfono acceso a lungo).
+     */
+    private void chiedi(String testo, Domanda d) {
+        d.testo = d.testo == null ? testo : d.testo;
+        domanda = d;
+        scelte.removeAllViews();
+        for (int i = 0; i < d.opzioni.length; i++) {
+            final Runnable a = d.azioni[i];
+            scelte.addView(button(d.opzioni[i], v -> { fermaAscolto(); domanda = null; a.run(); }));
+        }
+        azione.setText(testo);
+        Parla.di(this, testo, () -> { if (domanda == d && !isFinishing()) riascoltaRisposta(); });
+    }
+
+    private void riascoltaRisposta() {
+        mantieni = true;
+        if (usaWhisper()) preparaWhisper();
+        else if (VoceModel.pronto(this)) preparaEAscolta();
+        else mantieni = false;
+    }
+
+    /** "Marco Rossi, Marco Bianchi o Marta Verdi" */
+    private static String elenco(String[] nomi) {
+        int n = Math.min(nomi.length, 4);
+        if (n == 1) return nomi[0];
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < n; i++) b.append(i == 0 ? "" : i == n - 1 ? " o " : ", ").append(nomi[i]);
+        return b.toString();
+    }
+
     // ------------------------------------------------------------------ azioni
 
     private void esegui(Voce.Comando c) {
+        if (c.tipo == Voce.Tipo.METEO || c.tipo == Voce.Tipo.IMPEGNI || c.tipo == Voce.Tipo.CONVERTI) {
+            ultimo = c;
+            ultimoAlle = System.currentTimeMillis();
+        }
         switch (c.tipo) {
             case CHIAMA: chiama(c); break;
             case MESSAGGIO: messaggio(c); break;
@@ -824,9 +924,23 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         List<Contatto> trovati = cerca(c.chi);
         if (trovati.isEmpty()) { di("Non trovo «" + c.chi + "» nei contatti."); return; }
         if (trovati.size() == 1) { scegliNumero(trovati.get(0), this::chiamaTra); return; }
-        di("Chi chiamo?");
-        scelte.removeAllViews();
-        for (Contatto k : trovati) scelte.addView(button(k.nome, v -> scegliNumero(k, this::chiamaTra)));
+        chiedi("Chi chiamo: " + elenco(nomi(trovati)) + "?", domandaContatti(trovati, k -> scegliNumero(k, this::chiamaTra)));
+    }
+
+    interface ConContatto { void fai(Contatto k); }
+
+    private static String[] nomi(List<Contatto> l) {
+        String[] n = new String[l.size()];
+        for (int i = 0; i < n.length; i++) n[i] = l.get(i).nome;
+        return n;
+    }
+
+    private Domanda domandaContatti(List<Contatto> l, ConContatto poi) {
+        Domanda d = new Domanda();
+        d.opzioni = nomi(l);
+        d.azioni = new Runnable[l.size()];
+        for (int i = 0; i < l.size(); i++) { final Contatto k = l.get(i); d.azioni[i] = () -> poi.fai(k); }
+        return d;
     }
 
     interface ConNumero { void fai(Contatto k, String numero); }
@@ -834,18 +948,34 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
     private void scegliNumero(Contatto k, ConNumero poi) {
         scelte.removeAllViews();
         if (k.numeri.size() <= 1) { poi.fai(k, k.numeri.isEmpty() ? "" : k.numeri.get(0)); return; }
-        di(k.nome + ": quale numero?");
-        for (String n : k.numeri) scelte.addView(button(n, v -> poi.fai(k, n)));
+        Domanda d = new Domanda();
+        d.opzioni = k.numeri.toArray(new String[0]);
+        d.azioni = new Runnable[d.opzioni.length];
+        for (int i = 0; i < d.opzioni.length; i++) { final String n = d.opzioni[i]; d.azioni[i] = () -> poi.fai(k, n); }
+        d.si = d.azioni[0]; // «sì» = il primo, quello preferito
+        chiedi(k.nome + " ha " + d.opzioni.length + " numeri: il primo o " + (d.opzioni.length == 2 ? "il secondo" : "un altro") + "?", d);
     }
 
-    /** Chiama dopo un attimo, così se ho capito male fai in tempo ad annullare. */
+    /**
+     * Chiama dopo un attimo, così se ho capito male fai in tempo ad annullare: a voce («no», «annulla»)
+     * o col pulsante. «Sì» chiama subito.
+     */
     private void chiamaTra(Contatto k, String numero) {
         scelte.removeAllViews();
-        di("Chiamo " + k.nome + "…");
-        scelte.addView(button("annulla", v -> { annullaChiamata(); di("Chiamata annullata."); scelte.removeAllViews(); }));
-        scelte.addView(button("chiama subito", v -> { annullaChiamata(); telefona(numero); }));
-        chiamataInAttesa = () -> { chiamataInAttesa = null; telefona(numero); };
-        main.postDelayed(chiamataInAttesa, ATTESA_CHIAMATA_MS);
+        Domanda d = new Domanda();
+        d.si = () -> { annullaChiamata(); fermaAscolto(); telefona(numero); };
+        d.no = () -> { annullaChiamata(); fermaAscolto(); di("Chiamata annullata."); };
+        d.testo = "Chiamo " + k.nome + "?";
+        domanda = d;
+        azione.setText("Chiamo " + k.nome + "…");
+        scelte.addView(button("annulla", v -> { domanda = null; d.no.run(); scelte.removeAllViews(); }));
+        scelte.addView(button("chiama subito", v -> { domanda = null; d.si.run(); }));
+        chiamataInAttesa = () -> { chiamataInAttesa = null; domanda = null; fermaAscolto(); telefona(numero); };
+        Parla.di(this, "Chiamo " + k.nome + ".", () -> {
+            if (chiamataInAttesa == null || isFinishing()) return;
+            main.postDelayed(chiamataInAttesa, ATTESA_CHIAMATA_MS);
+            if (domanda == d) riascoltaRisposta(); // ascolto un «no» durante l'attesa
+        });
     }
 
     private void annullaChiamata() {
@@ -889,19 +1019,20 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         final String msg = Voce.maiuscola(testo);
         final String canale = c.canale;
         if (trovati.size() == 1) { scegliNumero(trovati.get(0), (k, n) -> invia(k, n, msg, canale)); return; }
-        di("A chi scrivo?");
-        scelte.removeAllViews();
-        for (Contatto k : trovati) scelte.addView(button(k.nome, v -> scegliNumero(k, (kk, n) -> invia(kk, n, msg, canale))));
+        chiedi("A chi scrivo: " + elenco(nomi(trovati)) + "?",
+                domandaContatti(trovati, k -> scegliNumero(k, (kk, n) -> invia(kk, n, msg, canale))));
     }
 
     private void invia(Contatto k, String numero, String testo, String canale) {
         boolean wa = Prefs.launchable(this, Prefs.WHATSAPP) || Prefs.launchable(this, Prefs.WHATSAPP_BIZ);
         if (Voce.SMS.equals(canale) || !wa) { sms(numero, testo); return; }
         if (Voce.WA.equals(canale)) { whatsapp(numero, testo); return; }
-        scelte.removeAllViews();
-        di("A " + k.nome + ": «" + testo + "»");
-        scelte.addView(button("WhatsApp", v -> whatsapp(numero, testo)));
-        scelte.addView(button("SMS", v -> sms(numero, testo)));
+        Domanda d = new Domanda();
+        d.opzioni = new String[]{"WhatsApp", "SMS"};
+        d.azioni = new Runnable[]{() -> whatsapp(numero, testo), () -> sms(numero, testo)};
+        d.si = d.azioni[0];
+        detto.setText("A " + k.nome + ": «" + testo + "»");
+        chiedi("Lo mando a " + k.nome + " su WhatsApp o per SMS?", d);
     }
 
     private void whatsapp(String numero, String testo) {
@@ -1183,12 +1314,16 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             lancia((String) punti.get(0)[1]);
             return;
         }
-        di("Quale app?");
-        scelte.removeAllViews();
-        for (int i = 0; i < Math.min(4, punti.size()); i++) {
+        int n = Math.min(4, punti.size());
+        Domanda d = new Domanda();
+        d.opzioni = new String[n];
+        d.azioni = new Runnable[n];
+        for (int i = 0; i < n; i++) {
             final String pkg = (String) punti.get(i)[1];
-            scelte.addView(button((String) punti.get(i)[2], v -> lancia(pkg)));
+            d.opzioni[i] = (String) punti.get(i)[2];
+            d.azioni[i] = () -> lancia(pkg);
         }
+        chiedi("Quale app: " + elenco(d.opzioni) + "?", d);
     }
 
     private void lancia(String pkg) {

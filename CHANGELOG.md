@@ -2,6 +2,12 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.10.0
+- Assistente: conversazione. Quando ti fa una domanda («Chi chiamo: Marco Rossi o Marco Bianchi?», «WhatsApp o SMS?», «Quale app?», «Quale numero?») la dice a voce e poi riascolta da solo una volta: rispondi «il secondo», «Bianchi», «SMS», «sì» o «no».
+- Chiamate: dopo «Chiamo Marco» ascolta per un attimo: «no» / «annulla» la ferma, «sì» chiama subito, silenzio = chiama.
+- Seguiti entro due minuti: «che tempo fa?» → «e domani?»; «cosa ho oggi?» → «e dopodomani?»; «100 euro in dollari» → «e in sterline?». Anche in inglese.
+- Il microfono non resta mai acceso: riascolta solo subito dopo una domanda, finita la voce.
+
 ## 1.9.0
 - **Whisper nell'assistente**: il riconoscimento vocale ora può usare Whisper (whisper.cpp, tutto sul telefono): molto più preciso su nomi e frasi lunghe, capisce **italiano e inglese con un solo modello** (sceglie da solo la lingua) e conosce i nomi dei tuoi contatti preferiti. Il modello (circa 190 MB) si scarica una volta sola dal link in basso nella schermata dell'assistente. Capisce da solo quando hai finito di parlare; mentre parli il «●» segue la voce, poi «sto capendo…» per un paio di secondi.
 - Vosk resta come versione leggera: si sceglie in Impostazioni › «Riconoscimento vocale».

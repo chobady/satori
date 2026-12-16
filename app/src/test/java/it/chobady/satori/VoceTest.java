@@ -143,6 +143,34 @@ public class VoceTest {
         assertEquals(Voce.Tipo.ORA, VoceEn.capisci("What time is it?").tipo);
     }
 
+    @Test public void risposte() {
+        assertEquals(Risposte.SI, Risposte.siNo("Sì."));
+        assertEquals(Risposte.SI, Risposte.siNo("sì chiama"));
+        assertEquals(Risposte.SI, Risposte.siNo("Yes, send it."));
+        assertEquals(Risposte.NO, Risposte.siNo("No, annulla."));
+        assertEquals(Risposte.NO, Risposte.siNo("lascia stare"));
+        assertEquals(Risposte.NO, Risposte.siNo("cancel"));
+        assertEquals(Risposte.BOH, Risposte.siNo("chiama mamma"));
+        assertEquals(1, Risposte.ordinale("il secondo", 3));
+        assertEquals(0, Risposte.ordinale("Il primo.", 3));
+        assertEquals(2, Risposte.ordinale("l'ultimo", 3));
+        assertEquals(2, Risposte.ordinale("the third one", 4));
+        assertEquals(-1, Risposte.ordinale("il quinto", 3));
+        String[] op = {"Marco Rossi", "Marco Bianchi", "Marta Verdi"};
+        assertEquals(1, Risposte.scelta("Marco Bianchi", op));
+        assertEquals(1, Risposte.scelta("Bianchi", op));
+        assertEquals(2, Risposte.scelta("la terza", op));
+        assertEquals(1, Risposte.scelta("SMS", new String[]{"WhatsApp", "SMS"}));
+        assertEquals(0, Risposte.scelta("su WhatsApp", new String[]{"WhatsApp", "SMS"}));
+        assertEquals(1, Risposte.giornoSeguito("E domani?"));
+        assertEquals(2, Risposte.giornoSeguito("e dopodomani"));
+        assertEquals(1, Risposte.giornoSeguito("And tomorrow?"));
+        assertEquals(-1, Risposte.giornoSeguito("chiama mamma"));
+        assertEquals("GBP", Risposte.unitaSeguito("E in sterline?"));
+        assertEquals("USD", Risposte.unitaSeguito("and in dollars"));
+        assertEquals("km", Risposte.unitaSeguito("in chilometri"));
+    }
+
     @Test public void numeri() {
         assertEquals(23, Voce.numero("ventitre"));
         assertEquals(21, Voce.numero("ventuno"));
