@@ -2,6 +2,15 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.1.0
+- **Assistente vocale** (tieni premuto il tasto di accensione, oppure Strumenti › assistente vocale). Capisce l'italiano **senza internet e senza Google**: il modello vocale (circa 48 MB) si scarica una volta sola al primo uso.
+  - «chiama mamma», «telefona a Mario Rossi» → chiama dopo 2 secondi e mezzo (in tempo per annullare); se ci sono più contatti o più numeri, li mostra.
+  - «scrivi a Marco che arrivo tra dieci minuti», «manda un whatsapp a Giulia che…», «manda un sms a Luca dicendo…» → apre WhatsApp o gli SMS col testo già scritto, manca solo il tocco su invia.
+  - «timer di 5 minuti», «avvisami tra un quarto d'ora», «sveglia alle 7 e mezza», «sveglia stasera alle dieci».
+  - «apri Opifex», «apri Dimmispensa» (anche se la voce lo spezza in due parole).
+  - Musica: «pausa», «continua», «prossima», «precedente», «alza/abbassa il volume». Se non c'è un lettore attivo, «continua» riprende l'ultima app che suonava.
+- L'assistente vocale diventa la scelta predefinita del tasto assistente (si può tornare a Box, Dicio o "chiedi" dalle Impostazioni).
+
 ## 1.0.2
 - **"apri app" e tocco sulle notifiche**: prima si usa la scorciatoia della conversazione (WhatsApp ne ha una per chat; Satori, come launcher, la può sempre aprire), poi il tocco normale della notifica, poi l'app. Prima su alcune chat si tornava in home.
 

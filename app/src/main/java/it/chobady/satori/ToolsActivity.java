@@ -54,6 +54,9 @@ public class ToolsActivity extends Base {
             torchValue = row(col, "torcia", v -> toggleTorch());
         }
 
+        // --- assistente vocale: "chiama mamma", "timer di 5 minuti", "pausa"… ---
+        row(col, "assistente vocale", v -> startActivity(new Intent(this, VoceActivity.class))).setText("🎙");
+
         // --- LocalSend: file e testi col Mac senza aprire l'app ---
         row(col, "localsend", v -> startActivity(new Intent(this, LocalSendActivity.class))).setText("›");
 

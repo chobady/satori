@@ -17,14 +17,14 @@ import java.util.Locale;
 
 /**
  * Satori come "assistente digitale": tenendo premuto il tasto di accensione (o il tasto
- * delle cuffie) si apre quello che hai scelto: la chat AI di Box, Dicio o "chiedi" di Satori.
+ * delle cuffie) si apre quello che hai scelto: l'assistente vocale di Satori, la chat AI di Box, Dicio o "chiedi".
  * Non ha una schermata: apre la destinazione e si chiude subito.
  */
 public class Assist extends Activity {
 
     static final String BOX = "com.box.gallery";
     static final String DICIO = "org.stypox.dicio";
-    static final String T_BOX = "box", T_DICIO = "dicio", T_CHIEDI = "chiedi";
+    static final String T_BOX = "box", T_DICIO = "dicio", T_CHIEDI = "chiedi", T_VOCE = "voce";
 
     @Override
     protected void onCreate(Bundle b) {
@@ -41,6 +41,7 @@ public class Assist extends Activity {
     /** Destinazioni possibili su questo telefono, nell'ordine in cui le propongo. */
     static List<String> targets(Context c) {
         List<String> out = new ArrayList<>();
+        out.add(T_VOCE);
         if (installed(c, BOX)) out.add(T_BOX);
         if (installed(c, DICIO)) out.add(T_DICIO);
         out.add(T_CHIEDI);
@@ -48,6 +49,10 @@ public class Assist extends Activity {
     }
 
     static String target(Context c) {
+        // una volta sola: con l'arrivo dell'assistente vocale diventa lui la scelta predefinita
+        if (!Prefs.sp(c).getBoolean("assistVoceMigrato", false)) {
+            Prefs.sp(c).edit().putBoolean("assistVoceMigrato", true).putString("assistTarget", T_VOCE).apply();
+        }
         String t = Prefs.sp(c).getString("assistTarget", "");
         List<String> ok = targets(c);
         return ok.contains(t) ? t : ok.get(0);
@@ -58,6 +63,7 @@ public class Assist extends Activity {
     static String label(String t) {
         switch (t) {
             case T_BOX: return "la chat AI di Box";
+            case T_VOCE: return "l'assistente vocale di Satori";
             case T_DICIO: return "Dicio (comandi a voce)";
             default: return "\"chiedi\" di Satori";
         }
@@ -69,6 +75,10 @@ public class Assist extends Activity {
             return;
         }
         String t = target(c);
+        if (T_VOCE.equals(t)) {
+            c.startActivity(new Intent(c, VoceActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return;
+        }
         if (T_DICIO.equals(t)) {
             // Dicio parte già in ascolto
             Intent i = new Intent(Intent.ACTION_ASSIST).setPackage(DICIO).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
