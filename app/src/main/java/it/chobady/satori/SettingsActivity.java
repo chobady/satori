@@ -215,6 +215,12 @@ public class SettingsActivity extends Base {
         // intelligenza artificiale sul telefono (llama.cpp)
         if (Cervello.disponibile()) {
             long[] av = Cervello.avanzamento(this);
+            if (Cervello.vecchio(this) > 0) {
+                col.addView(button("Elimina il modello vecchio (Q8, " + Cervello.dimensione(Cervello.vecchio(this)) + ")", v -> {
+                    Cervello.eliminaVecchio(this);
+                    recreate();
+                }));
+            }
             if (Cervello.pronto(this)) {
                 col.addView(button("Intelligenza artificiale sul telefono: " + (Cervello.attivo(this) ? "attiva" : "spenta") + "  ⇄", v -> {
                     Cervello.setAttivo(this, !Cervello.attivo(this));
@@ -234,10 +240,10 @@ public class SettingsActivity extends Base {
                 col.addView(button("Annulla lo scaricamento", v -> { Cervello.annullaScaricamento(this); recreate(); }));
             } else {
                 if (av != null) Cervello.annullaScaricamento(this);
-                col.addView(button((av != null ? "Scaricamento non riuscito: riprova. " : "") + "Scarica l'intelligenza artificiale (" + Cervello.NOME + ", 4,3 GB)  ›", v ->
+                col.addView(button((av != null ? "Scaricamento non riuscito: riprova. " : "") + "Scarica l'intelligenza artificiale (" + Cervello.NOME + ", 2,5 GB)  ›", v ->
                         new android.app.AlertDialog.Builder(this).setTitle("Intelligenza artificiale sul telefono")
                                 .setMessage(Cervello.NOME + " gira tutto sul telefono, senza internet e senza Google. "
-                                        + "Pesa circa 4,3 GB e usa la memoria solo mentre risponde. "
+                                        + "Pesa circa 2,5 GB e usa la memoria solo mentre la usi (poi la libera). "
                                         + "Aiuta l'assistente quando non capisce una frase e risponde alle domande libere («ehi IA, …»). "
                                         + "Risponde in qualche secondo; la prima volta dopo l'apertura un po' di più.\n\n"
                                         + "Lo scaricamento continua anche se chiudi Satori.")

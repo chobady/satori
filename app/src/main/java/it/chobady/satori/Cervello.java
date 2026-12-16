@@ -15,7 +15,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * L'intelligenza artificiale sul telefono (llama.cpp): Qwen3 4B Instruct 2507 in Q8_0, circa 4,3 GB.
+ * L'intelligenza artificiale sul telefono (llama.cpp): Qwen3 4B Instruct 2507 in Q4_K_M, circa 2,5 GB
+ * (la versione Q8_0 da 4,3 GB era troppo lenta sul processore del telefono).
  * Niente rete dopo lo scaricamento. Serve quando le regole dell'assistente non capiscono:
  *  - se chiedi di fare qualcosa con parole diverse dal solito, la traduce in una frase che Satori conosce;
  *  - altrimenti risponde lei, in due o tre frasi da dire a voce.
@@ -24,10 +25,13 @@ final class Cervello {
 
     private Cervello() { }
 
-    static final String NOME = "Qwen3 4B Instruct (Q8)";
-    static final String FILE = "qwen3-4b-instruct-2507-q8_0.gguf";
-    static final String URL = "https://huggingface.co/ggml-org/Qwen3-4B-Instruct-2507-Q8_0-GGUF/resolve/main/" + FILE;
-    static final long BYTE = 4_280_405_120L; // dimensione indicativa: va bene anche se cambia di poco
+    static final String NOME = "Qwen3 4B Instruct (Q4)";
+    static final String FILE = "Qwen3-4B-Instruct-2507-Q4_K_M.gguf";
+    static final String URL = "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/" + FILE;
+    static final long BYTE = 2_500_000_000L; // dimensione indicativa: va bene anche se cambia di poco
+    private static final long MINIMO = 2_200_000_000L; // sotto questa misura il file è incompleto
+    /** Il modello di prima (Q8, 4,3 GB): si cancella da solo quando scarichi quello nuovo. */
+    private static final String VECCHIO = "qwen3-4b-instruct-2507-q8_0.gguf";
     static final int CONTESTO = 2048;
 
     private static boolean libreria;
@@ -52,7 +56,19 @@ final class Cervello {
         return new File(d != null ? d : new File(c.getFilesDir(), "ai"), FILE);
     }
 
-    static boolean pronto(Context c) { return libreria && file(c).length() > 3_500_000_000L; }
+    static boolean pronto(Context c) { return libreria && file(c).length() > MINIMO; }
+
+    /** Spazio occupato dal modello vecchio (Q8), 0 se non c'è più. */
+    static long vecchio(Context c) {
+        File d = file(c).getParentFile();
+        return d == null ? 0 : new File(d, VECCHIO).length();
+    }
+
+    static void eliminaVecchio(Context c) {
+        libera();
+        File d = file(c).getParentFile();
+        if (d != null) new File(d, VECCHIO).delete();
+    }
 
     /** Attiva come aiuto quando le regole non capiscono (si può spegnere dalle Impostazioni). */
     static boolean attivo(Context c) { return Prefs.sp(c).getBoolean("aiAttiva", true); }
@@ -70,10 +86,12 @@ final class Cervello {
         if (dir != null) dir.mkdirs();
         File parziale = new File(dir, FILE + ".part");
         parziale.delete();
+        new File(dir, VECCHIO).delete();
+        new File(dir, VECCHIO + ".part").delete();
         DownloadManager dm = c.getSystemService(DownloadManager.class);
         DownloadManager.Request r = new DownloadManager.Request(Uri.parse(URL))
                 .setTitle("Satori: intelligenza artificiale")
-                .setDescription(NOME + ", circa 4,3 GB")
+                .setDescription(NOME + ", circa 2,5 GB")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                 .setDestinationInExternalFilesDir(c, "ai", FILE + ".part")
                 .setAllowedOverMetered(!soloWifi)
@@ -102,7 +120,7 @@ final class Cervello {
     static void finito(Context c) {
         File f = file(c);
         File p = new File(f.getParentFile(), FILE + ".part");
-        if (p.exists() && p.length() > 3_500_000_000L) { f.delete(); p.renameTo(f); }
+        if (p.exists() && p.length() > MINIMO) { f.delete(); p.renameTo(f); }
         Prefs.sp(c).edit().remove("aiDownload").apply();
     }
 
@@ -129,7 +147,7 @@ final class Cervello {
         h = nativeLoad(file(c).getAbsolutePath(), CONTESTO, threads);
         if (h == 0) return false;
         // le istruzioni fisse: lette dal file salvato (subito) o calcolate una volta sola
-        String nome = "ai-istruzioni-" + Integer.toHexString(prefisso().hashCode()) + ".bin";
+        String nome = "ai-istruzioni-" + Integer.toHexString((FILE + prefisso()).hashCode()) + ".bin";
         File[] vecchi = c.getFilesDir().listFiles((d, n) -> n.startsWith("ai-istruzioni-") && !n.equals(nome));
         if (vecchi != null) for (File f : vecchi) f.delete();
         nativeWarm(h, prefisso().getBytes(StandardCharsets.UTF_8), new File(c.getFilesDir(), nome).getAbsolutePath());

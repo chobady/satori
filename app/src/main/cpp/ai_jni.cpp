@@ -29,9 +29,9 @@ Java_it_chobady_satori_Cervello_nativeLoad(JNIEnv *env, jclass, jstring path, ji
     llama_model_params mp = llama_model_default_params();
     mp.n_gpu_layers = 0;
     mp.load_mode = LLAMA_LOAD_MODE_MMAP;
-    // niente copia "riordinata" dei pesi in RAM: con 4 GB di modello su 8 GB di telefono
-    // è meglio che restino nel file mappato (Android può liberare quelle pagine e rileggerle)
-    mp.use_extra_bufts = false;
+    // pesi "riordinati" per le istruzioni int8 del processore (i8mm): molto più veloce;
+    // con il modello da 2,5 GB la copia in memoria ci sta
+    mp.use_extra_bufts = true;
     llama_model *model = llama_model_load_from_file(p, mp);
     env->ReleaseStringUTFChars(path, p);
     if (!model) return 0;

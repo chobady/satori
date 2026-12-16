@@ -2,6 +2,11 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.13.0
+- IA più leggera: Qwen3 4B Instruct 2507 in **Q4_K_M** (circa 2,5 GB) al posto della Q8 da 4,3 GB, circa il doppio più veloce.
+- I pesi vengono riordinati per le istruzioni int8 del processore (i8mm): risposte e lettura della domanda più rapide.
+- Il modello vecchio si cancella da solo quando scarichi quello nuovo (o con «Elimina il modello vecchio» nelle Impostazioni).
+
 ## 1.12.2
 - IA più veloce: le istruzioni fisse vengono calcolate una volta sola e salvate su file (la prima domanda dopo l'apertura non deve più ricalcolarle). Istruzioni più corte e più chiare; risposte più brevi e meno "creative".
 - L'IA si carica solo quando serve, così non rallenta il riconoscimento della voce mentre parli.
