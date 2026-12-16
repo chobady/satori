@@ -80,6 +80,83 @@ final class Integrations {
 
     // ---------- Opifex ----------
 
+    // ---------- collegamenti dell'assistente vocale ----------
+
+    static void askDimmispensaKey(Activity a, Runnable then) {
+        LinearLayout l = box(a);
+        EditText t = field(a, "codice per Satori", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        t.setText(Collegamenti.dimmispensaCodice(a));
+        l.addView(t);
+        dialog(a).setTitle("Codice di Dimmispensa")
+                .setMessage("In Dimmispensa › Impostazioni › «Assistente vocale Satori» tocca «Crea il codice», poi «Copia» e incollalo qui. Serve per «cosa scade in frigo?».")
+                .setView(l)
+                .setPositiveButton("Salva", (d, w) -> { Collegamenti.setDimmispensaCodice(a, t.getText().toString()); if (then != null) then.run(); })
+                .setNegativeButton("Annulla", null)
+                .show();
+    }
+
+    static void askSalvadanaio(Activity a, Runnable then) {
+        if (Collegamenti.salvadanaioCollegato(a)) {
+            dialog(a).setTitle("Salvadanaio")
+                    .setMessage("Satori è collegato a Salvadanaio e può rispondere a «quanto ho speso?».")
+                    .setPositiveButton("Scollega", (d, w) -> { Collegamenti.salvadanaioScollega(a); if (then != null) then.run(); })
+                    .setNegativeButton("Chiudi", null)
+                    .show();
+            return;
+        }
+        LinearLayout l = box(a);
+        EditText nome = field(a, "nome", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        EditText cod = field(a, "codice segreto", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        l.addView(nome);
+        l.addView(cod);
+        dialog(a).setTitle("Collega Salvadanaio")
+                .setMessage("Gli stessi nome e codice segreto con cui entri in Salvadanaio. Satori non salva il codice: tiene solo l'accesso, per leggere il riassunto del periodo.")
+                .setView(l)
+                .setPositiveButton("Collega", (d, w) -> {
+                    String n = nome.getText().toString(), c = cod.getText().toString();
+                    new Thread(() -> {
+                        String err = Collegamenti.salvadanaioLogin(a, n, c);
+                        a.runOnUiThread(() -> {
+                            toast(a, err == null ? "Salvadanaio collegato. Aprilo una volta perché prepari il riassunto." : err);
+                            if (then != null) then.run();
+                        });
+                    }).start();
+                })
+                .setNegativeButton("Annulla", null)
+                .show();
+    }
+
+    static void askLinguanki(Activity a, Runnable then) {
+        LinearLayout l = box(a);
+        EditText t = field(a, "LK1.…", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        l.addView(t);
+        dialog(a).setTitle("Codice di Linguanki")
+                .setMessage("In Linguanki › Impostazioni tocca «Copia il codice per Satori» e incollalo qui. Serve per la parola del giorno e il quiz a voce.")
+                .setView(l)
+                .setPositiveButton("Salva", (d, w) -> {
+                    toast(a, Collegamenti.setLinguankiCodice(a, t.getText().toString()) ? "Linguanki collegato." : "Codice non valido: deve iniziare con LK1.");
+                    if (then != null) then.run();
+                })
+                .setNegativeButton("Annulla", null)
+                .show();
+    }
+
+    static void editRoutine(Activity a) {
+        LinearLayout l = box(a);
+        EditText t = field(a, "nome: frase; frase", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        t.setSingleLine(false);
+        t.setMinLines(4);
+        t.setText(Routine.testo(a));
+        l.addView(t);
+        dialog(a).setTitle("Routine")
+                .setMessage("Una riga per routine: il nome, i due punti e le frasi da dire all'assistente separate da «;».\n"
+                        + "Es. palestra: metti la musica; timer di 60 minuti\nPoi di' «routine palestra» (o solo «palestra»).")
+                .setView(l)
+                .setPositiveButton("Salva", (d, w) -> Routine.setTesto(a, t.getText().toString().trim()))
+                .setNegativeButton("Annulla", null)
+                .show();
+    }
+
     static void askOpifexToken(Activity a, Runnable then) {
         LinearLayout l = box(a);
         EditText t = field(a, "codice di cattura", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);

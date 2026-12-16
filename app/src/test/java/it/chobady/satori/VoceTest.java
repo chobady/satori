@@ -1,6 +1,7 @@
 package it.chobady.satori;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -169,6 +170,77 @@ public class VoceTest {
         assertEquals("GBP", Risposte.unitaSeguito("E in sterline?"));
         assertEquals("USD", Risposte.unitaSeguito("and in dollars"));
         assertEquals("km", Risposte.unitaSeguito("in chilometri"));
+    }
+
+    private static void t(Voce.Tipo atteso, String frase) {
+        assertEquals(frase, atteso, Voce.capisci(frase).tipo);
+    }
+    private static void te(Voce.Tipo atteso, String frase) {
+        assertEquals(frase, atteso, VoceEn.capisci(frase).tipo);
+    }
+
+    @Test public void mieApp() {
+        t(Voce.Tipo.FATTO, "Segna come fatto la lavatrice");
+        assertEquals("lavatrice", Voce.capisci("segna come fatta la lavatrice").testo);
+        assertEquals("palestra", Voce.capisci("ho fatto palestra").testo);
+        t(Voce.Tipo.FATTO, "spunta chiamare il dentista");
+        t(Voce.Tipo.DA_FARE, "cose da fare oggi");
+        t(Voce.Tipo.DA_FARE, "cosa mi resta da fare?");
+        t(Voce.Tipo.DA_FARE, "qual è il mio focus di oggi");
+        t(Voce.Tipo.IMPEGNI, "cosa devo fare oggi");
+        t(Voce.Tipo.SCADENZE, "cosa scade in frigo?");
+        assertEquals("frigo", Voce.capisci("cosa scade in frigo").testo);
+        t(Voce.Tipo.SCADENZE, "c'è qualcosa che sta per scadere?");
+        assertEquals(null, Voce.capisci("cosa sta per scadere").testo);
+        t(Voce.Tipo.SPESO, "Quanto ho speso questo mese?");
+        assertEquals("oggi", Voce.capisci("quanto ho speso oggi").testo);
+        assertEquals("resta", Voce.capisci("quanto mi resta da spendere").testo);
+        assertEquals("giorno", Voce.capisci("quanto posso spendere oggi?").testo);
+        Voce.Comando c = Voce.capisci("segna 12 euro di pizza");
+        assertEquals(Voce.Tipo.SPESA, c.tipo);
+        assertEquals(12.0, c.valore, 0.001);
+        assertEquals("pizza", c.testo);
+        c = Voce.capisci("Ho speso 12,50 € al supermercato");
+        assertEquals(Voce.Tipo.SPESA, c.tipo);
+        assertEquals(12.5, c.valore, 0.001);
+        assertEquals("supermercato", c.testo);
+        c = Voce.capisci("ho pagato trenta euro e cinquanta di benzina");
+        assertEquals(30.5, c.valore, 0.001);
+        assertEquals("benzina", c.testo);
+        t(Voce.Tipo.NOTA, "segna di chiamare il dentista");
+        t(Voce.Tipo.LINGUA_PAROLA, "parola del giorno");
+        assertEquals("tedesco", Voce.capisci("dimmi la parola del giorno in tedesco").chi);
+        t(Voce.Tipo.LINGUA_QUIZ, "fammi un quiz di cinese");
+        t(Voce.Tipo.LINGUA_QUIZ, "interrogami");
+        assertEquals("giapponese", Voce.capisci("ripassiamo il giapponese").chi);
+        t(Voce.Tipo.ROUTINE, "avvia la routine palestra");
+        assertEquals("mattino", Voce.capisci("routine del mattino").chi);
+        te(Voce.Tipo.FATTO, "mark laundry as done");
+        te(Voce.Tipo.DA_FARE, "what's on my to do list");
+        te(Voce.Tipo.SCADENZE, "what expires in the fridge");
+        te(Voce.Tipo.SPESO, "how much did I spend this month");
+        c = VoceEn.capisci("I spent 20 euros on lunch");
+        assertEquals(Voce.Tipo.SPESA, c.tipo);
+        assertEquals("lunch", c.testo);
+        te(Voce.Tipo.LINGUA_QUIZ, "quiz me on chinese");
+        te(Voce.Tipo.LINGUA_PAROLA, "word of the day");
+    }
+
+    @Test public void quizESoldi() {
+        assertTrue(Quiz.giusta("ciao", "ciao, salve"));
+        assertTrue(Quiz.giusta("vuol dire grazie", "grazie"));
+        assertTrue(Quiz.giusta("mangiare", "mangiare (verbo)"));
+        assertTrue(Quiz.giusta("il gatto", "gatto"));
+        assertFalse(Quiz.giusta("cane", "gatto"));
+        assertFalse(Quiz.giusta("", "gatto"));
+        assertEquals("In questo periodo hai speso 812,50 euro su 1500 euro. Ti restano 687,50 euro.", soldi("speso", 2000));
+        assertEquals("Ti restano 687,50 euro per 10 giorni, circa 68,75 euro al giorno.", soldi("resta", 2000));
+        assertEquals("Oggi hai speso 12 euro.", soldi("oggi", 2000));
+        assertTrue(soldi("speso", 1000 + 7 * 3600_000L).contains("ultima volta"));
+    }
+
+    private static String soldi(String cosa, long adesso) {
+        return SoldiTesto.risposta(812.5, 1500, 687.5, 68.75, 12, 10, 1000, cosa, adesso);
     }
 
     @Test public void numeri() {

@@ -92,6 +92,7 @@ public class NotifService extends NotificationListenerService {
 
     @Override public void onNotificationPosted(StatusBarNotification sbn) {
         Curve.capture(this, sbn); // pagamenti Curve Pay → coda per Salvadanaio
+        Cuffie.forse(this, sbn);   // messaggi letti ad alta voce con le cuffie
         changed();
     }
 

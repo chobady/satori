@@ -2,6 +2,16 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.11.0
+- Assistente collegato alle tue app:
+  - **Opifex**: «cose da fare», «qual è il mio focus», «segna come fatta la lavatrice» (se ce n'è più d'uno simile chiede quale). Usa il codice di Opifex che Satori ha già.
+  - **Dimmispensa**: «cosa scade in frigo?», «cosa sta per scadere?». Serve il codice creato in Dimmispensa › Impostazioni › Assistente vocale Satori.
+  - **Salvadanaio**: «quanto ho speso?», «quanto mi resta?», «quanto posso spendere oggi?»; «segna 12 euro di pizza» apre Nuova spesa già compilata. Si collega con nome e codice segreto di Salvadanaio (Satori tiene solo l'accesso).
+  - **Linguanki**: «parola del giorno» (anche «in tedesco», «in giapponese») e «fammi un quiz di cinese»: dice la parola con la voce della lingua, tu rispondi in italiano, 5 domande, «basta» per smettere. Serve il codice copiato da Linguanki › Impostazioni.
+- **Routine**: in Impostazioni scrivi «nome: frase; frase» e di' «routine nome» (o solo il nome). Già pronte «mattina» e «sera».
+- **Messaggi in cuffia** (da attivare in Impostazioni): con le cuffie collegate legge i messaggi nuovi abbassando la musica; non in chiamata né in Non disturbare.
+- La voce può dire parole in altre lingue se il motore vocale ha quella lingua (altrimenti dice la lettura, es. il pinyin).
+
 ## 1.10.0
 - Assistente: conversazione. Quando ti fa una domanda («Chi chiamo: Marco Rossi o Marco Bianchi?», «WhatsApp o SMS?», «Quale app?», «Quale numero?») la dice a voce e poi riascolta da solo una volta: rispondi «il secondo», «Bianchi», «SMS», «sì» o «no».
 - Chiamate: dopo «Chiamo Marco» ascolta per un attimo: «no» / «annulla» la ferma, «sì» chiama subito, silenzio = chiama.

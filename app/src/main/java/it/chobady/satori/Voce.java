@@ -19,7 +19,8 @@ final class Voce {
         ORA, DATA, METEO, IMPEGNI,
         TORCIA, NON_DISTURBARE, BATTERIA, LEGGI_MESSAGGI, CALCOLO, MONETA, DADO, CASUALE, NAVIGA, FOTO,
         RICORDA, FERMA_TIMER, FERMA_SVEGLIA, SALUTO, GRAZIE, POMODORO,
-        NOTA, WIKI, CONVERTI, BRIEFING, BOH }
+        NOTA, WIKI, CONVERTI, BRIEFING,
+        DA_FARE, FATTO, SCADENZE, SPESO, SPESA, LINGUA_PAROLA, LINGUA_QUIZ, ROUTINE, BOH }
 
     /** Canale del messaggio: deciso dalla voce ("su whatsapp", "un sms") o lasciato a Satori. */
     static final String WA = "whatsapp", SMS = "sms";
@@ -118,6 +119,7 @@ final class Voce {
         Comando c;
         if (s.isEmpty()) return new Comando(norm(frase).isEmpty() ? Tipo.BOH : Tipo.SALUTO, frase);
         if ((c = cortesie(s, frase)) != null) return c;
+        if ((c = VoceApp.it(s, frase)) != null) return c;
         if ((c = wiki(s, frase)) != null) return c;
         if ((c = ricorda(s, frase)) != null) return c;
         if ((c = nota(s, frase)) != null) return c;

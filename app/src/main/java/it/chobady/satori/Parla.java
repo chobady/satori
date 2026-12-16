@@ -8,6 +8,7 @@ import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -24,6 +25,9 @@ final class Parla {
     private static String inAttesa;
     private static Runnable dopo;          // da fare quando ha finito di parlare (es. riascoltare)
     private static int contatore;
+    /** Pezzi ancora da dire in altre lingue: {tag, testo, ripiego in italiano o null}. */
+    private static boolean straniera; // la voce è stata spostata su un'altra lingua
+    private static final java.util.ArrayDeque<String[]> coda = new java.util.ArrayDeque<>();
     private static final Handler main = new Handler(Looper.getMainLooper());
 
     static boolean attiva(Context c) { return Prefs.sp(c).getBoolean("voceParla", true); }
@@ -69,6 +73,7 @@ final class Parla {
      */
     static synchronized void di(Context c, String frase, Runnable poi) {
         dopo = null;
+        coda.clear();
         if (frase == null || frase.isEmpty() || !attiva(c) || stato == -1) {
             if (poi != null) main.postDelayed(poi, 250);
             return;
@@ -89,6 +94,7 @@ final class Parla {
         final Runnable p;
         synchronized (Parla.class) {
             if (!("satori" + contatore).equals(id)) return;
+            if (!coda.isEmpty()) { prossimoPezzo(); return; }
             p = dopo;
             dopo = null;
         }
@@ -98,6 +104,7 @@ final class Parla {
     static synchronized void zitto() {
         inAttesa = null;
         dopo = null;
+        coda.clear();
         if (tts != null && stato == 1) try { tts.stop(); } catch (Exception ignored) { }
     }
 
@@ -105,7 +112,57 @@ final class Parla {
         return tts != null && stato == 1 && tts.isSpeaking();
     }
 
+    /**
+     * Dice più pezzi di seguito, ognuno nella sua lingua: {"it", "Parola del giorno:"}, {"zh-CN", "你好", "ni hao"}…
+     * Se la voce di quella lingua manca, dice il ripiego in italiano (o salta il pezzo). Poi esegue [poi].
+     */
+    static synchronized void diMisto(Context c, List<String[]> pezzi, Runnable poi) {
+        StringBuilder solo = new StringBuilder();
+        for (String[] x : pezzi) {
+            String t = x[0].startsWith("it") ? x[1] : x.length > 2 ? x[2] : null;
+            if (t != null && !t.isEmpty()) solo.append(t).append(' ');
+        }
+        if (stato != 1 || !attiva(c)) { di(c, solo.toString().trim(), poi); return; } // ancora in avvio o spenta: niente lingue
+        dopo = null;
+        inAttesa = null;
+        coda.clear();
+        coda.addAll(pezzi);
+        dopo = poi;
+        prossimoPezzo();
+        if (poi != null) {
+            final Runnable p = poi;
+            main.postDelayed(() -> { synchronized (Parla.class) { if (dopo == p && coda.isEmpty() && !staParlando()) { dopo = null; p.run(); } } },
+                    3000L + solo.length() * 110L);
+        }
+    }
+
+    private static void prossimoPezzo() {
+        String[] x = coda.poll();
+        if (x == null) return;
+        Locale l = Locale.forLanguageTag(x[0]);
+        String testo = x[1];
+        int r;
+        try { r = tts.setLanguage(l); straniera = !l.getLanguage().equals("it"); } catch (Exception e) { r = TextToSpeech.LANG_NOT_SUPPORTED; }
+        if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+            try { tts.setLanguage(Locale.ITALIAN); straniera = false; } catch (Exception ignored) { }
+            testo = x.length > 2 ? x[2] : null;
+        }
+        if (testo == null || testo.isEmpty()) { if (!coda.isEmpty()) prossimoPezzo(); else finitoTutto(); return; }
+        try { tts.speak(pulisci(testo), TextToSpeech.QUEUE_FLUSH, new Bundle(), "satori" + (++contatore)); } catch (Exception ignored) { }
+        if (coda.isEmpty() && !l.getLanguage().equals("it")) {
+            // l'ultimo pezzo era straniero: la prossima frase torna in italiano
+            main.postDelayed(() -> { synchronized (Parla.class) { if (coda.isEmpty() && !staParlando() && tts != null && straniera) { tts.setLanguage(Locale.ITALIAN); straniera = false; } } }, 4000);
+        }
+    }
+
+    private static void finitoTutto() {
+        Runnable p = dopo;
+        dopo = null;
+        if (p != null) main.postDelayed(p, 150);
+    }
+
     private static void pronuncia(String f) {
+        if (straniera) try { tts.setLanguage(Locale.ITALIAN); straniera = false; } catch (Exception ignored) { }
         try { tts.speak(f, TextToSpeech.QUEUE_FLUSH, new Bundle(), "satori" + (++contatore)); } catch (Exception ignored) { }
     }
 

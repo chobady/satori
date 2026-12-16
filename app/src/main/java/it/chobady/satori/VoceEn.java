@@ -52,6 +52,7 @@ final class VoceEn {
         if (s.isEmpty()) return new Comando(norm(frase).isEmpty() ? Tipo.BOH : Tipo.SALUTO, frase);
         Comando c;
         if ((c = cortesie(s, frase)) != null) return c;
+        if ((c = VoceApp.en(s, frase)) != null) return c;
         if ((c = ricorda(s, frase)) != null) return c;
         if ((c = nota(s, frase)) != null) return c;
         if ((c = ferma(s, frase)) != null) return c;

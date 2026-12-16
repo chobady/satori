@@ -56,6 +56,8 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         String[] opzioni = new String[0];
         Runnable[] azioni = new Runnable[0];
         Runnable si, no;
+        /** Risposta libera (quiz): riceve la frase com'è. */
+        java.util.function.Consumer<String> libera;
         int tentativi;
     }
     private Domanda domanda;
@@ -347,7 +349,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
 
     /** Suggerimento per Whisper: le parole dei comandi e i nomi che contano (contatti preferiti, le tue app). */
     private String suggerimento() {
-        StringBuilder b = new StringBuilder("Satori: chiama, scrivi a, timer, sveglia, ricordami, apri Opifex, Dimmispensa, Salvadanaio.");
+        StringBuilder b = new StringBuilder("Satori: chiama, scrivi a, timer, sveglia, ricordami, apri Opifex, Dimmispensa, Salvadanaio, Linguanki. Segna come fatto, cose da fare, cosa scade in frigo, quanto ho speso, euro, parola del giorno, quiz di cinese, routine.");
         List<Contatto> l = contatti != null ? contatti : new ArrayList<>();
         int n = 0;
         StringBuilder nomi = new StringBuilder();
@@ -516,6 +518,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
                 if (d.no != null) d.no.run(); else di("Va bene, lascio stare.");
                 return;
             }
+            if (d.libera != null) { domanda = null; d.libera.accept(frase); return; }
             int i = Risposte.scelta(frase, d.opzioni);
             if (i >= 0) { domanda = null; d.azioni[i].run(); return; }
             if (c.tipo == Voce.Tipo.BOH && ++d.tentativi < 2) {
@@ -543,6 +546,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
                 if (a != null && b != null && a.categoria.equals(b.categoria)) { esegui(n); return; }
             }
         }
+        if (c.tipo == Voce.Tipo.BOH && Routine.trova(this, frase) != null) { routine(frase); return; }
         esegui(c);
     }
 
@@ -620,10 +624,186 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             case DATA: di("Oggi è " + new java.text.SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN).format(new java.util.Date()) + "."); avvisaVoce(); break;
             case METEO: meteo(c.giorno); break;
             case IMPEGNI: impegni(c.giorno); break;
+            case DA_FARE: inRete("chiedo a Opifex…", () -> Collegamenti.opifexOggi(this)); break;
+            case FATTO: fatto(c.testo, false); break;
+            case SCADENZE: inRete("chiedo a Dimmispensa…", () -> Collegamenti.scadenze(this, c.testo)); break;
+            case SPESO: speso(c.testo); break;
+            case SPESA: nuovaSpesa(c); break;
+            case LINGUA_PAROLA: parolaDelGiorno(c.chi); break;
+            case LINGUA_QUIZ: quiz(c.chi); break;
+            case ROUTINE: routine(c.chi); break;
             default:
                 di("Non ho capito.");
                 mostraEsempi();
         }
+    }
+
+    // ------------------------------------------------------------------ le tue app
+
+    interface Lavoro { String fai(); }
+
+    /** Lavori in rete ancora in corso: le routine aspettano che finiscano. */
+    private int lavori;
+
+    /** Lavoro in rete fuori dal thread principale, poi lo dice. */
+    private void inRete(String attesa, Lavoro l) {
+        azione.setText(attesa);
+        lavori++;
+        new Thread(() -> {
+            String t = l.fai();
+            main.post(() -> { lavori--; if (!isFinishing()) di(t); });
+        }, "voce-app").start();
+    }
+
+    /** «Segna come fatto …» in Opifex; se ce n'è più d'uno simile chiede quale. */
+    private void fatto(String cosa, boolean primo) {
+        azione.setText("lo segno in Opifex…");
+        new Thread(() -> {
+            Collegamenti.Risposta r = Collegamenti.opifexFatto(this, cosa, primo);
+            main.post(() -> {
+                if (isFinishing()) return;
+                if (r.codice == 300) {
+                    int k = r.testo.indexOf(':');
+                    String elenco = k < 0 ? "" : r.testo.substring(k + 1).replaceAll("\\.$", "").trim();
+                    String[] titoli = elenco.isEmpty() ? new String[0] : elenco.split(", ");
+                    if (titoli.length < 2) { di(r.testo); return; }
+                    Domanda d = new Domanda();
+                    d.opzioni = titoli;
+                    d.azioni = new Runnable[titoli.length];
+                    for (int i = 0; i < titoli.length; i++) { final String t = titoli[i]; d.azioni[i] = () -> fatto(t, true); }
+                    chiedi("Quale: " + elenco(titoli) + "?", d);
+                } else {
+                    di(r.testo.isEmpty() ? "Opifex non ha risposto." : r.testo);
+                }
+            });
+        }, "voce-fatto").start();
+    }
+
+    private void speso(String cosa) {
+        azione.setText("guardo in Salvadanaio…");
+        lavori++;
+        new Thread(() -> {
+            org.json.JSONObject j = Collegamenti.salvadanaio(this);
+            String t = j.has("errore") ? j.optString("errore") : SoldiTesto.risposta(j.optDouble("speso", 0), j.optDouble("disponibile", 0),
+                    j.optDouble("rimasto", 0), j.optDouble("alGiorno", 0), j.optDouble("oggi", 0), j.optInt("giorniRimasti", 0),
+                    j.optLong("aggiornato", 0), cosa, System.currentTimeMillis());
+            main.post(() -> { lavori--; if (!isFinishing()) di(t); });
+        }, "voce-soldi").start();
+    }
+
+    /** Apre «Nuova spesa» in Salvadanaio con importo e descrizione già scritti. */
+    private void nuovaSpesa(Voce.Comando c) {
+        String importo = String.format(Locale.ROOT, "%.2f", c.valore).replace(".00", "");
+        String url = Integrations.SALVADANAIO_URL + "?nuova=1&importo=" + importo
+                + (c.testo == null || c.testo.isEmpty() ? "" : "&cosa=" + Uri.encode(c.testo))
+                + "&da=Satori&t=" + Long.toString(System.currentTimeMillis(), 36);
+        String detto = numeroBello(c.valore) + " euro" + (c.testo == null || c.testo.isEmpty() ? "" : " per " + c.testo);
+        di("Apro Salvadanaio: " + detto + ".");
+        main.postDelayed(() -> {
+            if (isFinishing()) return;
+            Integrations.openWithUrl(this, Prefs.SALVADANAIO, url);
+            finish();
+        }, 1600);
+    }
+
+    private void parolaDelGiorno(String lingua) {
+        azione.setText("apro Linguanki…");
+        lavori++;
+        new Thread(() -> {
+            Collegamenti.Lingua l = Collegamenti.linguanki(this, lingua);
+            main.post(() -> {
+                lavori--;
+                if (isFinishing()) return;
+                if (l.carte.isEmpty()) { di(l.errore != null ? l.errore : "Non ho trovato carte."); return; }
+                java.util.Calendar cal = java.util.Calendar.getInstance();
+                int giorno = cal.get(java.util.Calendar.YEAR) * 400 + cal.get(java.util.Calendar.DAY_OF_YEAR);
+                Collegamenti.Carta k = l.carte.get(Math.floorMod(giorno * 7919, l.carte.size()));
+                String lettura = k.lettura.isEmpty() ? "" : " (" + k.lettura + ")";
+                azione.setText("Parola del giorno in " + l.nome.toLowerCase(Locale.ITALIAN) + ": " + k.parola + lettura + " = " + k.significato);
+                java.util.List<String[]> p = new ArrayList<>();
+                p.add(new String[]{"it", "Parola del giorno in " + l.nome.toLowerCase(Locale.ITALIAN) + "."});
+                if (l.tag != null) { p.add(new String[]{l.tag, k.parola, k.lettura.isEmpty() ? null : k.lettura}); }
+                else if (!k.lettura.isEmpty()) p.add(new String[]{"it", k.lettura});
+                p.add(new String[]{"it", "Vuol dire: " + k.significato + "."});
+                if (l.tag != null) p.add(new String[]{l.tag, k.parola, null});
+                Parla.diMisto(this, p, null);
+            });
+        }, "voce-parola").start();
+    }
+
+    // --- quiz a voce: dice la parola straniera, tu rispondi in italiano ---
+
+    private static final int DOMANDE_QUIZ = 5;
+
+    private void quiz(String lingua) {
+        azione.setText("preparo il quiz…");
+        new Thread(() -> {
+            Collegamenti.Lingua l = Collegamenti.linguanki(this, lingua);
+            main.post(() -> {
+                if (isFinishing()) return;
+                if (l.carte.size() < 2) { di(l.errore != null ? l.errore : "Servono più carte per un quiz."); return; }
+                java.util.List<Collegamenti.Carta> mazzo = new ArrayList<>(l.carte);
+                java.util.Collections.shuffle(mazzo);
+                Parla.di(this, "Quiz di " + l.nome.toLowerCase(Locale.ITALIAN) + ": " + DOMANDE_QUIZ
+                        + " parole. Dimmi cosa vogliono dire. Per smettere di' basta.", () -> domandaQuiz(l, mazzo, 0, 0));
+                azione.setText("Quiz di " + l.nome.toLowerCase(Locale.ITALIAN));
+            });
+        }, "voce-quiz").start();
+    }
+
+    private void domandaQuiz(Collegamenti.Lingua l, java.util.List<Collegamenti.Carta> mazzo, int n, int giuste) {
+        if (isFinishing()) return;
+        if (n >= Math.min(DOMANDE_QUIZ, mazzo.size())) {
+            int tot = Math.min(DOMANDE_QUIZ, mazzo.size());
+            di("Fine! " + giuste + " su " + tot + "." + (giuste == tot ? " Perfetto!" : giuste * 2 >= tot ? " Bene." : " Ripassale in Linguanki."));
+            return;
+        }
+        Collegamenti.Carta k = mazzo.get(n);
+        Domanda d = new Domanda();
+        d.testo = "Cosa vuol dire?";
+        d.no = () -> di("Quiz finito: " + giuste + " su " + n + ".");
+        d.libera = risposta -> {
+            boolean ok = Quiz.giusta(risposta, k.significato);
+            String esito = ok ? "Giusto!" : "No, vuol dire " + k.significato + ".";
+            azione.setText(k.parola + (k.lettura.isEmpty() ? "" : " (" + k.lettura + ")") + " = " + k.significato);
+            Parla.di(this, esito, () -> domandaQuiz(l, mazzo, n + 1, giuste + (ok ? 1 : 0)));
+        };
+        domanda = d;
+        scelte.removeAllViews();
+        scelte.addView(button("non lo so", v -> { fermaAscolto(); domanda = null; d.libera.accept(""); }));
+        scelte.addView(button("basta", v -> { fermaAscolto(); domanda = null; d.no.run(); }));
+        azione.setText((n + 1) + ". " + k.parola + (k.lettura.isEmpty() ? "" : "  " + k.lettura));
+        java.util.List<String[]> p = new ArrayList<>();
+        if (l.tag != null) p.add(new String[]{l.tag, k.parola, k.lettura.isEmpty() ? k.parola : k.lettura});
+        else p.add(new String[]{"it", k.lettura.isEmpty() ? k.parola : k.lettura});
+        p.add(new String[]{"it", "Cosa vuol dire?"});
+        Parla.diMisto(this, p, () -> { if (domanda == d && !isFinishing()) riascoltaRisposta(); });
+    }
+
+    // --- routine: una frase per volta, aspettando che l'assistente finisca di parlare ---
+
+    private void routine(String nome) {
+        Routine.Una r = Routine.trova(this, nome);
+        if (r == null) {
+            java.util.List<String> nomi = Routine.nomi(this);
+            di(nomi.isEmpty() ? "Non hai ancora routine: creale nelle impostazioni di Satori, nella sezione Assistente."
+                    : "Non trovo la routine «" + nome + "». Hai: " + Collegamenti.elenco(nomi) + ".");
+            return;
+        }
+        di("Routine " + r.nome + ".");
+        main.postDelayed(() -> passoRoutine(r, 0), 900);
+    }
+
+    private void passoRoutine(Routine.Una r, int i) {
+        if (isFinishing() || i >= r.frasi.size()) return;
+        if (Parla.staParlando() || lavori > 0) { main.postDelayed(() -> passoRoutine(r, i), 400); return; }
+        String f = r.frasi.get(i);
+        Voce.Comando c = Voce.capisci(f);
+        if (c.tipo == Voce.Tipo.BOH) c = VoceEn.capisci(f);
+        if (c.tipo == Voce.Tipo.ROUTINE) { passoRoutine(r, i + 1); return; } // niente routine dentro routine
+        detto.setText("«" + f + "»");
+        esegui(c);
+        main.postDelayed(() -> passoRoutine(r, i + 1), 1200);
     }
 
     /** Mostra la risposta e la dice a voce. */
@@ -638,7 +818,9 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
                 + "«sveglia alle 7 e mezza» · «ricordami di comprare il latte alle 6» · «apri Opifex» · «pausa» · «prossima» · "
                 + "«che tempo fa domani» · «leggi i messaggi» · «accendi la torcia» · «portami alla stazione» · "
                 + "«buongiorno» · «buonanotte» · «chi era Leonardo da Vinci» · «quanti dollari sono 50 euro» · "
-                + "«annota: idea per Opifex…» · «call mom» · «set a timer for ten minutes»", 14, Prefs.DIM, Prefs.LIGHT);
+                + "«annota: idea per Opifex…» · «cose da fare» · «segna come fatta la lavatrice» · «cosa scade in frigo» · "
+                + "«quanto ho speso» · «segna 12 euro di pizza» · «parola del giorno» · «fammi un quiz di cinese» · «routine mattina» · "
+                + "«call mom» · «set a timer for ten minutes»", 14, Prefs.DIM, Prefs.LIGHT);
         scelte.addView(ex);
     }
 
@@ -660,9 +842,10 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         if (!Glance.weatherOn(this)) { di("Non so dove sei: imposta la città del meteo nelle Impostazioni di Satori."); return; }
         if (Glance.weatherStale(this)) {
             azione.setText("controllo il meteo…");
+            lavori++;
             new Thread(() -> {
                 try { Glance.refreshWeather(this); } catch (Exception ignored) { }
-                main.post(() -> rispondiMeteo(giorno));
+                main.post(() -> { lavori--; rispondiMeteo(giorno); });
             }, "voce-meteo").start();
         } else {
             rispondiMeteo(giorno);
@@ -705,11 +888,12 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
 
     private void briefing(boolean sera) {
         azione.setText("preparo il riepilogo…");
+        lavori++;
         new Thread(() -> {
             if (Glance.weatherStale(this)) { try { Glance.refreshWeather(this); } catch (Exception ignored) { } }
             try { Glance.refreshOpifex(this); } catch (Exception ignored) { }
             String testo = sera ? briefingSera() : briefingMattina();
-            main.post(() -> { if (!isFinishing()) { di(testo); avvisaVoce(); } });
+            main.post(() -> { lavori--; if (!isFinishing()) { di(testo); avvisaVoce(); } });
         }, "voce-briefing").start();
     }
 

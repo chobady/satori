@@ -212,6 +212,17 @@ public class SettingsActivity extends Base {
             VoceModel.setInglese(this, !VoceModel.inglese(this));
             recreate();
         }));
+        col.addView(button(Collegamenti.dimmispensaCodice(this).isEmpty() ? "Dimmispensa per l'assistente (scadenze): da collegare  ›" : "Dimmispensa per l'assistente ✓",
+                v -> Integrations.askDimmispensaKey(this, this::recreate)));
+        col.addView(button(Collegamenti.salvadanaioCollegato(this) ? "Salvadanaio per l'assistente ✓" : "Salvadanaio per l'assistente (quanto ho speso): da collegare  ›",
+                v -> Integrations.askSalvadanaio(this, this::recreate)));
+        col.addView(button(Collegamenti.linguankiCollegato(this) ? "Linguanki per l'assistente ✓" : "Linguanki per l'assistente (parola del giorno, quiz): da collegare  ›",
+                v -> Integrations.askLinguanki(this, this::recreate)));
+        col.addView(button("Routine dell'assistente: " + String.join(", ", Routine.nomi(this)) + "  ›", v -> Integrations.editRoutine(this)));
+        col.addView(button("Leggi i messaggi nuovi quando hai le cuffie: " + (Cuffie.leggi(this) ? "sì" : "no") + "  ⇄", v -> {
+            Cuffie.setLeggi(this, !Cuffie.leggi(this));
+            recreate();
+        }));
         boolean vol = VolumeKeys.attivo(this);
         col.addView(button(vol ? "Servizio di Satori attivo (volume giù e app che distraggono) ✓" : "Attiva il servizio di Satori (volume giù e app che distraggono)  ›", v -> {
             try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
