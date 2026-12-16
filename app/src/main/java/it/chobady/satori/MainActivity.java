@@ -216,7 +216,7 @@ public class MainActivity extends Base {
     /** Le app fondamentali accanto all'orologio, icone su base nera. */
     private void renderDock() {
         fillDock(dock, pkg -> {
-            // Salvadanaio con pagamenti Curve in coda: si apre già con i movimenti da confermare
+            // Salvadanaio con pagamenti Curve in coda: si apre su "Nuova spesa" con l'importo già scritto
             if (Prefs.SALVADANAIO.equals(pkg) && Curve.sendToSalvadanaio(this)) return;
             launch(pkg);
         }, pkg -> Integrations.longPress(this, pkg));
@@ -306,7 +306,8 @@ public class MainActivity extends Base {
             cv.setBackground(card(true));
             cv.setPadding(dp(16), dp(12), dp(16), dp(14));
             cv.addView(text(Curve.summary(this), 16, Prefs.FG, Prefs.MEDIUM));
-            TextView h = text("tocca per passarli a Salvadanaio e scegliere le categorie", 12, Prefs.DIM, Prefs.LIGHT);
+            TextView h = text(Curve.pending(this) == 1 ? "tocca per segnarlo come spesa in Salvadanaio"
+                    : "tocca per segnarli uno alla volta come spese in Salvadanaio", 12, Prefs.DIM, Prefs.LIGHT);
             h.setPadding(0, dp(3), 0, 0);
             cv.addView(h);
             cv.setOnClickListener(v -> Curve.sendToSalvadanaio(this));

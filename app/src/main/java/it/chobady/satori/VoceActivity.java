@@ -257,12 +257,24 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             Recognizer re = null;
             if (en != null) { re = new Recognizer(en, Ascolto.HZ); re.setWords(true); }
             ascolto = new Ascolto(ri, re, main, this, ASCOLTO_MS);
-            ascolto.avvia();
+            // un piccolo bip per dire "ti ascolto"; il microfono parte subito dopo, così non lo sente
+            final Ascolto a = ascolto;
+            bip();
+            main.postDelayed(() -> { if (ascolto == a) a.avvia(); }, 230);
             stato.setText(en != null ? "● ti ascolto…  (it · en)" : "● ti ascolto…");
             stato.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
         } catch (Exception e) {
             stato.setText("Il microfono non risponde (" + e.getMessage() + ")");
         }
+    }
+
+    /** Bip breve e discreto (volume della musica, così segue i tasti del volume). */
+    private void bip() {
+        try {
+            final android.media.ToneGenerator tg = new android.media.ToneGenerator(AudioManager.STREAM_MUSIC, 55);
+            tg.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 110);
+            main.postDelayed(tg::release, 400);
+        } catch (Exception ignored) { }
     }
 
     private void riascolta() {

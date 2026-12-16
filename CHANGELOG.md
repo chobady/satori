@@ -2,6 +2,10 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.7.2
+- **Assistente vocale**: un piccolo bip quando inizia ad ascoltare.
+- **Pagamenti Curve → Salvadanaio**: aprendo Salvadanaio da Satori (o dalla notifica di Curve) si apre «Nuova spesa» con **solo l'importo** (e la data) già scritti; cosa, categoria e il resto li completi tu. Niente più movimenti "da confermare". Se ci sono più pagamenti, arrivano uno alla volta.
+
 ## 1.7.1
 - **Tocco sul lettore musicale** (schermata di blocco): sblocca e apre l'app che sta suonando, direttamente sul brano se l'app lo permette. I comandi e la barra di avanzamento funzionano come prima.
 

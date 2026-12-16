@@ -6,12 +6,10 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.service.notification.StatusBarNotification;
-import android.util.Base64;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -19,9 +17,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Pagamenti con Curve Pay → Salvadanaio. Satori legge la notifica di Curve quando paghi
- * (importo e negozio), la tiene in coda e la passa a Salvadanaio alla prossima apertura
- * da Satori: lì finisce tra i movimenti "da confermare", dove scegli tu la categoria.
+ * Pagamenti con Curve Pay → Salvadanaio. Satori legge la notifica di Curve quando paghi,
+ * la tiene in coda e alla prossima apertura di Salvadanaio da Satori apre "Nuova spesa"
+ * con solo l'importo già scritto: il resto lo completi tu.
  */
 final class Curve {
 
@@ -114,15 +112,26 @@ final class Curve {
         return n + " · " + String.format(Locale.ITALIAN, "%.2f €", tot);
     }
 
-    /** Apre Salvadanaio con i pagamenti in coda, che finiscono tra i movimenti da confermare. */
+    /**
+     * Apre Salvadanaio sulla "Nuova spesa" con solo l'importo (e la data) del primo pagamento in coda:
+     * cosa, categoria e il resto li scegli tu. Se ce n'è più di uno, il prossimo arriva al tocco successivo.
+     */
     static boolean sendToSalvadanaio(Activity a) {
         JSONArray q = queue(a);
-        if (q.length() == 0) return false;
-        String b64 = Base64.encodeToString(q.toString().getBytes(StandardCharsets.UTF_8),
-                Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
-        Integrations.openWithUrl(a, Prefs.SALVADANAIO, Integrations.SALVADANAIO_URL + "?curve=" + b64
-                + "&t=" + Long.toString(System.currentTimeMillis(), 36));
-        sp(a).edit().putString("queue", "[]").apply();
+        JSONObject first = null;
+        JSONArray rest = new JSONArray();
+        for (int i = 0; i < q.length(); i++) {
+            JSONObject o = q.optJSONObject(i);
+            if (o == null || !"out".equals(o.optString("dir"))) continue; // i rimborsi non diventano spese
+            if (first == null) first = o; else rest.put(o);
+        }
+        sp(a).edit().putString("queue", rest.toString()).apply();
+        if (first == null) return false;
+        String importo = String.format(Locale.US, "%.2f", first.optDouble("amount", 0));
+        String url = Integrations.SALVADANAIO_URL + "?nuova=1&importo=" + importo
+                + (first.optString("date").isEmpty() ? "" : "&data=" + first.optString("date"))
+                + "&da=Curve&t=" + Long.toString(System.currentTimeMillis(), 36);
+        Integrations.openWithUrl(a, Prefs.SALVADANAIO, url);
         return true;
     }
 
