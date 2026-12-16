@@ -206,6 +206,10 @@ public class SettingsActivity extends Base {
             Assist.setTarget(this, targets.get((i + 1) % targets.size()));
             recreate();
         }));
+        col.addView(button("Risposte a voce dell'assistente: " + (Parla.attiva(this) ? "sì" : "no") + "  ⇄", v -> {
+            Parla.setAttiva(this, !Parla.attiva(this));
+            recreate();
+        }));
         boolean vol = VolumeKeys.attivo(this);
         col.addView(button(vol ? "Doppio tocco su volume giù → assistente ✓" : "Attiva il doppio tocco su volume giù  ›", v -> {
             try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); }

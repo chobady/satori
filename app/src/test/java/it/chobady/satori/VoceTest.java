@@ -94,7 +94,21 @@ public class VoceTest {
         assertEquals(Voce.Tipo.AVANTI, c("prossima canzone").tipo);
         assertEquals(Voce.Tipo.INDIETRO, c("canzone precedente").tipo);
         assertEquals(Voce.Tipo.VOLUME_SU, c("alza il volume").tipo);
-        assertEquals(Voce.Tipo.BOH, c("che tempo fa").tipo);
+        assertEquals(Voce.Tipo.BOH, c("raccontami una barzelletta").tipo);
+    }
+
+    @Test public void domande() {
+        assertEquals(Voce.Tipo.ORA, c("che ore sono").tipo);
+        assertEquals(Voce.Tipo.ORA, c("che ora è").tipo);
+        assertEquals(Voce.Tipo.DATA, c("che giorno è oggi").tipo);
+        assertEquals(Voce.Tipo.METEO, c("che tempo fa").tipo);
+        Voce.Comando m = c("che tempo fa domani");
+        assertEquals(Voce.Tipo.METEO, m.tipo);
+        assertEquals(1, m.giorno);
+        assertEquals(Voce.Tipo.METEO, c("domani piove").tipo);
+        assertEquals(Voce.Tipo.IMPEGNI, c("che impegni ho oggi").tipo);
+        assertEquals(Voce.Tipo.IMPEGNI, c("cosa ho domani").tipo);
+        assertEquals(Voce.Tipo.CHIAMA, c("chiama mamma").tipo);
     }
 
     @Test public void nomi() {

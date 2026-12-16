@@ -48,6 +48,10 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="webcal" />
         </intent>
+        <!-- la voce dell'assistente: serve vedere il motore di sintesi vocale installato -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <package android:name="app.opifex.life" />
         <package android:name="app.dimmispensa.app" />
         <package android:name="app.salvadanaio.app" />

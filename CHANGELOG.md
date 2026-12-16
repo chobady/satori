@@ -2,6 +2,10 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.3.0
+- **L'assistente risponde a voce**: dice cosa sta facendo («Chiamo Mario Rossi», «Timer di 5 minuti avviato», «Chi chiamo?»…). Usa la sintesi vocale del telefono: su GrapheneOS va installata una voce italiana (per esempio RHVoice o SherpaTTS); se manca, l'assistente lo spiega e porta alle impostazioni giuste. Si spegne da Impostazioni › «Risposte a voce dell'assistente».
+- **Nuove domande**: «che ore sono», «che giorno è», «che tempo fa (domani)», «piove domani?», «che impegni ho oggi/domani» (calendario e Opifex).
+
 ## 1.2.1
 - **Statistiche dei giorni passati non più a zero**: Android a volte non restituisce il dettaglio dei giorni precedenti. Ora Satori salva una copia di ogni giorno (a ogni spegnimento dello schermo) e, se manca, usa i totali giornalieri che Android conserva più a lungo e i suoi contatori di accensioni e sblocchi.
 - **Contano solo i giorni da quando Satori è sul telefono**: niente più giorni a zero prima dell'installazione nel grafico e nella media. La media non include oggi (che non è finito).

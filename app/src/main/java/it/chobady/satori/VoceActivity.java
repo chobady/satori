@@ -109,6 +109,7 @@ public class VoceActivity extends Base implements RecognitionListener {
 
         setContentView(scroll);
         themeTree(scroll);
+        if (Parla.attiva(this)) Parla.prepara(this);
         avvia();
     }
 
@@ -193,6 +194,7 @@ public class VoceActivity extends Base implements RecognitionListener {
     private void ascolta(Model m) {
         if (isFinishing()) return;
         fermaAscolto();
+        Parla.zitto(); // il microfono non deve sentire la voce dell'assistente
         gestito = false;
         ultimoParziale = "";
         scelte.removeAllViews();
@@ -295,10 +297,20 @@ public class VoceActivity extends Base implements RecognitionListener {
             case PLAY: case PAUSA: case AVANTI: case INDIETRO: musica(c.tipo); break;
             case VOLUME_SU: volume(true); break;
             case VOLUME_GIU: volume(false); break;
+            case ORA: di("Sono le " + new java.text.SimpleDateFormat("H:mm", Locale.ITALIAN).format(new java.util.Date()) + "."); avvisaVoce(); break;
+            case DATA: di("Oggi è " + new java.text.SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN).format(new java.util.Date()) + "."); avvisaVoce(); break;
+            case METEO: meteo(c.giorno); break;
+            case IMPEGNI: impegni(c.giorno); break;
             default:
-                azione.setText("Non ho capito.");
+                di("Non ho capito.");
                 mostraEsempi();
         }
+    }
+
+    /** Mostra la risposta e la dice a voce. */
+    private void di(String s) {
+        azione.setText(s);
+        Parla.di(this, s);
     }
 
     private void mostraEsempi() {
@@ -308,13 +320,68 @@ public class VoceActivity extends Base implements RecognitionListener {
         scelte.addView(ex);
     }
 
+    /** Se manca un motore vocale, lo dico (una volta per apertura) sotto la risposta. */
+    private void avvisaVoce() {
+        if (!Parla.attiva(this) || !Parla.manca()) return;
+        scelte.removeAllViews();
+        scelte.addView(text("Per sentirmi parlare installa una voce italiana (per esempio RHVoice o SherpaTTS) "
+                + "e sceglila in Impostazioni › Sistema › Lingue › Output sintesi vocale.", 13, Prefs.DIM, Prefs.LIGHT));
+        scelte.addView(button("Apri le impostazioni della voce", v -> {
+            try { startActivity(new Intent("com.android.settings.TTS_SETTINGS")); }
+            catch (Exception e) { try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) { } }
+        }));
+    }
+
+    // --- domande ---
+
+    private void meteo(int giorno) {
+        if (!Glance.weatherOn(this)) { di("Non so dove sei: imposta la città del meteo nelle Impostazioni di Satori."); return; }
+        if (Glance.weatherStale(this)) {
+            azione.setText("controllo il meteo…");
+            new Thread(() -> {
+                try { Glance.refreshWeather(this); } catch (Exception ignored) { }
+                main.post(() -> rispondiMeteo(giorno));
+            }, "voce-meteo").start();
+        } else {
+            rispondiMeteo(giorno);
+        }
+    }
+
+    private void rispondiMeteo(int giorno) {
+        if (isFinishing()) return;
+        String m = Glance.meteoParlato(this, giorno);
+        di(m != null ? m : "Non ho il meteo, prova tra poco.");
+        avvisaVoce();
+    }
+
+    private void impegni(int giorno) {
+        List<String> tutti = Glance.nextEvents(this, 30);
+        String chiave = giorno == 0 ? "oggi" : giorno == 1 ? "domani" : null;
+        List<String> scelti = new ArrayList<>();
+        for (String e : tutti) if (chiave == null || e.startsWith(chiave)) scelti.add(e);
+        if (scelti.isEmpty()) {
+            String prossimo = tutti.isEmpty() ? null : tutti.get(0);
+            di((giorno == 0 ? "Oggi" : "Domani") + " non hai impegni." + (prossimo != null ? " Il prossimo: " + prossimo + "." : ""));
+        } else {
+            StringBuilder b = new StringBuilder();
+            b.append(scelti.size() == 1 ? "Hai un impegno: " : "Hai " + scelti.size() + " impegni: ");
+            for (int i = 0; i < Math.min(5, scelti.size()); i++) {
+                String e = scelti.get(i);
+                if (chiave != null && e.startsWith(chiave)) e = e.substring(chiave.length()).trim();
+                b.append(i == 0 ? "" : "; ").append(e);
+            }
+            di(b.append(".").toString());
+        }
+        avvisaVoce();
+    }
+
     // --- chiamate ---
 
     private void chiama(Voce.Comando c) {
         List<Contatto> trovati = cerca(c.chi);
-        if (trovati.isEmpty()) { azione.setText("Non trovo «" + c.chi + "» nei contatti."); return; }
+        if (trovati.isEmpty()) { di("Non trovo «" + c.chi + "» nei contatti."); return; }
         if (trovati.size() == 1) { scegliNumero(trovati.get(0), this::chiamaTra); return; }
-        azione.setText("Chi chiamo?");
+        di("Chi chiamo?");
         scelte.removeAllViews();
         for (Contatto k : trovati) scelte.addView(button(k.nome, v -> scegliNumero(k, this::chiamaTra)));
     }
@@ -324,15 +391,15 @@ public class VoceActivity extends Base implements RecognitionListener {
     private void scegliNumero(Contatto k, ConNumero poi) {
         scelte.removeAllViews();
         if (k.numeri.size() <= 1) { poi.fai(k, k.numeri.isEmpty() ? "" : k.numeri.get(0)); return; }
-        azione.setText(k.nome + ": quale numero?");
+        di(k.nome + ": quale numero?");
         for (String n : k.numeri) scelte.addView(button(n, v -> poi.fai(k, n)));
     }
 
     /** Chiama dopo un attimo, così se ho capito male fai in tempo ad annullare. */
     private void chiamaTra(Contatto k, String numero) {
         scelte.removeAllViews();
-        azione.setText("Chiamo " + k.nome + "…");
-        scelte.addView(button("annulla", v -> { annullaChiamata(); azione.setText("Chiamata annullata."); scelte.removeAllViews(); }));
+        di("Chiamo " + k.nome + "…");
+        scelte.addView(button("annulla", v -> { annullaChiamata(); di("Chiamata annullata."); scelte.removeAllViews(); }));
         scelte.addView(button("chiama subito", v -> { annullaChiamata(); telefona(numero); }));
         chiamataInAttesa = () -> { chiamataInAttesa = null; telefona(numero); };
         main.postDelayed(chiamataInAttesa, ATTESA_CHIAMATA_MS);
@@ -349,7 +416,7 @@ public class VoceActivity extends Base implements RecognitionListener {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             finish();
         } catch (Exception e) {
-            azione.setText("Non riesco a chiamare.");
+            di("Non riesco a chiamare.");
         }
     }
 
@@ -368,18 +435,18 @@ public class VoceActivity extends Base implements RecognitionListener {
                 if (s > bestScore + 3) { bestScore = s; bestK = k; }
             }
             if (bestK == 0 || bestScore < 75) {
-                azione.setText("A chi lo mando? Dimmi «scrivi a … che …».");
+                di("A chi lo mando? Dimmi «scrivi a … che …».");
                 return;
             }
             chi = String.join(" ", java.util.Arrays.copyOfRange(w, 0, bestK));
             testo = String.join(" ", java.util.Arrays.copyOfRange(w, bestK, w.length));
         }
         trovati = cerca(chi);
-        if (trovati.isEmpty()) { azione.setText("Non trovo «" + chi + "» nei contatti."); return; }
+        if (trovati.isEmpty()) { di("Non trovo «" + chi + "» nei contatti."); return; }
         final String msg = Voce.maiuscola(testo);
         final String canale = c.canale;
         if (trovati.size() == 1) { scegliNumero(trovati.get(0), (k, n) -> invia(k, n, msg, canale)); return; }
-        azione.setText("A chi scrivo?");
+        di("A chi scrivo?");
         scelte.removeAllViews();
         for (Contatto k : trovati) scelte.addView(button(k.nome, v -> scegliNumero(k, (kk, n) -> invia(kk, n, msg, canale))));
     }
@@ -389,7 +456,7 @@ public class VoceActivity extends Base implements RecognitionListener {
         if (Voce.SMS.equals(canale) || !wa) { sms(numero, testo); return; }
         if (Voce.WA.equals(canale)) { whatsapp(numero, testo); return; }
         scelte.removeAllViews();
-        azione.setText("A " + k.nome + ": «" + testo + "»");
+        di("A " + k.nome + ": «" + testo + "»");
         scelte.addView(button("WhatsApp", v -> whatsapp(numero, testo)));
         scelte.addView(button("SMS", v -> sms(numero, testo)));
     }
@@ -400,13 +467,13 @@ public class VoceActivity extends Base implements RecognitionListener {
         if (Prefs.launchable(this, Prefs.WHATSAPP)) i.setPackage(Prefs.WHATSAPP);
         else if (Prefs.launchable(this, Prefs.WHATSAPP_BIZ)) i.setPackage(Prefs.WHATSAPP_BIZ);
         try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish(); }
-        catch (Exception e) { azione.setText("WhatsApp non trovato."); }
+        catch (Exception e) { di("WhatsApp non trovato."); }
     }
 
     private void sms(String numero, String testo) {
         Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(numero))).putExtra("sms_body", testo);
         try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish(); }
-        catch (Exception e) { azione.setText("Nessuna app per gli SMS."); }
+        catch (Exception e) { di("Nessuna app per gli SMS."); }
     }
 
     // --- contatti ---
@@ -489,10 +556,10 @@ public class VoceActivity extends Base implements RecognitionListener {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             startActivity(i);
-            azione.setText("Timer di " + durataTesto(secondi) + " avviato.");
+            di("Timer di " + durataTesto(secondi) + " avviato.");
             chiudiTra(1600);
         } catch (Exception e) {
-            azione.setText("Non trovo un'app orologio per il timer.");
+            di("Non trovo un'app orologio per il timer.");
         }
     }
 
@@ -514,10 +581,10 @@ public class VoceActivity extends Base implements RecognitionListener {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             startActivity(i);
-            azione.setText(String.format(Locale.ITALIAN, "Sveglia alle %d:%02d.", ora, minuti));
+            di(String.format(Locale.ITALIAN, "Sveglia alle %d:%02d.", ora, minuti));
             chiudiTra(1600);
         } catch (Exception e) {
-            azione.setText("Non trovo un'app orologio per la sveglia.");
+            di("Non trovo un'app orologio per la sveglia.");
         }
     }
 
@@ -536,13 +603,13 @@ public class VoceActivity extends Base implements RecognitionListener {
             if (s >= 70) punti.add(new Object[]{s, pkg, label});
         }
         Collections.sort(punti, (a, b) -> (Integer) b[0] - (Integer) a[0]);
-        if (punti.isEmpty()) { azione.setText("Non trovo l'app «" + nome + "»."); return; }
+        if (punti.isEmpty()) { di("Non trovo l'app «" + nome + "»."); return; }
         int top = (Integer) punti.get(0)[0];
         if (punti.size() == 1 || top - (Integer) punti.get(1)[0] >= 8) {
             lancia((String) punti.get(0)[1]);
             return;
         }
-        azione.setText("Quale app?");
+        di("Quale app?");
         scelte.removeAllViews();
         for (int i = 0; i < Math.min(4, punti.size()); i++) {
             final String pkg = (String) punti.get(i)[1];
@@ -551,9 +618,9 @@ public class VoceActivity extends Base implements RecognitionListener {
     }
 
     private void lancia(String pkg) {
-        if (Prefs.iperzen(this)) { azione.setText("IPERZEN attivo."); return; }
+        if (Prefs.iperzen(this)) { di("IPERZEN attivo."); return; }
         Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
-        if (i == null) { azione.setText("Non riesco ad aprirla."); return; }
+        if (i == null) { di("Non riesco ad aprirla."); return; }
         startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         finish();
     }
@@ -593,7 +660,7 @@ public class VoceActivity extends Base implements RecognitionListener {
                 am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
             }
         }
-        azione.setText(fatto);
+        di(fatto);
         chiudiTra(900);
     }
 
@@ -605,7 +672,7 @@ public class VoceActivity extends Base implements RecognitionListener {
                         i == 1 ? AudioManager.FLAG_SHOW_UI : 0);
             }
         }
-        azione.setText(su ? "Volume su." : "Volume giù.");
+        di(su ? "Volume su." : "Volume giù.");
         chiudiTra(900);
     }
 

@@ -15,7 +15,8 @@ final class Voce {
 
     private Voce() { }
 
-    enum Tipo { CHIAMA, MESSAGGIO, TIMER, SVEGLIA, APRI, PLAY, PAUSA, AVANTI, INDIETRO, VOLUME_SU, VOLUME_GIU, BOH }
+    enum Tipo { CHIAMA, MESSAGGIO, TIMER, SVEGLIA, APRI, PLAY, PAUSA, AVANTI, INDIETRO, VOLUME_SU, VOLUME_GIU,
+        ORA, DATA, METEO, IMPEGNI, BOH }
 
     /** Canale del messaggio: deciso dalla voce ("su whatsapp", "un sms") o lasciato a Satori. */
     static final String WA = "whatsapp", SMS = "sms";
@@ -28,6 +29,7 @@ final class Voce {
         String canale;     // WA, SMS o null
         int secondi;       // timer
         int ora = -1, minuti; // sveglia
+        int giorno;           // meteo e impegni: 0 oggi, 1 domani
         final String frase;
 
         Comando(Tipo t, String frase) { this.tipo = t; this.frase = frase; }
@@ -84,6 +86,7 @@ final class Voce {
     static Comando capisci(String frase) {
         String s = pulisci(norm(frase));
         Comando c;
+        if ((c = domanda(s, frase)) != null) return c;
         if ((c = musica(s, frase)) != null) return c;
         if ((c = sveglia(s, frase)) != null) return c;
         if ((c = timer(s, frase)) != null) return c;
@@ -91,6 +94,29 @@ final class Voce {
         if ((c = chiama(s, frase)) != null) return c;
         if ((c = apri(s, frase)) != null) return c;
         return new Comando(Tipo.BOH, frase);
+    }
+
+    // --- domande: ora, data, meteo, impegni ---
+    private static Comando domanda(String s, String frase) {
+        String x = " " + s + " ";
+        int giorno = x.contains(" domani ") ? 1 : 0;
+        if (x.contains(" dopodomani ")) giorno = 2;
+        Tipo t = null;
+        if (s.matches("(dimmi )?(che|quale|qual|cosa) or[ae] (e|sono|sara|fa)( adesso| ora)?") || s.equals("dimmi l ora")
+                || s.equals("ore") || s.equals("che ore sono") || s.equals("l ora") || s.equals("ora esatta")) t = Tipo.ORA;
+        else if (s.matches("(dimmi )?(che|quale|qual) (giorno|data) (e|siamo|abbiamo)( oggi)?") || s.equals("che giorno e oggi")
+                || s.equals("quanti ne abbiamo oggi") || s.equals("quanti ne abbiamo") || s.equals("che data e oggi")) t = Tipo.DATA;
+        else if (x.contains(" tempo fa ") || x.contains(" meteo ") || x.contains(" piove ") || x.contains(" piovera ")
+                || x.contains(" pioggia ") || x.contains(" temperatura ") || x.contains(" fa freddo ") || x.contains(" fa caldo ")
+                || x.contains(" serve l ombrello ") || x.contains(" previsioni ") || x.contains(" com e il tempo ")
+                || x.contains(" quanti gradi ")) t = Tipo.METEO;
+        else if (x.contains(" impegni ") || x.contains(" appuntamenti ") || x.contains(" agenda ") || x.contains(" calendario ")
+                || s.matches("(cosa|che cosa) (ho|devo fare)( da fare)?( oggi| domani| dopodomani)?")
+                || x.contains(" prossimo impegno ") || x.contains(" prossimo appuntamento ")) t = Tipo.IMPEGNI;
+        if (t == null) return null;
+        Comando c = new Comando(t, frase);
+        c.giorno = giorno;
+        return c;
     }
 
     // --- chiamate ---

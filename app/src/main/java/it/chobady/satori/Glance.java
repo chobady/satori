@@ -107,6 +107,24 @@ final class Glance {
         return s;
     }
 
+    /** Il meteo detto a voce dall'assistente: "Oggi ci sono 12 gradi, nuvoloso, massima 15 e minima 7." */
+    static String meteoParlato(Context c, int offset) {
+        if (!weatherOn(c)) return null;
+        JSONObject d = weekDay(c, offset);
+        StringBuilder b = new StringBuilder(offset == 0 ? "Oggi" : offset == 1 ? "Domani" : "Dopodomani");
+        if (offset == 0) {
+            String w = cachedWeather(c);
+            int i = w.indexOf('°');
+            if (i > 0) b.append(" ci sono ").append(w.substring(0, i).trim()).append(" gradi");
+        }
+        if (d == null) return b.length() > 6 ? b.append(".").toString() : null;
+        b.append(offset == 0 && b.length() > 4 ? ", " : " ").append(describe(d.optInt("code", -1)))
+                .append(", massima ").append(d.optInt("max")).append(" e minima ").append(d.optInt("min")).append(" gradi");
+        int p = d.optInt("prob", -1);
+        if (p >= 20) b.append(", probabilità di pioggia ").append(p).append(" per cento");
+        return b.append(".").toString();
+    }
+
     static boolean weatherStale(Context c) {
         return weatherOn(c) && System.currentTimeMillis() - sp(c).getLong("weatherAt", 0) > WEATHER_TTL;
     }
