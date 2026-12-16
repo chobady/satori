@@ -59,6 +59,8 @@ public class LockActivity extends Base {
         root.setBackgroundColor(Prefs.BG);
         int pad = dp(28);
         root.setPadding(pad, dp(90), pad, dp(36));
+        root.setClipToPadding(false); // il lettore sporge un po' oltre i margini
+        root.setClipChildren(false);
 
         TextClock clock = new TextClock(this);
         // ora e, accanto, le 4 app come in home (tocco: sblocca e apri · pressione lunga: scorciatoia)
@@ -78,10 +80,9 @@ public class LockActivity extends Base {
         LinearLayout sub = new LinearLayout(this);
         sub.setOrientation(LinearLayout.HORIZONTAL);
         TextClock date = new TextClock(this);
-        String df = Prefs.TERMINAL ? "EEE d MMM" : "EEEE d MMMM";
+        String df = "EEEE d MMMM";
         date.setFormat24Hour(df);
         date.setFormat12Hour(df);
-        date.setAllCaps(Prefs.TERMINAL);
         glow(date);
         date.setTextSize(Prefs.ts(16));
         date.setTypeface(Prefs.LIGHT);
@@ -110,12 +111,6 @@ public class LockActivity extends Base {
         eventView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         root.addView(eventView);
 
-        // cosa sta suonando, con i comandi (come il riquadro musica di Android)
-        musicBox = new LinearLayout(this);
-        musicBox.setOrientation(LinearLayout.VERTICAL);
-        musicBox.setPadding(0, dp(28), 0, 0);
-        root.addView(musicBox);
-
         notifBox = new LinearLayout(this);
         notifBox.setOrientation(LinearLayout.VERTICAL);
         notifBox.setPadding(0, dp(32), 0, 0);
@@ -133,6 +128,15 @@ public class LockActivity extends Base {
         airBox.setOrientation(LinearLayout.VERTICAL);
         airBox.setPadding(0, dp(8), 0, dp(10));
         root.addView(airBox);
+
+        // cosa sta suonando: lettore "glass" in fondo, più largo del resto (vicino ai bordi)
+        musicBox = new LinearLayout(this);
+        musicBox.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mlp.leftMargin = -dp(16);
+        mlp.rightMargin = -dp(16);
+        mlp.bottomMargin = dp(12);
+        root.addView(musicBox, mlp);
 
         // in fondo: "scorri in su" al centro e il pomodoro a destra, come le icone accanto all'orologio
         android.widget.FrameLayout bottom = new android.widget.FrameLayout(this);
@@ -372,8 +376,27 @@ public class LockActivity extends Base {
             name.setSingleLine(true);
             name.setEllipsize(TextUtils.TruncateAt.END);
             r.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            String meta = Prefs.label(this, s.getPackageName()).toLowerCase() + (n > 1 ? "  " + n : "");
-            r.addView(text(meta, 14, Prefs.DIM, Prefs.LIGHT));
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            if (n > 1) {
+                TextView cnt = text(String.valueOf(n), 14, Prefs.DIM, Prefs.LIGHT);
+                cnt.setPadding(dp(8), 0, dp(10), 0);
+                r.addView(cnt);
+            }
+            // icona dell'app in bianco e nero, al posto del nome
+            android.graphics.drawable.Drawable ic = Icons.onBlack(this, s.getPackageName(), dp(22));
+            if (ic != null) {
+                ic = ic.mutate();
+                android.graphics.ColorMatrix gray = new android.graphics.ColorMatrix();
+                gray.setSaturation(0);
+                ic.setColorFilter(new android.graphics.ColorMatrixColorFilter(gray));
+                android.widget.ImageView iv = new android.widget.ImageView(this);
+                iv.setImageDrawable(ic);
+                iv.setAlpha(0.8f);
+                iv.setContentDescription(Prefs.label(this, s.getPackageName()));
+                r.addView(iv, new LinearLayout.LayoutParams(dp(22), dp(22)));
+            } else {
+                r.addView(text(Prefs.label(this, s.getPackageName()).toLowerCase(), 14, Prefs.DIM, Prefs.LIGHT));
+            }
             notifBox.addView(r);
             if (++shown >= 6) break;
         }

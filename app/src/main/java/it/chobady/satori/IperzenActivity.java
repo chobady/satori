@@ -68,8 +68,7 @@ public class IperzenActivity extends Base {
         clock.setFormat12Hour("HH:mm");
         clock.setTextSize(72);
         clock.setTypeface(Prefs.CLOCK);
-        if (Prefs.TERMINAL) clock.setTextSize(58);
-        clock.setTextColor(Prefs.TERMINAL ? Prefs.DIM : 0xFF8A8A8A);
+        clock.setTextColor(0xFF8A8A8A);
         root.addView(clock, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
 
         hint = text("tieni premuto per uscire", 13, 0xFF505050, Prefs.LIGHT);

@@ -154,6 +154,14 @@
             android:screenOrientation="portrait" />
 
         <activity
+            android:name=".BloccoActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:taskAffinity="it.chobady.satori.blocco"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".IperzenActivity"
             android:exported="false"
             android:excludeFromRecents="true"
@@ -240,7 +248,7 @@
         <!-- doppio tocco su volume giù → assistente vocale -->
         <service
             android:name=".VolumeKeys"
-            android:label="Satori · doppio volume giù"
+            android:label="Satori"
             android:exported="true"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>

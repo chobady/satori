@@ -2,6 +2,12 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.7.0
+- **Avviso sulle app che distraggono**: dopo 10 minuti di fila su Instagram, TikTok, YouTube e simili compare una schermata «Sei su … da 10 minuti» con «Basta, chiudi» (torna alla home) o «ancora 5 minuti». Durante un pomodoro o con IPERZEN quelle app non si aprono proprio. Le app si scelgono in Impostazioni › «Quali app» (la prima volta Satori propone quelle tipiche già installate); il tempo si cambia (5–45 minuti). Usa il servizio di accessibilità di Satori, lo stesso del doppio volume giù: vede solo il nome dell'app in primo piano, non legge lo schermo.
+- **Lettore musicale**: più compatto (una riga con copertina, titolo e comandi; sotto la barra con i tempi), più vicino ai bordi, **in fondo alla schermata di blocco**. Tolto dalla home.
+- **Schermata di blocco**: accanto alle notifiche c'è l'**icona dell'app in bianco e nero** al posto del nome.
+- **Tolto il tema terminale**: Satori ha un solo tema, bianco e nero. Via anche i suoi caratteri (APK più leggero).
+
 ## 1.6.0
 - **Lettore musicale nuovo, stile "glass"** (tema classico, home e schermata di blocco): vetro smerigliato con la copertina sfocata dietro, bordo e riflesso di luce, titolo che scorre se è lungo, **barra di avanzamento** con tempo trascorso e mancante (si trascina per spostarsi nel brano), tasto play in un disco di vetro. Si aggiorna da solo mentre la guardi. Il tema terminale tiene il suo riquadro.
 
