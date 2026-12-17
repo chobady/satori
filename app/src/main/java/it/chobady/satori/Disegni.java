@@ -61,8 +61,8 @@ final class Disegni {
             switch (tipo) {
                 case SOLE: sole(c, s * 0.5f, s * 0.5f, s * 0.2f, s); break;
                 case LUNA: luna(c, s * 0.5f, s * 0.5f, s * 0.27f); break;
-                case VARIABILE: sole(c, s * 0.36f, s * 0.36f, s * 0.14f, s * 0.72f); nuvola(c, s, 0.1f, 0.38f); break;
-                case VARIABILE_NOTTE: luna(c, s * 0.38f, s * 0.36f, s * 0.18f); nuvola(c, s, 0.1f, 0.38f); break;
+                case VARIABILE: sole(c, s * 0.36f, s * 0.36f, s * 0.14f, s * 0.72f); nuvola(c, s, 0.1f, 0.32f); break;
+                case VARIABILE_NOTTE: luna(c, s * 0.38f, s * 0.36f, s * 0.18f); nuvola(c, s, 0.1f, 0.32f); break;
                 case NUVOLE: nuvola(c, s, 0f, 0.18f); break;
                 case PIOGGIA:
                     nuvola(c, s, 0f, 0.06f);

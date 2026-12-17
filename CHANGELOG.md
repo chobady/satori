@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.15.1
+- Arco del sole più largo e morbido; la nuvola del "poco nuvoloso" non viene più tagliata in basso.
+
 ## 1.15.0
 - Schermata di blocco: la data (e la batteria) sopra l'orologio.
 - Meteo con un piccolo disegno a linee (sole, luna di notte, nuvole, pioggia, neve, temporale, nebbia), anche per domani.
