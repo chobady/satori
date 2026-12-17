@@ -170,42 +170,50 @@ final class Disegni {
         @Override
         protected void onMeasure(int w, int h) {
             float d = getResources().getDisplayMetrics().density;
-            setMeasuredDimension(resolveSize((int) (220 * d), w), (int) (66 * d));
+            setMeasuredDimension(resolveSize((int) (230 * d), w), (int) (78 * d));
+        }
+
+        /** Arco come ellisse (più largo che alto) da [da] ad [a] (frazioni 0..1 del giorno). */
+        private static Path arco(float cx, float base, float rx, float ry, float da, float a) {
+            Path p = new Path();
+            int n = 48;
+            for (int i = 0; i <= n; i++) {
+                double t = Math.PI * (1 - (da + (a - da) * i / (float) n));
+                float x = cx + (float) Math.cos(t) * rx, y = base - (float) Math.sin(t) * ry;
+                if (i == 0) p.moveTo(x, y); else p.lineTo(x, y);
+            }
+            return p;
         }
 
         @Override
         protected void onDraw(Canvas c) {
             if (alba.isEmpty()) return;
             float d = getResources().getDisplayMetrics().density;
-            float w = getWidth(), testoH = testo.getTextSize() + 4 * d;
-            float base = getHeight() - testoH - 2 * d;            // orizzonte
-            float r = Math.min((w - 70 * d) / 2f, base - 6 * d); // raggio dell'arco
-            float cx = 35 * d + r;
-            RectF ovale = new RectF(cx - r, base - r, cx + r, base + r);
-            // orizzonte
-            c.drawLine(0, base, w, base, linea);
-            // arco: fatto pieno, da fare tratteggiato
+            float w = getWidth(), testoH = testo.getTextSize() + 6 * d;
+            float base = getHeight() - testoH;           // orizzonte
+            float rx = (w - 64 * d) / 2f, ry = base - 10 * d;
+            float cx = w / 2f;
+            c.drawLine(cx - rx - 22 * d, base, cx + rx + 22 * d, base, linea);
             if (fatto >= 0) {
-                c.drawArc(ovale, 180, 180 * fatto, false, linea);
-                c.drawArc(ovale, 180 + 180 * fatto, 180 * (1 - fatto), false, tratteggio);
-                double a = Math.PI * (1 - fatto);
-                float sx = cx + (float) Math.cos(a) * r, sy = base - (float) Math.sin(a) * r;
-                c.drawCircle(sx, sy, 4.5f * d, pieno);
+                c.drawPath(arco(cx, base, rx, ry, 0, fatto), linea);
+                c.drawPath(arco(cx, base, rx, ry, fatto, 1), tratteggio);
+                double t = Math.PI * (1 - fatto);
+                float sx = cx + (float) Math.cos(t) * rx, sy = base - (float) Math.sin(t) * ry;
                 Paint alone = new Paint(pieno);
                 alone.setAlpha(50);
                 c.drawCircle(sx, sy, 8f * d, alone);
+                c.drawCircle(sx, sy, 4.5f * d, pieno);
             } else {
-                c.drawArc(ovale, 180, 180, false, tratteggio);
+                c.drawPath(arco(cx, base, rx, ry, 0, 1), tratteggio);
                 Paint vuoto = new Paint(linea);
                 vuoto.setColor(Prefs.FG);
-                c.drawCircle(cx - r, base, 3.5f * d, vuoto); // il sole che deve sorgere
+                c.drawCircle(cx - rx, base, 3.5f * d, vuoto); // il sole che deve ancora sorgere
             }
-            // orari sotto i due capi dell'arco
-            float y = getHeight() - 2 * d;
+            float y = getHeight() - 3 * d;
             testo.setTextAlign(Paint.Align.CENTER);
-            c.drawText("↑ " + alba, cx - r, y, testo);
-            c.drawText("↓ " + tramonto, cx + r, y, testo);
-            if (!etichetta.isEmpty()) c.drawText(etichetta, cx, base - r * 0.35f, testo);
+            c.drawText("↑ " + alba, cx - rx, y, testo);
+            c.drawText("↓ " + tramonto, cx + rx, y, testo);
+            if (!etichetta.isEmpty()) c.drawText(etichetta, cx, base - ry * 0.35f, testo);
         }
     }
 

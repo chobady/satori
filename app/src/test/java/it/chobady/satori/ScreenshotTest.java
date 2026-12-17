@@ -19,6 +19,7 @@ import android.os.Process;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
 import android.view.View;
+import android.view.ViewGroup;
 
 import org.robolectric.RuntimeEnvironment;
 
@@ -199,6 +200,36 @@ public class ScreenshotTest {
         }
     }
 
+
+    /** I disegni della schermata di blocco, tutti insieme (la torcia anche accesa). */
+    @Test public void disegni() throws Exception {
+        prepare("classico");
+        SettingsActivity a = Robolectric.buildActivity(SettingsActivity.class).setup().get();
+        android.widget.LinearLayout col = new android.widget.LinearLayout(a);
+        col.setOrientation(android.widget.LinearLayout.VERTICAL);
+        col.setBackgroundColor(Prefs.BG);
+        col.setPadding(60, 200, 60, 0);
+        android.widget.LinearLayout riga = new android.widget.LinearLayout(a);
+        for (int t = 0; t <= 8; t++) {
+            Disegni.Meteo m = new Disegni.Meteo(a, Prefs.FG);
+            m.setTipo(t);
+            riga.addView(m, new android.widget.LinearLayout.LayoutParams(100, 100));
+        }
+        col.addView(riga);
+        float[] fr = {0.1f, 0.45f, 0.9f, -1f};
+        for (float f : fr) {
+            Disegni.ArcoSole arco = new Disegni.ArcoSole(a);
+            arco.imposta("07:52", "16:42", f, f < 0 ? "domani" : "");
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(630, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = 40;
+            col.addView(arco, lp);
+        }
+        Disegni.Torcia t = new Disegni.Torcia(a);
+        t.setVisibility(View.VISIBLE);
+        col.addView(t);
+        a.setContentView(col);
+        shot(a, "disegni");
+    }
 
     @Test public void musicaClassico() throws Exception { music("classico"); }
 
