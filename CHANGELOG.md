@@ -2,6 +2,10 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.16.0
+- Schermata di blocco: alba e tramonto diventano una **linea orizzontale in alto a destra**, sopra la data. Va dal crepuscolo civile del mattino (inizia a far chiaro) alla fine del crepuscolo civile della sera (diventa buio): i crepuscoli sono tratteggiati, la luce piena continua, il pezzo già passato più chiaro e il sole è il punto di adesso. Sopra alba e tramonto, sotto (più piccoli) chiaro e buio; dopo il buio mostra domani.
+- Gli orari del sole e dei crepuscoli sono calcolati sul telefono dalla posizione della città del meteo (niente rete).
+
 ## 1.15.1
 - Arco del sole più largo e morbido; la nuvola del "poco nuvoloso" non viene più tagliata in basso.
 

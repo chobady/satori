@@ -216,13 +216,14 @@ public class ScreenshotTest {
             riga.addView(m, new android.widget.LinearLayout.LayoutParams(100, 100));
         }
         col.addView(riga);
-        float[] fr = {0.1f, 0.45f, 0.9f, -1f};
-        for (float f : fr) {
-            Disegni.ArcoSole arco = new Disegni.ArcoSole(a);
-            arco.imposta("07:52", "16:42", f, f < 0 ? "domani" : "");
-            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(630, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = 40;
-            col.addView(arco, lp);
+        int[] giorno = {7 * 60 + 25, 7 * 60 + 59, 16 * 60 + 42, 17 * 60 + 16};
+        int[] ore = {7 * 60 + 40, 12 * 60, 16 * 60 + 58, -1};
+        for (int o : ore) {
+            Disegni.LineaSole l = new Disegni.LineaSole(a);
+            l.imposta(giorno, o, o < 0);
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(580, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = 50;
+            col.addView(l, lp);
         }
         Disegni.Torcia t = new Disegni.Torcia(a);
         t.setVisibility(View.VISIBLE);

@@ -29,7 +29,7 @@ public class LockActivity extends Base {
     private TextView weatherView, tomorrowView, eventView;
     private LinearLayout weatherRow, tomorrowRow;
     private Disegni.Meteo meteoIcona, domaniIcona;
-    private Disegni.ArcoSole arcoSole;
+    private Disegni.LineaSole lineaSole;
     private LinearLayout musicBox, airBox, pomoBox, tomato, lockDock;
     private float downY = -1;
     private final Runnable refresher = this::render;
@@ -79,6 +79,14 @@ public class LockActivity extends Base {
         alignToDigits(clock, clockView, lockDock);
         fillDock(lockDock, this::openAfterUnlock, this::shortcutAfterUnlock);
 
+        // in alto a destra: la giornata del sole (chiaro · alba · tramonto · buio)
+        lineaSole = new Disegni.LineaSole(this);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(210), ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.gravity = Gravity.END;
+        slp.topMargin = -dp(56);
+        slp.bottomMargin = dp(18);
+        root.addView(lineaSole, slp);
+
         // la data (e la batteria) sopra l'orologio
         LinearLayout sub = new LinearLayout(this);
         sub.setOrientation(LinearLayout.HORIZONTAL);
@@ -125,10 +133,7 @@ public class LockActivity extends Base {
         tomorrowRow.setOnClickListener(v -> WeatherActivity.open(this, true));
         root.addView(tomorrowRow);
 
-        arcoSole = new Disegni.ArcoSole(this);
-        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(230), ViewGroup.LayoutParams.WRAP_CONTENT);
-        alp.topMargin = dp(10);
-        root.addView(arcoSole, alp);
+
         eventView = text("", 15, Prefs.FG, Prefs.LIGHT);
         eventView.setPadding(0, dp(4), 0, 0);
         eventView.setMaxLines(8);
@@ -227,25 +232,25 @@ public class LockActivity extends Base {
         meteoIcona.setTipo(Disegni.tipo(Glance.cachedCode(this), Glance.notte(this)));
         org.json.JSONObject dom = Glance.giorno(this, 1);
         if (dom != null) domaniIcona.setTipo(Disegni.tipo(dom.optInt("code", -1), false));
-        // arco del sole: di giorno il sole è nel punto in cui si trova; dopo il tramonto mostra domani
-        org.json.JSONObject oggi = Glance.giorno(this, 0);
-        if (oggi == null || oggi.optString("sunrise").isEmpty()) { arcoSole.setVisibility(View.GONE); return; }
-        arcoSole.setVisibility(View.VISIBLE);
-        String ora = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(new java.util.Date());
-        String alba = oggi.optString("sunrise"), tram = oggi.optString("sunset");
-        if (ora.compareTo(tram) >= 0 && dom != null && !dom.optString("sunrise").isEmpty()) {
-            arcoSole.imposta(dom.optString("sunrise"), dom.optString("sunset"), -1, "domani");
-        } else if (ora.compareTo(alba) < 0) {
-            arcoSole.imposta(alba, tram, -1, "");
-        } else {
-            float f = (minuti(ora) - minuti(alba)) / (float) Math.max(1, minuti(tram) - minuti(alba));
-            arcoSole.imposta(alba, tram, Math.max(0f, Math.min(1f, f)), "");
-        }
+        mostraSole();
     }
 
-    private static int minuti(String hhmm) {
-        try { return Integer.parseInt(hhmm.substring(0, 2)) * 60 + Integer.parseInt(hhmm.substring(3, 5)); }
-        catch (Exception e) { return 0; }
+    /** La linea del sole, calcolata sul telefono con la posizione della città del meteo; dopo il buio mostra domani. */
+    private void mostraSole() {
+        double[] pos = Glance.posizione(this);
+        if (pos == null) { lineaSole.setVisibility(View.GONE); return; }
+        lineaSole.setVisibility(View.VISIBLE);
+        java.util.Calendar oggi = java.util.Calendar.getInstance();
+        int ora = oggi.get(java.util.Calendar.HOUR_OF_DAY) * 60 + oggi.get(java.util.Calendar.MINUTE);
+        int[] t = Sole.tempi(pos[0], pos[1], oggi);
+        int buio = t[3] >= 0 ? t[3] : t[2] + 30;
+        if (t[2] >= 0 && ora > buio) {
+            java.util.Calendar dom = (java.util.Calendar) oggi.clone();
+            dom.add(java.util.Calendar.DAY_OF_YEAR, 1);
+            lineaSole.imposta(Sole.tempi(pos[0], pos[1], dom), -1, true);
+        } else {
+            lineaSole.imposta(t, ora, false);
+        }
     }
 
     private void renderPomodoro() {

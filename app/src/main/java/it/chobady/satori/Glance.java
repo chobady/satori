@@ -66,6 +66,12 @@ final class Glance {
     /** Ultimo meteo salvato (anche vecchio): "12° · nuvoloso · ↑15° ↓7°". */
     static String cachedWeather(Context c) { return weatherOn(c) ? sp(c).getString("weather", "") : ""; }
 
+    /** Latitudine e longitudine della città del meteo, o null se non è impostata. */
+    static double[] posizione(Context c) {
+        if (city(c).isEmpty() || !sp(c).contains("lat")) return null;
+        return new double[]{sp(c).getFloat("lat", 0), sp(c).getFloat("lon", 0)};
+    }
+
     /** Codice meteo WMO di adesso (dall'ultimo aggiornamento), -1 se non c'è. */
     static int cachedCode(Context c) { return sp(c).getInt("weatherCode", -1); }
 

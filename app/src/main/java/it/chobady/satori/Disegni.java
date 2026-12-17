@@ -15,7 +15,7 @@ import android.view.View;
 
 /**
  * Piccoli disegni a linee sottili per la schermata di blocco, nello stile bianco e nero di Satori:
- * l'icona del meteo, l'arco del sole (alba → tramonto) e il pulsante tondo della torcia.
+ * l'icona del meteo, la linea del sole (chiaro → alba → tramonto → buio) e il pulsante tondo della torcia.
  */
 final class Disegni {
 
@@ -131,89 +131,132 @@ final class Disegni {
         }
     }
 
-    // ------------------------------------------------------------------ alba e tramonto
+    // ------------------------------------------------------------------ linea del sole
 
     /**
-     * L'arco del sole: orizzonte, arco tratteggiato, il sole nel punto in cui si trova adesso,
-     * l'alba a sinistra e il tramonto a destra. Dopo il tramonto mostra domani (sole ancora all'orizzonte).
+     * La giornata come una retta: dal crepuscolo del mattino (inizia a far chiaro) alla fine del crepuscolo della
+     * sera (diventa buio). I due crepuscoli sono tratteggiati, la luce piena è continua; il pezzo già passato è
+     * più chiaro e il sole è il punto di adesso. Sopra: alba e tramonto; sotto, più piccoli: chiaro e buio.
      */
-    static final class ArcoSole extends View {
-        private String alba = "", tramonto = "", etichetta = "";
-        private float fatto = -1; // 0..1 durante il giorno, -1 = notte
-        private final Paint linea = new Paint(Paint.ANTI_ALIAS_FLAG), tratteggio = new Paint(Paint.ANTI_ALIAS_FLAG),
-                testo = new Paint(Paint.ANTI_ALIAS_FLAG), pieno = new Paint(Paint.ANTI_ALIAS_FLAG);
+    static final class LineaSole extends View {
+        private int[] t;            // {chiaro, alba, tramonto, buio} in minuti
+        private int adesso = -1;    // minuti; -1 = la giornata non è ancora iniziata (o è quella di domani)
+        private boolean domani;
+        private final Paint fg = new Paint(Paint.ANTI_ALIAS_FLAG), dim = new Paint(Paint.ANTI_ALIAS_FLAG),
+                fgTr = new Paint(Paint.ANTI_ALIAS_FLAG), dimTr = new Paint(Paint.ANTI_ALIAS_FLAG),
+                grande = new Paint(Paint.ANTI_ALIAS_FLAG), piccolo = new Paint(Paint.ANTI_ALIAS_FLAG), sole = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        ArcoSole(Context c) {
+        LineaSole(Context c) {
             super(c);
-            float d = c.getResources().getDisplayMetrics().density;
-            linea.setStyle(Paint.Style.STROKE);
-            linea.setStrokeWidth(1.2f * d);
-            linea.setColor(Prefs.DIM);
-            linea.setStrokeCap(Paint.Cap.ROUND);
-            tratteggio.set(linea);
-            tratteggio.setPathEffect(new DashPathEffect(new float[]{2.5f * d, 3.5f * d}, 0));
-            testo.setColor(Prefs.DIM);
-            testo.setTextSize(Prefs.ts(12) * c.getResources().getDisplayMetrics().scaledDensity);
-            testo.setTypeface(Prefs.LIGHT);
-            pieno.setColor(Prefs.FG);
+            float d = c.getResources().getDisplayMetrics().density, sd = c.getResources().getDisplayMetrics().scaledDensity;
+            for (Paint p : new Paint[]{fg, dim, fgTr, dimTr}) {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1.6f * d);
+                p.setStrokeCap(Paint.Cap.ROUND);
+            }
+            fg.setColor(Prefs.FG);
+            fgTr.setColor(Prefs.FG);
+            dim.setColor(0xFF4A4A4A);
+            dimTr.setColor(0xFF4A4A4A);
+            DashPathEffect tr = new DashPathEffect(new float[]{2f * d, 3.5f * d}, 0);
+            fgTr.setPathEffect(tr);
+            dimTr.setPathEffect(tr);
+            grande.setColor(Prefs.FG);
+            grande.setTextSize(Prefs.ts(12) * sd);
+            grande.setTypeface(Prefs.LIGHT);
+            piccolo.setColor(Prefs.DIM);
+            piccolo.setTextSize(Prefs.ts(10.5f) * sd);
+            piccolo.setTypeface(Prefs.LIGHT);
+            sole.setColor(Prefs.FG);
         }
 
-        /** Orari "07:41" e "16:39"; [frazione] del giorno passata (0..1) o -1 se è notte; [etichetta] es. "domani". */
-        void imposta(String alba, String tramonto, float frazione, String etichetta) {
-            this.alba = alba;
-            this.tramonto = tramonto;
-            this.fatto = frazione;
-            this.etichetta = etichetta == null ? "" : etichetta;
+        void imposta(int[] tempi, int adesso, boolean domani) {
+            this.t = tempi;
+            this.adesso = adesso;
+            this.domani = domani;
             invalidate();
         }
 
         @Override
         protected void onMeasure(int w, int h) {
             float d = getResources().getDisplayMetrics().density;
-            setMeasuredDimension(resolveSize((int) (230 * d), w), (int) (78 * d));
-        }
-
-        /** Arco come ellisse (più largo che alto) da [da] ad [a] (frazioni 0..1 del giorno). */
-        private static Path arco(float cx, float base, float rx, float ry, float da, float a) {
-            Path p = new Path();
-            int n = 48;
-            for (int i = 0; i <= n; i++) {
-                double t = Math.PI * (1 - (da + (a - da) * i / (float) n));
-                float x = cx + (float) Math.cos(t) * rx, y = base - (float) Math.sin(t) * ry;
-                if (i == 0) p.moveTo(x, y); else p.lineTo(x, y);
-            }
-            return p;
+            setMeasuredDimension(resolveSize((int) (200 * d), w), (int) (46 * d));
         }
 
         @Override
         protected void onDraw(Canvas c) {
-            if (alba.isEmpty()) return;
+            if (t == null || t[1] < 0 || t[2] < 0) return;
             float d = getResources().getDisplayMetrics().density;
-            float w = getWidth(), testoH = testo.getTextSize() + 6 * d;
-            float base = getHeight() - testoH;           // orizzonte
-            float rx = (w - 64 * d) / 2f, ry = base - 10 * d;
-            float cx = w / 2f;
-            c.drawLine(cx - rx - 22 * d, base, cx + rx + 22 * d, base, linea);
-            if (fatto >= 0) {
-                c.drawPath(arco(cx, base, rx, ry, 0, fatto), linea);
-                c.drawPath(arco(cx, base, rx, ry, fatto, 1), tratteggio);
-                double t = Math.PI * (1 - fatto);
-                float sx = cx + (float) Math.cos(t) * rx, sy = base - (float) Math.sin(t) * ry;
-                Paint alone = new Paint(pieno);
-                alone.setAlpha(50);
-                c.drawCircle(sx, sy, 8f * d, alone);
-                c.drawCircle(sx, sy, 4.5f * d, pieno);
+            int chiaro = t[0] >= 0 ? t[0] : t[1] - 30, buio = t[3] >= 0 ? t[3] : t[2] + 30;
+            float x0 = 6 * d, x1 = getWidth() - 6 * d, y = 22 * d;
+            float span = Math.max(1, buio - chiaro);
+            float xa = x0 + (x1 - x0) * (t[1] - chiaro) / span, xt = x0 + (x1 - x0) * (t[2] - chiaro) / span;
+            float xn = adesso < 0 ? x0 : x0 + (x1 - x0) * Math.max(0, Math.min(1, (adesso - chiaro) / span));
+
+            // i tre pezzi: crepuscolo, giorno, crepuscolo — passato chiaro, futuro scuro
+            pezzo(c, x0, xa, y, xn, fgTr, dimTr);
+            pezzo(c, xa, xt, y, xn, fg, dim);
+            pezzo(c, xt, x1, y, xn, fgTr, dimTr);
+            // tacche su alba e tramonto
+            Paint tacca = new Paint(dim);
+            tacca.setStrokeWidth(1.2f * d);
+            c.drawLine(xa, y - 4 * d, xa, y + 4 * d, adesso >= t[1] ? fg : tacca);
+            c.drawLine(xt, y - 4 * d, xt, y + 4 * d, adesso >= t[2] ? fg : tacca);
+
+            // il sole adesso: pieno di giorno, vuoto nei crepuscoli o prima che sorga
+            if (adesso >= chiaro && adesso <= buio) {
+                boolean giorno = adesso >= t[1] && adesso <= t[2];
+                if (giorno) {
+                    Paint alone = new Paint(sole);
+                    alone.setAlpha(55);
+                    c.drawCircle(xn, y, 8 * d, alone);
+                    c.drawCircle(xn, y, 4.5f * d, sole);
+                } else {
+                    Paint vuoto = new Paint(fg);
+                    c.drawCircle(xn, y, 4f * d, nero());
+                    c.drawCircle(xn, y, 4f * d, vuoto);
+                }
             } else {
-                c.drawPath(arco(cx, base, rx, ry, 0, 1), tratteggio);
-                Paint vuoto = new Paint(linea);
-                vuoto.setColor(Prefs.FG);
-                c.drawCircle(cx - rx, base, 3.5f * d, vuoto); // il sole che deve ancora sorgere
+                Paint vuoto = new Paint(dim);
+                vuoto.setColor(Prefs.DIM);
+                c.drawCircle(x0, y, 3.5f * d, nero());
+                c.drawCircle(x0, y, 3.5f * d, vuoto);
             }
-            float y = getHeight() - 3 * d;
-            testo.setTextAlign(Paint.Align.CENTER);
-            c.drawText("↑ " + alba, cx - rx, y, testo);
-            c.drawText("↓ " + tramonto, cx + rx, y, testo);
-            if (!etichetta.isEmpty()) c.drawText(etichetta, cx, base - ry * 0.35f, testo);
+
+            // sopra: alba e tramonto; sotto: inizia a far chiaro / diventa buio (e "domani")
+            float top = y - 8 * d, sotto = y + 8 * d - piccolo.ascent();
+            testo(c, "↑ " + Sole.hhmm(t[1]), xa, top, grande, x0, x1);
+            testo(c, "↓ " + Sole.hhmm(t[2]), xt, top, grande, x0, x1);
+            piccolo.setTextAlign(Paint.Align.LEFT);
+            c.drawText(Sole.hhmm(chiaro), x0 - 2 * d, sotto, piccolo);
+            piccolo.setTextAlign(Paint.Align.RIGHT);
+            c.drawText(Sole.hhmm(buio), x1 + 2 * d, sotto, piccolo);
+            if (domani) {
+                piccolo.setTextAlign(Paint.Align.CENTER);
+                c.drawText("domani", (xa + xt) / 2, sotto, piccolo);
+            }
+        }
+
+        private static Paint nero() {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setColor(Prefs.BG);
+            return p;
+        }
+
+        /** Disegna il segmento [a, b]: la parte prima di [xn] col colore "passato", il resto "futuro". */
+        private static void pezzo(Canvas c, float a, float b, float y, float xn, Paint passato, Paint futuro) {
+            if (b <= a) return;
+            float m = Math.max(a, Math.min(b, xn));
+            if (m > a) c.drawLine(a, y, m, y, passato);
+            if (b > m) c.drawLine(m, y, b, y, futuro);
+        }
+
+        /** Testo centrato su [x] ma senza uscire dai bordi. */
+        private static void testo(Canvas c, String s, float x, float y, Paint p, float min, float max) {
+            float w = p.measureText(s);
+            p.setTextAlign(Paint.Align.LEFT);
+            float sx = Math.max(min - 2, Math.min(max + 2 - w, x - w / 2));
+            c.drawText(s, sx, y, p);
         }
     }
 

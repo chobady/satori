@@ -273,6 +273,22 @@ public class VoceTest {
         assertTrue(Voce.somiglianza("mamma", "Mamma") >= 95);
     }
 
+    @Test public void sole() {
+        java.util.TimeZone roma = java.util.TimeZone.getTimeZone("Europe/Rome");
+        java.util.Calendar g = java.util.Calendar.getInstance(roma);
+        g.clear();
+        g.set(2026, java.util.Calendar.DECEMBER, 17);
+        int[] t = Sole.tempi(45.46, 9.19, g); // Milano: alba ~07:59, tramonto ~16:42, crepuscolo civile ~07:25 / ~17:16
+        assertTrue(Sole.hhmm(t[1]), Math.abs(t[1] - (7 * 60 + 59)) <= 5);
+        assertTrue(Sole.hhmm(t[2]), Math.abs(t[2] - (16 * 60 + 42)) <= 5);
+        assertTrue(Sole.hhmm(t[0]), Math.abs(t[0] - (7 * 60 + 25)) <= 6);
+        assertTrue(Sole.hhmm(t[3]), Math.abs(t[3] - (17 * 60 + 16)) <= 6);
+        g.set(2026, java.util.Calendar.JUNE, 21); // ora legale: alba ~05:35, tramonto ~21:15
+        t = Sole.tempi(45.46, 9.19, g);
+        assertTrue(Sole.hhmm(t[1]), Math.abs(t[1] - (5 * 60 + 35)) <= 6);
+        assertTrue(Sole.hhmm(t[2]), Math.abs(t[2] - (21 * 60 + 15)) <= 6);
+    }
+
     @Test public void numeri() {
         assertEquals(23, Voce.numero("ventitre"));
         assertEquals(21, Voce.numero("ventuno"));
