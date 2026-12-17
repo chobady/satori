@@ -49,7 +49,28 @@ public class NotifService extends NotificationListenerService {
     static void dismiss(String key) {
         NotifService s = instance;
         if (s == null) return;
-        try { s.cancelNotification(key); } catch (Exception ignored) { }
+        // se era l'ultima notifica del gruppo, tolgo anche il "riassunto" (es. WhatsApp senza foto),
+        // altrimenti resta lì e va tolto una seconda volta
+        java.util.List<String> keys = new java.util.ArrayList<>();
+        keys.add(key);
+        try {
+            StatusBarNotification[] all = s.getActiveNotifications();
+            String group = null;
+            if (all != null) for (StatusBarNotification n : all) if (key.equals(n.getKey())) group = n.getGroupKey();
+            if (group != null && all != null) {
+                boolean altri = false;
+                java.util.List<String> riassunti = new java.util.ArrayList<>();
+                for (StatusBarNotification n : all) {
+                    if (key.equals(n.getKey()) || !group.equals(n.getGroupKey())) continue;
+                    if ((n.getNotification().flags & android.app.Notification.FLAG_GROUP_SUMMARY) != 0) riassunti.add(n.getKey());
+                    else altri = true;
+                }
+                if (!altri) keys.addAll(riassunti);
+            }
+        } catch (Exception ignored) { }
+        for (String k : keys) {
+            try { s.cancelNotification(k); } catch (Exception ignored) { }
+        }
     }
 
     /** Stato "Non disturbare": -1 se non disponibile. */

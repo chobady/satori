@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.18.1
+- Tenendo premuta una notifica di WhatsApp sparisce subito del tutto (prima restava una seconda notifica con l'icona di WhatsApp da togliere a parte).
+
 ## 1.18.0
 - Schermata di blocco: accanto al meteo di oggi ci sono le icone di domani, dopodomani e del giorno dopo.
 
