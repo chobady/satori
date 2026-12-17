@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.18.0
+- Schermata di blocco: accanto al meteo di oggi ci sono le icone di domani, dopodomani e del giorno dopo.
+
 ## 1.17.1
 - Senza notifiche il riquadro in home sparisce del tutto (prima diceva «tutto letto ✓»).
 

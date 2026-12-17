@@ -28,7 +28,8 @@ public class LockActivity extends Base {
     private TextView battView;
     private TextView weatherView, eventView;
     private LinearLayout weatherRow;
-    private Disegni.Meteo meteoIcona, domaniIcona;
+    private Disegni.Meteo meteoIcona;
+    private final Disegni.Meteo[] prossimiIcone = new Disegni.Meteo[3]; // domani, dopodomani, il giorno dopo
     private Disegni.LineaSole lineaSole;
     private LinearLayout musicBox, airBox, pomoBox, tomato, lockDock;
     private float downY = -1;
@@ -114,11 +115,13 @@ public class LockActivity extends Base {
         weatherRow.addView(meteoIcona, ilp);
         weatherView = text("", 16, Prefs.FG, Prefs.LIGHT);
         weatherRow.addView(weatherView);
-        // domani: solo l'icona, accanto al meteo di oggi
-        domaniIcona = new Disegni.Meteo(this, Prefs.DIM);
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(22), dp(22));
-        dlp.leftMargin = dp(16);
-        weatherRow.addView(domaniIcona, dlp);
+        // i prossimi tre giorni: solo le icone, accanto al meteo di oggi
+        for (int i = 0; i < prossimiIcone.length; i++) {
+            prossimiIcone[i] = new Disegni.Meteo(this, Prefs.DIM);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(22), dp(22));
+            dlp.leftMargin = dp(i == 0 ? 16 : 8);
+            weatherRow.addView(prossimiIcone[i], dlp);
+        }
         // tocca il meteo: la settimana, senza sbloccare
         weatherRow.setOnClickListener(v -> WeatherActivity.open(this, true));
         root.addView(weatherRow);
@@ -220,9 +223,11 @@ public class LockActivity extends Base {
 
     private void showSun() {
         meteoIcona.setTipo(Disegni.tipo(Glance.cachedCode(this), Glance.notte(this)));
-        org.json.JSONObject dom = Glance.giorno(this, 1);
-        domaniIcona.setVisibility(dom == null ? View.GONE : View.VISIBLE);
-        if (dom != null) domaniIcona.setTipo(Disegni.tipo(dom.optInt("code", -1), false));
+        for (int i = 0; i < prossimiIcone.length; i++) {
+            org.json.JSONObject g = Glance.giorno(this, i + 1);
+            prossimiIcone[i].setVisibility(g == null ? View.GONE : View.VISIBLE);
+            if (g != null) prossimiIcone[i].setTipo(Disegni.tipo(g.optInt("code", -1), false));
+        }
         mostraSole();
     }
 
