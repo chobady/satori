@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.19.0
+- Home: le notifiche non stanno più in un unico riquadro che scorre con i bordi sfumati. Sono tutte visibili, una sotto l'altra, separate da una linea sottile; se sono tante, la home scorre e le app vengono spinte giù.
+
 ## 1.18.1
 - Tenendo premuta una notifica di WhatsApp sparisce subito del tutto (prima restava una seconda notifica con l'icona di WhatsApp da togliere a parte).
 

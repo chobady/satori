@@ -162,17 +162,14 @@ public class MainActivity extends Base {
         statsLine.setOnClickListener(v -> startActivity(new Intent(this, StatsActivity.class)));
         root.addView(statsLine);
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        // le notifiche che non ci stanno sfumano, invece di essere tagliate di netto
-        scroll.setVerticalFadingEdgeEnabled(true);
-        scroll.setFadingEdgeLength(dp(48));
+        // tutte le notifiche visibili, una sotto l'altra: se sono tante, la home scorre tutta
+        // e le app vengono spinte giù
         notifBox = new LinearLayout(this);
         notifBox.setOrientation(LinearLayout.VERTICAL);
         notifBox.setPadding(0, Prefs.dp(this, 28), 0, Prefs.dp(this, 12));
-        scroll.addView(notifBox);
-        root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(notifBox);
+        // spazio elastico: con poche notifiche le app restano in fondo allo schermo
+        root.addView(new View(this), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         appsBox = new LinearLayout(this);
         appsBox.setOrientation(LinearLayout.VERTICAL);
@@ -195,7 +192,13 @@ public class MainActivity extends Base {
             }
         }
         root.addView(links);
-        return root;
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        scroll.setBackgroundColor(Prefs.BG);
+        scroll.addView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll;
     }
 
     /** Le app fondamentali accanto all'orologio, icone su base nera. */
@@ -312,37 +315,28 @@ public class MainActivity extends Base {
             return;
         }
         if (list.isEmpty()) return; // nessuna notifica: niente riquadro
-        // un solo pannello scuro con bordo sottile: righe separate da una linea, niente blocchi pesanti
+        // niente blocco: righe libere, separate da una linea sottile
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF161616, 0xFF0C0C0C});
-        bg.setCornerRadius(dp(22));
-        bg.setStroke(Math.max(1, dp(1) / 2 + 1), 0xFF262626);
-        panel.setBackground(bg);
-        panel.setClipToOutline(true);
-        panel.setPadding(0, dp(4), 0, dp(4));
 
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(dp(18), dp(10), dp(18), dp(4));
+        head.setPadding(0, 0, 0, dp(6));
         TextView ht = text("NOTIFICHE  ·  " + list.size(), 11, Prefs.DIM, Prefs.MEDIUM);
         ht.setLetterSpacing(0.14f);
         head.addView(ht, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         panel.addView(head);
 
         for (int i = 0; i < list.size(); i++) {
-            if (i > 0) {
-                View sep = new View(this);
-                sep.setBackgroundColor(0xFF1F1F1F);
-                LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2 + 1));
-                sp.leftMargin = dp(74);
-                sp.rightMargin = dp(18);
-                panel.addView(sep, sp);
-            }
+            View sep = new View(this);
+            sep.setBackgroundColor(0xFF2A2A2A);
+            panel.addView(sep, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2 + 1)));
             panel.addView(notificationView(list.get(i)));
         }
+        View fine = new View(this);
+        fine.setBackgroundColor(0xFF2A2A2A);
+        panel.addView(fine, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2 + 1)));
         notifBox.addView(panel);
         TextView hint = text("tocca per leggere e rispondere · tieni premuto per archiviare", 11, 0xFF5A5A5A, Prefs.LIGHT);
         hint.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -363,7 +357,7 @@ public class MainActivity extends Base {
         // riga: foto (o icona dell'app) · nome, app e ora · messaggi
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.HORIZONTAL);
-        box.setPadding(dp(16), dp(12), dp(18), dp(13));
+        box.setPadding(0, dp(12), 0, dp(13));
         // tocco: un velo chiaro che si accende sotto il dito
         android.graphics.drawable.GradientDrawable mask = new android.graphics.drawable.GradientDrawable();
         mask.setColor(0xFFFFFFFF);
