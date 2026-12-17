@@ -311,6 +311,7 @@ public class MainActivity extends Base {
             notifBox.addView(text("Collegamento alle notifiche…", 15, Prefs.DIM, Prefs.LIGHT));
             return;
         }
+        if (list.isEmpty()) return; // nessuna notifica: niente riquadro
         // un solo pannello scuro con bordo sottile: righe separate da una linea, niente blocchi pesanti
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -326,18 +327,11 @@ public class MainActivity extends Base {
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(18), dp(10), dp(18), dp(4));
-        TextView ht = text(list.isEmpty() ? "NOTIFICHE" : "NOTIFICHE  ·  " + list.size(), 11, Prefs.DIM, Prefs.MEDIUM);
+        TextView ht = text("NOTIFICHE  ·  " + list.size(), 11, Prefs.DIM, Prefs.MEDIUM);
         ht.setLetterSpacing(0.14f);
         head.addView(ht, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         panel.addView(head);
 
-        if (list.isEmpty()) {
-            TextView vuoto = text("tutto letto  ✓", 15, Prefs.DIM, Prefs.LIGHT);
-            vuoto.setPadding(dp(18), dp(8), dp(18), dp(14));
-            panel.addView(vuoto);
-            notifBox.addView(panel);
-            return;
-        }
         for (int i = 0; i < list.size(); i++) {
             if (i > 0) {
                 View sep = new View(this);

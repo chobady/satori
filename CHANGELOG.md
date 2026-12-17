@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.17.1
+- Senza notifiche il riquadro in home sparisce del tutto (prima diceva «tutto letto ✓»).
+
 ## 1.17.0
 Revisione e pulizia.
 - **Pomodoro con schermo nero**: quando parte, si apre da solo lo schermo nero con l'ora e i minuti che mancano (anche sopra la schermata di blocco). Tieni premuto 2 secondi per uscire: il pomodoro continua. La durata si sceglie in Impostazioni › Concentrazione. Tolta la modalità IPERZEN (e il suo link in home).
