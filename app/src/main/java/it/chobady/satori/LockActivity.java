@@ -26,8 +26,8 @@ public class LockActivity extends Base {
 
     private LinearLayout notifBox;
     private TextView battView;
-    private TextView weatherView, tomorrowView, eventView;
-    private LinearLayout weatherRow, tomorrowRow;
+    private TextView weatherView, eventView;
+    private LinearLayout weatherRow;
     private Disegni.Meteo meteoIcona, domaniIcona;
     private Disegni.LineaSole lineaSole;
     private LinearLayout musicBox, airBox, pomoBox, tomato, lockDock;
@@ -79,14 +79,6 @@ public class LockActivity extends Base {
         alignToDigits(clock, clockView, lockDock);
         fillDock(lockDock, this::openAfterUnlock, this::shortcutAfterUnlock);
 
-        // in alto a destra: la giornata del sole (chiaro · alba · tramonto · buio)
-        lineaSole = new Disegni.LineaSole(this);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(210), ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.gravity = Gravity.END;
-        slp.topMargin = -dp(56);
-        slp.bottomMargin = dp(18);
-        root.addView(lineaSole, slp);
-
         // la data (e la batteria) sopra l'orologio
         LinearLayout sub = new LinearLayout(this);
         sub.setOrientation(LinearLayout.HORIZONTAL);
@@ -101,8 +93,14 @@ public class LockActivity extends Base {
         sub.addView(date);
         battView = text("", 16, Prefs.DIM, Prefs.LIGHT);
         sub.addView(battView);
+        sub.setGravity(Gravity.CENTER_VERTICAL);
+        // accanto alla data, a destra: la giornata del sole (chiaro · alba · tramonto · buio)
+        lineaSole = new Disegni.LineaSole(this);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        slp.leftMargin = dp(18);
+        sub.addView(lineaSole, slp);
         sub.setPadding(0, 0, 0, dp(2));
-        root.addView(sub);
+        root.addView(sub, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(top);
 
         // meteo con un piccolo disegno: adesso, domani, e l'arco del sole (alba → tramonto)
@@ -116,22 +114,15 @@ public class LockActivity extends Base {
         weatherRow.addView(meteoIcona, ilp);
         weatherView = text("", 16, Prefs.FG, Prefs.LIGHT);
         weatherRow.addView(weatherView);
+        // domani: solo l'icona, accanto al meteo di oggi
+        domaniIcona = new Disegni.Meteo(this, Prefs.DIM);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(22), dp(22));
+        dlp.leftMargin = dp(16);
+        weatherRow.addView(domaniIcona, dlp);
         // tocca il meteo: la settimana, senza sbloccare
         weatherRow.setOnClickListener(v -> WeatherActivity.open(this, true));
         root.addView(weatherRow);
 
-        tomorrowRow = new LinearLayout(this);
-        tomorrowRow.setOrientation(LinearLayout.HORIZONTAL);
-        tomorrowRow.setGravity(Gravity.CENTER_VERTICAL);
-        tomorrowRow.setPadding(dp(6), dp(6), 0, 0);
-        domaniIcona = new Disegni.Meteo(this, Prefs.DIM);
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(18), dp(18));
-        dlp.rightMargin = dp(18);
-        tomorrowRow.addView(domaniIcona, dlp);
-        tomorrowView = text("", 14, Prefs.DIM, Prefs.LIGHT);
-        tomorrowRow.addView(tomorrowView);
-        tomorrowRow.setOnClickListener(v -> WeatherActivity.open(this, true));
-        root.addView(tomorrowRow);
 
 
         eventView = text("", 15, Prefs.FG, Prefs.LIGHT);
@@ -226,11 +217,9 @@ public class LockActivity extends Base {
     }
 
     private void showSun() {
-        String t = Glance.cachedTomorrow(this);
-        tomorrowView.setText(t.startsWith("domani  ") ? "domani · " + t.substring(8) : t);
-        tomorrowRow.setVisibility(t.isEmpty() ? View.GONE : View.VISIBLE);
         meteoIcona.setTipo(Disegni.tipo(Glance.cachedCode(this), Glance.notte(this)));
         org.json.JSONObject dom = Glance.giorno(this, 1);
+        domaniIcona.setVisibility(dom == null ? View.GONE : View.VISIBLE);
         if (dom != null) domaniIcona.setTipo(Disegni.tipo(dom.optInt("code", -1), false));
         mostraSole();
     }
