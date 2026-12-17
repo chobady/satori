@@ -2,6 +2,14 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.17.0
+Revisione e pulizia.
+- **Pomodoro con schermo nero**: quando parte, si apre da solo lo schermo nero con l'ora e i minuti che mancano (anche sopra la schermata di blocco). Tieni premuto 2 secondi per uscire: il pomodoro continua. La durata si sceglie in Impostazioni › Concentrazione. Tolta la modalità IPERZEN (e il suo link in home).
+- Tolti: riepilogo serale delle 21, profilo Svago, routine dell'assistente, Whisper (resta Vosk, più veloce: i 190 MB del modello vengono liberati), e dal pannello Strumenti torcia, assistente vocale, wi-fi, bluetooth e rete mobile.
+- **Impostazioni riorganizzate**: una pagina con sei sezioni (Telefono, Schermata di blocco, App, Concentrazione, Assistente vocale, Le tue app), ognuna con il suo riassunto; dentro, voci raggruppate. Tolto il testo di prova di Curve.
+- **Notifiche in home più belle**: un unico pannello scuro con bordo sottile, righe separate da una linea, foto rotonde o icona dell'app in bianco e nero, pillola col numero di messaggi, nome dell'app accanto all'ora, «tutto letto ✓» quando non c'è niente.
+- **Assistente: circa 5600 frasi nuove** (italiano e inglese) capite: cortesie davanti e dietro («ti dispiace…», «fammi un favore…», «… adesso»), giri di parole («mettimi in contatto con…», «manda a Marco un messaggio che…», «puntami la sveglia…», «non farmi dimenticare di…», «domani mattina», «cronometrami…»), musica, ora e data, meteo, percentuali e radici, «get mom on the phone», «wake me at seven tomorrow»… In tutto 7649 frasi di prova, tutte capite.
+
 ## 1.16.1
 - Schermata di blocco: la linea del sole sta accanto alla data, sulla stessa riga.
 - Il meteo di domani è solo un'icona, accanto a quello di oggi.

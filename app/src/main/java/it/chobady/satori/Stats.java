@@ -290,7 +290,7 @@ final class Stats {
         if (!granted(c)) return d;
 
         Set<String> excluded = excluded(c);
-        excluded.add(c.getPackageName()); // Satori (home, iperzen) non conta come "uso"
+        excluded.add(c.getPackageName()); // Satori (home, schermo nero) non conta come "uso"
         Map<String, Long> open = new HashMap<>();
         int ons = 0, unl = 0;
         try {

@@ -104,13 +104,6 @@ final class Prefs {
 
     static void setClockDoubleTap(Context c, String pkg) { sp(c).edit().putString("clockDouble", pkg).apply(); }
 
-    static boolean iperzen(Context c) { return sp(c).getBoolean("iperzen", false); }
-
-    static void setIperzen(Context c, boolean v) { sp(c).edit().putBoolean("iperzen", v).apply(); }
-
-    static boolean iperzenDnd(Context c) { return sp(c).getBoolean("iperzenDnd", false); }
-
-    static void setIperzenDnd(Context c, boolean v) { sp(c).edit().putBoolean("iperzenDnd", v).apply(); }
 
     static boolean monoEmoji(Context c) { return sp(c).getBoolean("monoEmoji", true); }
 

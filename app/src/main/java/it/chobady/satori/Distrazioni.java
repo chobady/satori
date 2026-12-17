@@ -11,7 +11,7 @@ import java.util.Set;
 
 /**
  * App che distraggono: dopo N minuti di fila (10 di base) Satori mette davanti un avviso.
- * Durante un pomodoro o con IPERZEN quelle app non si aprono proprio.
+ * Durante un pomodoro quelle app non si aprono proprio.
  * Lo usa il servizio di accessibilità (VolumeKeys), che sa quale app è in primo piano.
  */
 final class Distrazioni {
@@ -73,7 +73,7 @@ final class Distrazioni {
         if (!distrae) { lascia(); return; }
         if (pkg.equals(corrente)) return;
 
-        // pomodoro o IPERZEN: quell'app resta chiusa
+        // pomodoro: quell'app resta chiusa
         if (bloccoTotale(c)) {
             lascia();
             mostra(c, pkg, BloccoActivity.MODO_PAUSA);
@@ -132,7 +132,6 @@ final class Distrazioni {
     }
 
     static boolean bloccoTotale(Context c) {
-        if (Prefs.iperzen(c)) return true;
         return Pomodoro.endsAt(c) > System.currentTimeMillis() && !Pomodoro.isBreak(c);
     }
 

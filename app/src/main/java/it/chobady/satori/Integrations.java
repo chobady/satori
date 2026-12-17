@@ -168,22 +168,6 @@ final class Integrations {
                 .show();
     }
 
-    static void editRoutine(Activity a) {
-        LinearLayout l = box(a);
-        EditText t = field(a, "nome: frase; frase", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        t.setSingleLine(false);
-        t.setMinLines(4);
-        t.setText(Routine.testo(a));
-        l.addView(t);
-        dialog(a).setTitle("Routine")
-                .setMessage("Una riga per routine: il nome, i due punti e le frasi da dire all'assistente separate da «;».\n"
-                        + "Es. palestra: metti la musica; timer di 60 minuti\nPoi di' «routine palestra» (o solo «palestra»).")
-                .setView(l)
-                .setPositiveButton("Salva", (d, w) -> Routine.setTesto(a, t.getText().toString().trim()))
-                .setNegativeButton("Annulla", null)
-                .show();
-    }
-
     static void askOpifexToken(Activity a, Runnable then) {
         LinearLayout l = box(a);
         EditText t = field(a, "codice di cattura", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);

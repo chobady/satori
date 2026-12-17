@@ -49,15 +49,101 @@ public class SettingsActivity extends Base {
         Prefs.setNotifApps(this, notif);
     }
 
+    // ------------------------------------------------------------------ sezioni
+
+    private static final String EXTRA = "sezione";
+    private static final String TELEFONO = "telefono", BLOCCO = "blocco", APP = "app", CONCENTRAZIONE = "concentrazione",
+            ASSISTENTE = "assistente", COLLEGAMENTI = "collegamenti";
+
     private View buildUi() {
+        String sez = getIntent().getStringExtra(EXTRA);
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Prefs.BG);
         LinearLayout col = column();
         scroll.addView(col);
+        if (sez == null) menu(col);
+        else {
+            TextView indietro = text("‹  impostazioni", 14, Prefs.DIM, Prefs.LIGHT);
+            indietro.setPadding(0, dp(4), 0, dp(10));
+            indietro.setOnClickListener(v -> finish());
+            col.addView(indietro);
+            switch (sez) {
+                case TELEFONO: telefono(col); break;
+                case BLOCCO: blocco(col); break;
+                case APP: app(col); break;
+                case CONCENTRAZIONE: concentrazione(col); break;
+                case ASSISTENTE: assistente(col); break;
+                case COLLEGAMENTI: collegamenti(col); break;
+                default: menu(col);
+            }
+        }
+        return scroll;
+    }
 
+    /** La pagina principale: sei sezioni, ognuna con un riassunto di come è impostata. */
+    private void menu(LinearLayout col) {
         col.addView(text("Impostazioni", 30, Prefs.FG, Prefs.THIN));
-        col.addView(space(16));
+        col.addView(space(20));
+        boolean tuttoOk = Prefs.listenerEnabled(this) && VolumeKeys.attivo(this);
+        voce(col, TELEFONO, "Telefono", (tuttoOk ? "permessi ✓" : "manca qualche permesso") + " · versione " + Updater.currentName(this));
+        String citta = Glance.city(this);
+        voce(col, BLOCCO, "Schermata di blocco", (Prefs.lockScreen(this) ? "attiva" : "spenta") + (citta.isEmpty() ? "" : " · meteo di " + citta));
+        voce(col, APP, "App", home.size() + " in home · " + Prefs.pinned(this).size() + " accanto all'orologio");
+        voce(col, CONCENTRAZIONE, "Concentrazione", "pomodoro " + Pomodoro.minutes(this) + "′ · "
+                + (Distrazioni.attivo(this) ? "avviso dopo " + Distrazioni.minuti(this) + "′" : "avviso spento"));
+        voce(col, ASSISTENTE, "Assistente vocale", (Cervello.pronto(this) ? (Cervello.attivo(this) ? "con IA" : "IA spenta") : "senza IA")
+                + (VoceModel.inglese(this) ? " · italiano e inglese" : " · italiano"));
+        int collegate = (Integrations.opifexToken(this).isEmpty() ? 0 : 1) + (Collegamenti.dimmispensaCodice(this).isEmpty() ? 0 : 1)
+                + (Collegamenti.salvadanaioCollegato(this) ? 1 : 0) + (Collegamenti.linguankiCollegato(this) ? 1 : 0);
+        voce(col, COLLEGAMENTI, "Le tue app", "Opifex, Dimmispensa, Salvadanaio, Linguanki · " + collegate + " su 4 collegate");
+    }
 
+    private void voce(LinearLayout col, String sez, String titolo, String sotto) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.VERTICAL);
+        r.setPadding(0, dp(14), 0, dp(14));
+        r.addView(text(titolo + "  ›", 22, Prefs.FG, Prefs.LIGHT));
+        TextView t = text(sotto, 13, Prefs.DIM, Prefs.LIGHT);
+        t.setPadding(0, dp(3), 0, 0);
+        r.addView(t);
+        r.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class).putExtra(EXTRA, sez)));
+        col.addView(r);
+    }
+
+    private void titolo(LinearLayout col, String t) {
+        col.addView(text(t, 28, Prefs.FG, Prefs.THIN));
+        col.addView(space(14));
+    }
+
+    private void nota(LinearLayout col, String t) {
+        TextView h = text(t, 13, Prefs.DIM, Prefs.LIGHT);
+        h.setPadding(dp(14), 0, 0, dp(10));
+        col.addView(h);
+    }
+
+    private void gruppo(LinearLayout col, String t) {
+        col.addView(space(14));
+        TextView g = text(t.toUpperCase(Locale.ITALIAN), 11, Prefs.DIM, Prefs.MEDIUM);
+        g.setLetterSpacing(0.12f);
+        g.setPadding(dp(14), 0, 0, dp(4));
+        col.addView(g);
+    }
+
+    private Switch interruttore(LinearLayout col, String testo, boolean on, android.widget.CompoundButton.OnCheckedChangeListener l) {
+        Switch sw = new Switch(this);
+        sw.setText(testo);
+        styleSwitch(sw);
+        sw.setChecked(on);
+        sw.setOnCheckedChangeListener(l);
+        col.addView(sw);
+        return sw;
+    }
+
+    // ------------------------------------------------------------------ Telefono
+
+    private void telefono(LinearLayout col) {
+        titolo(col, "Telefono");
+        gruppo(col, "permessi");
         col.addView(button("Accesso alle notifiche  " + (Prefs.listenerEnabled(this) ? "✓" : "— da attivare"), v -> {
             try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); }
             catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
@@ -66,9 +152,11 @@ public class SettingsActivity extends Base {
             try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
             catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
         }));
-        col.addView(button("Sfondo nero (home e schermata di blocco)", v -> setBlackWallpaper()));
-
-
+        boolean vol = VolumeKeys.attivo(this);
+        col.addView(button(vol ? "Servizio di Satori in Accessibilità ✓" : "Attiva il servizio di Satori in Accessibilità  ›", v -> {
+            try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { }
+        }));
+        nota(col, "Serve per il doppio tocco su volume giù e per le app che distraggono. Se è grigio: Impostazioni › App › Satori › ⋮ › «Consenti impostazioni con limitazioni».");
         if (!Prefs.netBlocked(this).isEmpty() || NetBlock.running()) {
             col.addView(button("Ridai internet a tutte le app (spegni la VPN di Satori)", v -> {
                 NetBlock.stopAll(this);
@@ -77,57 +165,12 @@ public class SettingsActivity extends Base {
             }));
         }
 
-        Switch bars = new Switch(this);
-        bars.setText("Nascondi le barre di sistema");
-        bars.setTextColor(Prefs.FG);
-        bars.setTextSize(Prefs.ts(16));
-        bars.setTypeface(Prefs.REGULAR);
-        bars.setChecked(Prefs.hideBars(this));
-        bars.setPadding(dp(14), dp(10), dp(4), dp(10));
-        bars.setOnCheckedChangeListener((s, on) -> { Prefs.setHideBars(this, on); applyImmersive(); });
-        col.addView(bars);
-        TextView barsHint = text("Per rivederle per un attimo, scorri dal bordo alto o basso.", 13, Prefs.DIM, Prefs.LIGHT);
-        barsHint.setPadding(dp(14), 0, 0, dp(8));
-        col.addView(barsHint);
+        gruppo(col, "aspetto");
+        interruttore(col, "Nascondi le barre di sistema", Prefs.hideBars(this), (sw, on) -> { Prefs.setHideBars(this, on); applyImmersive(); });
+        interruttore(col, "Emoji monocromatiche", Prefs.monoEmoji(this), (sw, on) -> Prefs.setMonoEmoji(this, on));
+        col.addView(button("Metti lo sfondo nero", v -> setBlackWallpaper()));
 
-        Switch emoji = new Switch(this);
-        emoji.setText("Emoji monocromatiche");
-        emoji.setTextColor(Prefs.FG);
-        emoji.setTextSize(Prefs.ts(16));
-        emoji.setTypeface(Prefs.REGULAR);
-        emoji.setChecked(Prefs.monoEmoji(this));
-        emoji.setPadding(dp(14), dp(10), dp(4), dp(10));
-        emoji.setOnCheckedChangeListener((s, on) -> Prefs.setMonoEmoji(this, on));
-        col.addView(emoji);
-
-        if (Svago.active(this)) {
-            TextView sv = button(svagoLabel(Svago.interval(this)), null);
-            sv.setOnClickListener(v -> sv.setText(svagoLabel(Svago.cycleInterval(this))));
-            col.addView(sv);
-        }
-
-        Switch lock = new Switch(this);
-        lock.setText("Schermata di blocco Satori");
-        lock.setTextColor(Prefs.FG);
-        lock.setTextSize(Prefs.ts(16));
-        lock.setTypeface(Prefs.REGULAR);
-        lock.setChecked(Prefs.lockScreen(this) && overlayOk());
-        lock.setPadding(dp(14), dp(10), dp(4), dp(10));
-        lock.setOnCheckedChangeListener((s, on) -> {
-            Prefs.setLockScreen(this, on);
-            if (on && !overlayOk()) {
-                toast("Attiva \"Mostra sopra altre app\" per Satori, poi torna qui");
-                try {
-                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName())));
-                } catch (Exception ignored) { }
-            }
-        });
-        col.addView(lock);
-        lockSwitch = lock;
-        TextView lockHint = text("Compare quando spegni lo schermo. Per non avere due blocchi uno sopra l'altro, imposta il blocco schermo di sistema su \"Scorrimento\" o \"Nessuno\".", 13, Prefs.DIM, Prefs.LIGHT);
-        lockHint.setPadding(dp(14), 0, 0, dp(12));
-        col.addView(lockHint);
-
+        gruppo(col, "aggiornamenti");
         TextView update = button("Cerca aggiornamenti  (versione " + Updater.currentName(this) + ")", null);
         update.setOnClickListener(v -> {
             update.setText("Cerco…");
@@ -141,149 +184,50 @@ public class SettingsActivity extends Base {
             });
         });
         col.addView(update);
+    }
 
-        // --- schermata di blocco: meteo e prossimo impegno ---
+    // ------------------------------------------------------------------ Schermata di blocco
+
+    private void blocco(LinearLayout col) {
+        titolo(col, "Schermata di blocco");
+        lockSwitch = interruttore(col, "Schermata di blocco Satori", Prefs.lockScreen(this) && overlayOk(), (sw, on) -> {
+            Prefs.setLockScreen(this, on);
+            if (on && !overlayOk()) {
+                toast("Attiva \"Mostra sopra altre app\" per Satori, poi torna qui");
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName())));
+                } catch (Exception ignored) { }
+            }
+        });
+        nota(col, "Compare quando spegni lo schermo. Per non avere due blocchi uno sopra l'altro, imposta il blocco schermo di sistema su «Scorrimento» o «Nessuno».");
         String cityName = Glance.city(this);
-        TextView city = button(cityName.isEmpty() ? "Meteo sulla schermata di blocco: scegli la città" : "Meteo: " + cityName + "  (tocca per cambiare)", null);
+        TextView city = button(cityName.isEmpty() ? "Meteo e sole: scegli la città  ›" : "Meteo e sole: " + cityName + "  ›", null);
         city.setOnClickListener(v -> askCity(city));
         col.addView(city);
-
-        Switch event = new Switch(this);
-        event.setText("Prossimo impegno sulla schermata di blocco");
-        styleSwitch(event);
-        event.setChecked(Glance.eventOn(this) && Glance.calendarGranted(this));
-        event.setOnCheckedChangeListener((s, on) -> {
+        interruttore(col, "Prossimo impegno del calendario", Glance.eventOn(this) && Glance.calendarGranted(this), (sw, on) -> {
             Glance.setEventOn(this, on);
             if (on && !Glance.calendarGranted(this) && Build.VERSION.SDK_INT >= 23) {
                 requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR}, 6);
             }
         });
-        col.addView(event);
+    }
 
-        Switch summary = new Switch(this);
-        summary.setText("Riepilogo serale alle 21");
-        styleSwitch(summary);
-        summary.setChecked(Summary.enabled(this));
-        summary.setOnCheckedChangeListener((s, on) -> Summary.setEnabled(this, on));
-        col.addView(summary);
+    // ------------------------------------------------------------------ Concentrazione
 
-        col.addView(button(Integrations.opifexToken(this).isEmpty() ? "Codice di Opifex per i pensieri veloci: da inserire" : "Codice di Opifex per i pensieri veloci ✓",
-                v -> Integrations.askOpifexToken(this, null)));
-        col.addView(button("Impegni di Opifex nel calendario (Etar e schermata di blocco)",
-                v -> Integrations.subscribeOpifexCalendar(this)));
-
-        // ultimo pagamento Curve letto (per controllare che il riconoscimento funzioni)
-        if (!Curve.lastRaw(this).isEmpty()) {
-            TextView cr = text("ultima notifica Curve letta: " + Curve.lastRaw(this).replace('\n', ' '), 12, Prefs.DIM, Prefs.LIGHT);
-            cr.setPadding(dp(14), dp(4), 0, dp(8));
-            col.addView(cr);
-        }
-
-        // doppio tocco sull'orologio
-        String dbl = Prefs.clockDoubleTap(this);
-        col.addView(button("Doppio tocco sull'orologio: " + (dbl.isEmpty() ? "niente" : Prefs.label(this, dbl)) + "  ›", v -> pickDoubleTap()));
-
-        // Satori come assistente digitale: tasto di accensione tenuto premuto
-        boolean isAssistant = false;
-        if (android.os.Build.VERSION.SDK_INT >= 29) {
-            android.app.role.RoleManager rm = getSystemService(android.app.role.RoleManager.class);
-            isAssistant = rm != null && rm.isRoleHeld(android.app.role.RoleManager.ROLE_ASSISTANT);
-        }
-        col.addView(button(isAssistant ? "Satori è l'assistente digitale ✓" : "Imposta Satori come assistente digitale",
-                v -> Assist.openSystemSetting(this)));
-        final java.util.List<String> targets = Assist.targets(this);
-        final String cur = Assist.target(this);
-        col.addView(button("Tasto assistente: apre " + Assist.label(cur) + (targets.size() > 1 ? "  ⇄" : ""), v -> {
-            int i = targets.indexOf(cur);
-            Assist.setTarget(this, targets.get((i + 1) % targets.size()));
+    private void concentrazione(LinearLayout col) {
+        titolo(col, "Concentrazione");
+        gruppo(col, "pomodoro");
+        col.addView(button("Durata: " + Pomodoro.minutes(this) + " minuti  ⇄", v -> {
+            int[] durate = {15, 20, 25, 30, 45, 50, 60, 90};
+            int ora = Pomodoro.minutes(this), next = durate[0];
+            for (int k = 0; k < durate.length; k++) if (durate[k] == ora) next = durate[(k + 1) % durate.length];
+            Pomodoro.setMinutes(this, next);
             recreate();
         }));
-        col.addView(button("Risposte a voce dell'assistente: " + (Parla.attiva(this) ? "sì" : "no") + "  ⇄", v -> {
-            Parla.setAttiva(this, !Parla.attiva(this));
-            recreate();
-        }));
-        if (Whisper.disponibile()) {
-            col.addView(button("Riconoscimento vocale: " + (Whisper.attivo(this) ? "Whisper (preciso)" : "Vosk (veloce)") + "  ⇄", v -> {
-                Whisper.setAttivo(this, !Whisper.attivo(this));
-                recreate();
-            }));
-        }
-        col.addView(button("L'assistente capisce anche l'inglese: " + (VoceModel.inglese(this) ? "sì" : "no") + "  ⇄", v -> {
-            VoceModel.setInglese(this, !VoceModel.inglese(this));
-            recreate();
-        }));
-        // intelligenza artificiale sul telefono (llama.cpp)
-        if (Cervello.disponibile()) {
-            long[] av = Cervello.avanzamento(this);
-            if (Cervello.vecchio(this) > 0) {
-                col.addView(button("Elimina il modello vecchio (Q8, " + Cervello.dimensione(Cervello.vecchio(this)) + ")", v -> {
-                    Cervello.eliminaVecchio(this);
-                    recreate();
-                }));
-            }
-            if (Cervello.pronto(this)) {
-                col.addView(button("Ricerca su internet per l'IA: " + (Ricerca.attiva(this) ? Ricerca.motore(this) : "spenta") + "  ›",
-                        v -> Integrations.askRicerca(this, this::recreate)));
-                col.addView(button("Intelligenza artificiale sul telefono: " + (Cervello.attivo(this) ? "attiva" : "spenta") + "  ⇄", v -> {
-                    Cervello.setAttivo(this, !Cervello.attivo(this));
-                    if (!Cervello.attivo(this)) Cervello.libera();
-                    recreate();
-                }));
-                col.addView(button("Elimina il modello " + Cervello.NOME + " (libera " + Cervello.dimensione(Cervello.file(this).length()) + ")", v ->
-                        new android.app.AlertDialog.Builder(this).setTitle("Eliminare il modello?")
-                                .setMessage("L'assistente tornerà a capire solo le frasi che conosce. Puoi riscaricarlo quando vuoi.")
-                                .setPositiveButton("Elimina", (d, w) -> { Cervello.elimina(this); recreate(); })
-                                .setNegativeButton("Annulla", null).show()));
-            } else if (av != null && av[2] != android.app.DownloadManager.STATUS_FAILED) {
-                String st = av[2] == android.app.DownloadManager.STATUS_PAUSED ? " (in pausa: aspetta il Wi-Fi o la rete)"
-                        : av[2] == android.app.DownloadManager.STATUS_PENDING ? " (in attesa)" : "";
-                col.addView(button("Scarico l'intelligenza artificiale: " + Cervello.dimensione(av[0]) + " di " + Cervello.dimensione(av[1]) + st
-                        + "  ↻", v -> recreate()));
-                col.addView(button("Annulla lo scaricamento", v -> { Cervello.annullaScaricamento(this); recreate(); }));
-            } else {
-                if (av != null) Cervello.annullaScaricamento(this);
-                col.addView(button((av != null ? "Scaricamento non riuscito: riprova. " : "") + "Scarica l'intelligenza artificiale (" + Cervello.NOME + ", 2,5 GB)  ›", v ->
-                        new android.app.AlertDialog.Builder(this).setTitle("Intelligenza artificiale sul telefono")
-                                .setMessage(Cervello.NOME + " gira tutto sul telefono, senza internet e senza Google. "
-                                        + "Pesa circa 2,5 GB e usa la memoria solo mentre la usi (poi la libera). "
-                                        + "Aiuta l'assistente quando non capisce una frase e risponde alle domande libere («ehi IA, …»). "
-                                        + "Risponde in qualche secondo; la prima volta dopo l'apertura un po' di più.\n\n"
-                                        + "Lo scaricamento continua anche se chiudi Satori.")
-                                .setPositiveButton("Solo col Wi-Fi", (d, w) -> { Cervello.scarica(this, true); recreate(); })
-                                .setNeutralButton("Anche coi dati", (d, w) -> { Cervello.scarica(this, false); recreate(); })
-                                .setNegativeButton("Annulla", null).show()));
-            }
-        }
-        col.addView(button(Collegamenti.dimmispensaCodice(this).isEmpty() ? "Dimmispensa per l'assistente (scadenze): da collegare  ›" : "Dimmispensa per l'assistente ✓",
-                v -> Integrations.askDimmispensaKey(this, this::recreate)));
-        col.addView(button(Collegamenti.salvadanaioCollegato(this) ? "Salvadanaio per l'assistente ✓" : "Salvadanaio per l'assistente (quanto ho speso): da collegare  ›",
-                v -> Integrations.askSalvadanaio(this, this::recreate)));
-        col.addView(button(Collegamenti.linguankiCollegato(this) ? "Linguanki per l'assistente ✓" : "Linguanki per l'assistente (parola del giorno, quiz): da collegare  ›",
-                v -> Integrations.askLinguanki(this, this::recreate)));
-        col.addView(button("Routine dell'assistente: " + String.join(", ", Routine.nomi(this)) + "  ›", v -> Integrations.editRoutine(this)));
-        col.addView(button("Leggi i messaggi nuovi quando hai le cuffie: " + (Cuffie.leggi(this) ? "sì" : "no") + "  ⇄", v -> {
-            Cuffie.setLeggi(this, !Cuffie.leggi(this));
-            recreate();
-        }));
-        boolean vol = VolumeKeys.attivo(this);
-        col.addView(button(vol ? "Servizio di Satori attivo (volume giù e app che distraggono) ✓" : "Attiva il servizio di Satori (volume giù e app che distraggono)  ›", v -> {
-            try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
-            catch (Exception ignored) { }
-        }));
-        TextView assistHint = text("In Accessibilità attiva «Satori». Se è grigio, prima vai in "
-                + "Impostazioni › App › Satori › ⋮ › «Consenti impostazioni con limitazioni». Funziona a schermo acceso.\n"
-                + "Tasto di accensione: scegli Satori come «App assistente digitale», poi in Impostazioni › Sistema › Gesti › "
-                + "«Tieni premuto il tasto di accensione» scegli l'assistente digitale invece del menu di spegnimento. "
-                + "Funziona anche col tasto delle cuffie tenuto premuto.",
-                13, Prefs.DIM, Prefs.LIGHT);
-        assistHint.setPadding(dp(14), 0, 0, dp(8));
-        col.addView(assistHint);
+        nota(col, "Si avvia dal pomodoro in basso a sinistra nella schermata di blocco: schermo nero con l'ora, Non disturbare, e le app che distraggono non si aprono. Tieni premuto lo schermo nero 2 secondi per uscire (il pomodoro continua).");
 
-        // app che distraggono: avviso dopo N minuti, pausa totale con pomodoro e IPERZEN
-        col.addView(space(16));
-        col.addView(text("App che distraggono", 15, Prefs.DIM, Prefs.LIGHT));
-        col.addView(space(6));
-        col.addView(button("Avviso sulle app che distraggono: " + (Distrazioni.attivo(this) ? "sì" : "no") + "  ⇄", v -> {
+        gruppo(col, "app che distraggono");
+        col.addView(button("Avviso: " + (Distrazioni.attivo(this) ? "sì" : "no") + "  ⇄", v -> {
             Distrazioni.setAttivo(this, !Distrazioni.attivo(this));
             recreate();
         }));
@@ -294,20 +238,116 @@ public class SettingsActivity extends Base {
             Distrazioni.setMinuti(this, next);
             recreate();
         }));
-        TextView distHint = text("Dopo questo tempo di fila su una di queste app compare un avviso (puoi chiederne altri 5). "
-                + "Durante un pomodoro o con IPERZEN non si aprono proprio. Serve il servizio di Satori attivo in Accessibilità.",
-                13, Prefs.DIM, Prefs.LIGHT);
-        distHint.setPadding(dp(14), 0, 0, dp(8));
-        col.addView(distHint);
+        nota(col, "Dopo questo tempo di fila su una di queste app compare un avviso (puoi chiederne altri 5). Serve il servizio di Satori in Accessibilità (Telefono).");
+    }
 
-        col.addView(button("Fatto", v -> finish()));
+    // ------------------------------------------------------------------ Assistente
 
-        col.addView(space(24));
-        col.addView(text("Per ogni app scegli:", 15, Prefs.DIM, Prefs.LIGHT));
-        col.addView(text("HOME = compare nella lista (max " + Prefs.MAX_HOME_APPS + ")", 15, Prefs.DIM, Prefs.LIGHT));
-        col.addView(text("AVVISI = le sue notifiche compaiono in home", 15, Prefs.DIM, Prefs.LIGHT));
-        col.addView(text("★ = icona accanto all'orologio (max " + Prefs.MAX_PINNED + ")", 15, Prefs.DIM, Prefs.LIGHT));
-        col.addView(space(12));
+    private void assistente(LinearLayout col) {
+        titolo(col, "Assistente vocale");
+        gruppo(col, "come si apre");
+        boolean isAssistant = false;
+        if (Build.VERSION.SDK_INT >= 29) {
+            android.app.role.RoleManager rm = getSystemService(android.app.role.RoleManager.class);
+            isAssistant = rm != null && rm.isRoleHeld(android.app.role.RoleManager.ROLE_ASSISTANT);
+        }
+        col.addView(button(isAssistant ? "Satori è l'assistente digitale ✓" : "Imposta Satori come assistente digitale  ›",
+                v -> Assist.openSystemSetting(this)));
+        final List<String> targets = Assist.targets(this);
+        final String cur = Assist.target(this);
+        if (targets.size() > 1) {
+            col.addView(button("Tasto di accensione tenuto premuto: " + Assist.label(cur) + "  ⇄", v -> {
+                int i = targets.indexOf(cur);
+                Assist.setTarget(this, targets.get((i + 1) % targets.size()));
+                recreate();
+            }));
+        }
+        nota(col, "Si apre tenendo premuto il tasto di accensione (in Impostazioni › Sistema › Gesti scegli l'assistente digitale invece del menu di spegnimento), col tasto delle cuffie o con due tocchi su volume giù.");
+
+        gruppo(col, "voce");
+        col.addView(button("Risposte a voce: " + (Parla.attiva(this) ? "sì" : "no") + "  ⇄", v -> {
+            Parla.setAttiva(this, !Parla.attiva(this));
+            recreate();
+        }));
+        col.addView(button("Capisce anche l'inglese: " + (VoceModel.inglese(this) ? "sì" : "no") + "  ⇄", v -> {
+            VoceModel.setInglese(this, !VoceModel.inglese(this));
+            recreate();
+        }));
+        col.addView(button("Leggi i messaggi nuovi quando hai le cuffie: " + (Cuffie.leggi(this) ? "sì" : "no") + "  ⇄", v -> {
+            Cuffie.setLeggi(this, !Cuffie.leggi(this));
+            recreate();
+        }));
+
+        if (!Cervello.disponibile()) return;
+        gruppo(col, "intelligenza artificiale sul telefono");
+        long[] av = Cervello.avanzamento(this);
+        if (Cervello.vecchio(this) > 0) {
+            col.addView(button("Elimina il modello vecchio (Q8, " + Cervello.dimensione(Cervello.vecchio(this)) + ")", v -> {
+                Cervello.eliminaVecchio(this);
+                recreate();
+            }));
+        }
+        if (Cervello.pronto(this)) {
+            col.addView(button("IA: " + (Cervello.attivo(this) ? "attiva" : "spenta") + "  ⇄", v -> {
+                Cervello.setAttivo(this, !Cervello.attivo(this));
+                if (!Cervello.attivo(this)) Cervello.libera();
+                recreate();
+            }));
+            col.addView(button("Ricerca su internet: " + (Ricerca.attiva(this) ? Ricerca.motore(this) : "spenta") + "  ›",
+                    v -> Integrations.askRicerca(this, this::recreate)));
+            col.addView(button("Elimina il modello (libera " + Cervello.dimensione(Cervello.file(this).length()) + ")", v ->
+                    new android.app.AlertDialog.Builder(this).setTitle("Eliminare il modello?")
+                            .setMessage("L'assistente tornerà a capire solo le frasi che conosce. Puoi riscaricarlo quando vuoi.")
+                            .setPositiveButton("Elimina", (d, w) -> { Cervello.elimina(this); recreate(); })
+                            .setNegativeButton("Annulla", null).show()));
+        } else if (av != null && av[2] != android.app.DownloadManager.STATUS_FAILED) {
+            String st = av[2] == android.app.DownloadManager.STATUS_PAUSED ? " (in pausa: aspetta il Wi-Fi o la rete)"
+                    : av[2] == android.app.DownloadManager.STATUS_PENDING ? " (in attesa)" : "";
+            col.addView(button("Scarico l'IA: " + Cervello.dimensione(av[0]) + " di " + Cervello.dimensione(av[1]) + st + "  ↻", v -> recreate()));
+            col.addView(button("Annulla lo scaricamento", v -> { Cervello.annullaScaricamento(this); recreate(); }));
+        } else {
+            if (av != null) Cervello.annullaScaricamento(this);
+            col.addView(button((av != null ? "Scaricamento non riuscito: riprova. " : "") + "Scarica l'IA (" + Cervello.NOME + ", 2,5 GB)  ›", v ->
+                    new android.app.AlertDialog.Builder(this).setTitle("Intelligenza artificiale sul telefono")
+                            .setMessage(Cervello.NOME + " gira tutto sul telefono, senza internet e senza Google. "
+                                    + "Pesa circa 2,5 GB e usa la memoria solo mentre la usi (poi la libera). "
+                                    + "Aiuta l'assistente quando non capisce una frase e risponde alle domande libere («ehi IA, …»).\n\n"
+                                    + "Lo scaricamento continua anche se chiudi Satori.")
+                            .setPositiveButton("Solo col Wi-Fi", (d, w) -> { Cervello.scarica(this, true); recreate(); })
+                            .setNeutralButton("Anche coi dati", (d, w) -> { Cervello.scarica(this, false); recreate(); })
+                            .setNegativeButton("Annulla", null).show()));
+        }
+    }
+
+    // ------------------------------------------------------------------ Le tue app
+
+    private void collegamenti(LinearLayout col) {
+        titolo(col, "Le tue app");
+        gruppo(col, "opifex");
+        col.addView(button(Integrations.opifexToken(this).isEmpty() ? "Codice di Opifex: da inserire  ›" : "Codice di Opifex ✓",
+                v -> Integrations.askOpifexToken(this, this::recreate)));
+        col.addView(button("Impegni di Opifex nel calendario  ›", v -> Integrations.subscribeOpifexCalendar(this)));
+        nota(col, "Il codice serve per i pensieri veloci, «cose da fare» e «segna come fatto» a voce.");
+        gruppo(col, "dimmispensa");
+        col.addView(button(Collegamenti.dimmispensaCodice(this).isEmpty() ? "Codice di Dimmispensa: da inserire  ›" : "Codice di Dimmispensa ✓",
+                v -> Integrations.askDimmispensaKey(this, this::recreate)));
+        gruppo(col, "salvadanaio");
+        col.addView(button(Collegamenti.salvadanaioCollegato(this) ? "Salvadanaio collegato ✓" : "Collega Salvadanaio  ›",
+                v -> Integrations.askSalvadanaio(this, this::recreate)));
+        gruppo(col, "linguanki");
+        col.addView(button(Collegamenti.linguankiCollegato(this) ? "Linguanki collegato ✓" : "Codice di Linguanki: da inserire  ›",
+                v -> Integrations.askLinguanki(this, this::recreate)));
+    }
+
+    // ------------------------------------------------------------------ App
+
+    private void app(LinearLayout col) {
+        titolo(col, "App");
+        String dbl = Prefs.clockDoubleTap(this);
+        col.addView(button("Due tocchi sull'orologio: " + (dbl.isEmpty() ? "niente" : Prefs.label(this, dbl)) + "  ›", v -> pickDoubleTap()));
+        col.addView(space(10));
+        nota(col, "HOME = nella lista della home (max " + Prefs.MAX_HOME_APPS + ") · AVVISI = le sue notifiche in home · "
+                + "★ = icona accanto all'orologio (max " + Prefs.MAX_PINNED + "). Tieni premuta un'app nella home per toglierle internet.");
 
         LinearLayout header = row();
         header.addView(text("", 12, Prefs.DIM, Prefs.MEDIUM), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -324,11 +364,6 @@ public class SettingsActivity extends Base {
             col.addView(webHint);
         }
         for (Map.Entry<String, String> app : launchableApps().entrySet()) addRow(col, app.getKey(), app.getValue(), false);
-
-        col.addView(space(28));
-        col.addView(text("Consiglio: in Opzioni sviluppatore → \"Simula spazio colore\" → Monocromia, il telefono diventa in scala di grigi ed è molto meno attraente da usare.",
-                13, Prefs.DIM, Prefs.LIGHT));
-        return scroll;
     }
 
     private void addRow(LinearLayout col, String key, String label, boolean web) {
@@ -386,10 +421,6 @@ public class SettingsActivity extends Base {
         col.addView(r);
     }
 
-    private static String svagoLabel(int min) {
-        return min <= 0 ? "Promemoria svago: spento" : "Promemoria svago: ogni " + min + " min";
-    }
-
     private void styleSwitch(Switch s) {
         s.setTextColor(Prefs.FG);
         s.setTextSize(Prefs.ts(16));
@@ -432,6 +463,10 @@ public class SettingsActivity extends Base {
     @Override
     protected void onResume() {
         super.onResume();
+        // un'altra pagina delle impostazioni può aver cambiato le app: rileggo prima di salvare di nuovo
+        home = Prefs.homeApps(this);
+        notif = Prefs.notifApps(this);
+        if (getIntent().getStringExtra(EXTRA) == null) setContentView(buildUi()); // riassunti aggiornati
         if (lockSwitch != null) lockSwitch.setChecked(Prefs.lockScreen(this) && overlayOk());
     }
 

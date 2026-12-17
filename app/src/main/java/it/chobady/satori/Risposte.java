@@ -58,7 +58,7 @@ final class Risposte {
         int o = ordinale(frase, opzioni.length);
         if (o >= 0) return o;
         String s = pulito(frase);
-        // WhatsApp e SMS: Whisper li scrive in mille modi ("what's up", "uozzap", "esse emme esse"…)
+        // WhatsApp e SMS: il riconoscimento li scrive in mille modi ("what's up", "uozzap", "esse emme esse"…)
         String compatto = Voce.cut2(s, "su", "con", "via", "per", "on", "by", "un", "una", "in").replace(" ", "");
         for (int i = 0; i < opzioni.length; i++) {
             String op = Voce.norm(opzioni[i]);

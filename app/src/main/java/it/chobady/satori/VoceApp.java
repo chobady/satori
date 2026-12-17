@@ -5,7 +5,7 @@ import it.chobady.satori.Voce.Tipo;
 
 /**
  * Frasi per le tue app: Opifex (cose da fare, segna come fatto), Dimmispensa (scadenze),
- * Salvadanaio (quanto ho speso, nuova spesa), Linguanki (parola del giorno, quiz) e le routine.
+ * Salvadanaio (quanto ho speso, nuova spesa), Linguanki (parola del giorno, quiz).
  * Riceve la frase già normalizzata (minuscole, senza accenti né punteggiatura).
  */
 final class VoceApp {
@@ -46,6 +46,7 @@ final class VoceApp {
         if (s.matches("(dimmi |leggimi |leggi |quali sono )?(le )?(mie )?cose da fare( di oggi| per oggi| oggi)?")
                 || s.matches("(cosa|che cosa) (c e|ho|mi resta|resta|devo ancora fare|ho ancora) (da fare )?(in|su) opifex( oggi)?")
                 || s.matches("(cosa|che cosa) (mi resta|resta|devo ancora|ho ancora) da fare( oggi)?")
+                || s.matches("(cosa|che cosa) (devo|ho) ancora (da )?fare( oggi)?")
                 || s.matches("(il |qual e il |dimmi il )?(mio )?focus( di oggi| per oggi)?")
                 || s.matches("(la )?lista (delle )?cose da fare") || s.equals("opifex oggi") || s.equals("cosa dice opifex")) {
             return new Comando(Tipo.DA_FARE, frase);
@@ -53,7 +54,7 @@ final class VoceApp {
 
         // --- Dimmispensa: scadenze ---
         if (x.contains(" scade ") || x.contains(" scadono ") || x.contains(" scadenza ") || x.contains(" scadenze ")
-                || x.contains(" sta per scadere ") || x.contains(" stanno per scadere ") || x.contains(" scaduto ")
+                || x.contains(" sta per scadere ") || x.contains(" scadendo ") || x.contains(" stanno per scadere ") || x.contains(" scaduto ")
                 || x.contains(" scaduta ") || x.contains(" scaduti ") || x.contains(" scadute ")) {
             if (x.contains(" carta ") || x.contains(" garanzia ") || x.contains(" bolletta ") || x.contains(" abbonamento ")) return null;
             c = new Comando(Tipo.SCADENZE, frase);
@@ -105,14 +106,6 @@ final class VoceApp {
             return c;
         }
 
-        // --- routine ---
-        r = Voce.cut(s, "avvia la routine", "avvia routine", "fai la routine", "lancia la routine", "parti con la routine",
-                "inizia la routine", "esegui la routine", "metti la routine", "routine");
-        if (r != null && !r.isEmpty()) {
-            c = new Comando(Tipo.ROUTINE, frase);
-            c.chi = Voce.cut2(r, "di", "del", "della", "per");
-            return c;
-        }
         return null;
     }
 
@@ -229,12 +222,6 @@ final class VoceApp {
         if (s.matches("(quiz me|give me a quiz|let s do a quiz|start a quiz|test me)( on| in)?( [a-z]+)?")) {
             c = new Comando(Tipo.LINGUA_QUIZ, frase);
             c.chi = lingua;
-            return c;
-        }
-        r = Voce.cut(s, "start the routine", "start routine", "run the routine", "run routine", "routine");
-        if (r != null && !r.isEmpty()) {
-            c = new Comando(Tipo.ROUTINE, frase);
-            c.chi = r;
             return c;
         }
         return null;

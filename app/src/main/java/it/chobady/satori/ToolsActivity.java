@@ -3,11 +3,8 @@ package it.chobady.satori;
 import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.Intent;
-import android.hardware.camera2.CameraCharacteristics;
-import android.hardware.camera2.CameraManager;
 import android.media.AudioManager;
 import android.net.Uri;
-import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -30,11 +27,7 @@ public class ToolsActivity extends Base {
 
     private final Handler main = new Handler(Looper.getMainLooper());
 
-    private CameraManager camera;
-    private String torchId;
-    private boolean torchOn;
-    private Object torchCallback; // CameraManager.TorchCallback (API 23+)
-    private TextView torchValue, dndValue, wifiValue;
+    private TextView dndValue;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -48,15 +41,6 @@ public class ToolsActivity extends Base {
         col.addView(text("Strumenti", 30, Prefs.FG, Prefs.THIN));
         col.addView(space(18));
 
-        // --- torcia ---
-        if (Build.VERSION.SDK_INT >= 23) setupTorch();
-        if (torchId != null) {
-            torchValue = row(col, "torcia", v -> toggleTorch());
-        }
-
-        // --- assistente vocale: "chiama mamma", "timer di 5 minuti", "pausa"… ---
-        row(col, "assistente vocale", v -> startActivity(new Intent(this, VoceActivity.class))).setText("🎙");
-
         // --- LocalSend: file e testi col Mac senza aprire l'app ---
         row(col, "localsend", v -> startActivity(new Intent(this, LocalSendActivity.class))).setText("›");
 
@@ -69,14 +53,6 @@ public class ToolsActivity extends Base {
         if (NotifService.connected()) {
             dndValue = row(col, "non disturbare", v -> toggleDnd());
         }
-
-        // --- connessioni ---
-        wifiValue = row(col, "wi-fi", v -> toggleWifi());
-        row(col, "bluetooth", v -> open(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS))).setText("›");
-        row(col, "rete mobile", v -> {
-            if (Build.VERSION.SDK_INT >= 29) open(new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY));
-            else open(new Intent(Settings.ACTION_WIRELESS_SETTINGS));
-        }).setText("›");
 
         col.addView(space(20));
 
@@ -134,23 +110,10 @@ public class ToolsActivity extends Base {
         updateStates();
     }
 
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (Build.VERSION.SDK_INT >= 23 && camera != null && torchCallback != null) {
-            try { camera.unregisterTorchCallback((CameraManager.TorchCallback) torchCallback); } catch (Exception ignored) { }
-        }
-    }
-
     private void updateStates() {
-        if (torchValue != null) torchValue.setText(torchOn ? "accesa" : "spenta");
         if (dndValue != null) {
             int f = NotifService.filter();
             dndValue.setText(f == -1 ? "—" : (f == NotificationListenerService.INTERRUPTION_FILTER_ALL ? "spento" : "attivo"));
-        }
-        if (wifiValue != null) {
-            WifiManager wm = wifi();
-            wifiValue.setText(wm == null ? "›" : (wm.isWifiEnabled() ? "acceso" : "spento"));
         }
     }
 
@@ -199,35 +162,6 @@ public class ToolsActivity extends Base {
         return s;
     }
 
-    // ---------- torcia ----------
-
-    private void setupTorch() {
-        if (Build.VERSION.SDK_INT < 23) return;
-        try {
-            camera = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
-            if (camera == null) return;
-            for (String id : camera.getCameraIdList()) {
-                Boolean flash = camera.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
-                if (Boolean.TRUE.equals(flash)) { torchId = id; break; }
-            }
-            if (torchId == null) return;
-            CameraManager.TorchCallback cb = new CameraManager.TorchCallback() {
-                @Override public void onTorchModeChanged(String id, boolean enabled) {
-                    if (id.equals(torchId)) { torchOn = enabled; updateStates(); }
-                }
-            };
-            camera.registerTorchCallback(cb, main);
-            torchCallback = cb;
-        } catch (Exception e) {
-            torchId = null;
-        }
-    }
-
-    private void toggleTorch() {
-        if (Build.VERSION.SDK_INT < 23 || camera == null || torchId == null) return;
-        try { camera.setTorchMode(torchId, !torchOn); } catch (Exception e) { toast("Torcia non disponibile"); }
-    }
-
     // ---------- non disturbare ----------
 
     private void toggleDnd() {
@@ -237,24 +171,6 @@ public class ToolsActivity extends Base {
                 : NotificationListenerService.INTERRUPTION_FILTER_ALL;
         if (!NotifService.setFilter(next)) toast("Non disponibile su questo telefono");
         main.postDelayed(this::updateStates, 400);
-    }
-
-    // ---------- wi-fi ----------
-
-    private WifiManager wifi() {
-        try { return (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE); } catch (Exception e) { return null; }
-    }
-
-    @SuppressWarnings("deprecation")
-    private void toggleWifi() {
-        if (Build.VERSION.SDK_INT >= 29) {
-            open(new Intent(Settings.Panel.ACTION_WIFI));
-            return;
-        }
-        WifiManager wm = wifi();
-        if (wm == null) { open(new Intent(Settings.ACTION_WIFI_SETTINGS)); return; }
-        try { wm.setWifiEnabled(!wm.isWifiEnabled()); } catch (Exception e) { open(new Intent(Settings.ACTION_WIFI_SETTINGS)); }
-        main.postDelayed(this::updateStates, 800);
     }
 
     // ---------- luminosità ----------

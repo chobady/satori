@@ -4,8 +4,6 @@ local.properties
 .idea/
 *.iml
 
-# sorgenti di whisper.cpp: li scarica il workflow (vedi app/src/main/cpp/WHISPER_VERSION)
-app/src/main/cpp/whisper.cpp/
 # sorgenti di llama.cpp: li scarica il workflow (vedi app/src/main/cpp/LLAMA_VERSION)
 app/src/main/cpp/llama.cpp/
 

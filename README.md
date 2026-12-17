@@ -47,10 +47,6 @@ Sotto la data compare "oggi 1h 12m · 23 accensioni": toccala per le statistiche
 
 Satori disegna le emoji in bianco e grigio, come il testo, con il font Noto Emoji di Google (SIL Open Font License, scaricato durante la compilazione). Si può disattivare nelle impostazioni.
 
-## Modalità SVAGO (profili GrapheneOS)
-
-Installa Satori anche nel profilo secondario dove tieni social e giochi (es. "Svago") e impostalo come Home lì. Satori si accorge di non essere nel profilo principale: in cima alla home mostra da quanto è aperta la sessione e, ogni 15 minuti (regolabile nelle impostazioni: 10/15/30/60/spento), manda un promemoria. Il contatore riparte ogni volta che termini la sessione del profilo e lo riapri.
-
 ## Pausa da Satori
 
 In *strumenti → metti in pausa satori*: ricopia una frase identica (niente incolla) e per 5 minuti il tasto Home apre il launcher di sistema. Ogni pausa della stessa giornata aggiunge una frase in più (fino a 5). Se esci a metà, si ricomincia. Allo scadere Satori torna da solo; dalla notifica puoi tornare subito. Le pause del giorno compaiono nelle statistiche.
@@ -59,22 +55,21 @@ In *strumenti → metti in pausa satori*: ricopia una frase identica (niente inc
 
 Opifex, Dimmispensa e Salvadanaio compaiono come icone su base nera accanto all'orologio (il disegno dell'icona senza lo sfondo colorato). Le notifiche di Opifex sono attive di base e stanno in cima, subito dopo WhatsApp. Nelle impostazioni, la colonna ★ sceglie quali app mettere accanto all'orologio (max 4).
 
-## Scorciatoie, riepilogo, meteo e calendario
+## Scorciatoie, meteo e calendario
 
 - Tocca l'orologio per aprire il calendario (serve un'app calendario, es. Etar: GrapheneOS non ne include una); tienilo premuto per le impostazioni.
 
 - Tieni premuta un'icona accanto all'orologio: **Opifex** → pensiero veloce (va all'indirizzo di cattura di Opifex, serve il codice CAPTURE_TOKEN una volta); **Dimmispensa** → aggiungi prodotti o aggiungi alla lista della spesa; **Salvadanaio** → si apre direttamente la sua finestra "nuova spesa".
 - **Impegni di Opifex nel calendario**: impostazioni → "Impegni di Opifex nel calendario" apre l'abbonamento in ICSx5 (F-Droid). Il calendario è in sola lettura (`/api/feed` di Opifex, chiave derivata dal codice di cattura) e lo vedono Etar e la schermata di blocco.
-- **Riepilogo serale** alle 21: tempo schermo, accensioni e pause rispetto a ieri.
 - **Schermata di blocco**: meteo (Open-Meteo, gratuito, senza account; la città si sceglie nelle impostazioni) e prossimo impegno del calendario del telefono.
 
 ## Domanda veloce
 
-"chiedi" nella barra in basso: una ricerca (DuckDuckGo lite, solo testo) in una finestra senza indirizzo, schede o cronologia. Al massimo 3 pagine e 5 minuti, poi si chiude e cancella tutto. Social, video e siti di notizie non si aprono. Le domande del giorno compaiono nel riepilogo serale.
+"chiedi" nella barra in basso: una ricerca (DuckDuckGo lite, solo testo) in una finestra senza indirizzo, schede o cronologia. Al massimo 3 pagine e 5 minuti, poi si chiude e cancella tutto. Social, video e siti di notizie non si aprono.
 
-## Modalità IPERZEN
+## Pomodoro
 
-Tocca "iperzen" in fondo alla home: schermo nero con solo l'ora, notifiche silenziate (non disturbare). Resta attiva anche se premi Home. Per uscire tieni premuto lo schermo per 2 secondi.
+Il pomodoro in basso a sinistra nella schermata di blocco: schermo nero con l'ora e i minuti che mancano, Non disturbare, e le app che distraggono non si aprono. Tieni premuto lo schermo nero 2 secondi per tornare alla schermata di blocco (il pomodoro continua). La durata si sceglie in Impostazioni › Concentrazione.
 
 ## Aggiornamenti automatici
 

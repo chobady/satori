@@ -67,8 +67,16 @@ final class Pomodoro {
         }
         sp(c).edit().putLong("endsAt", end).putBoolean("break", pause).putBoolean("dndByUs", dndByUs)
                 .putLong("startedAt", System.currentTimeMillis())
+                .putBoolean("nero", !pause)
                 .putLong("finishedAt", 0).apply();
         schedule(c, end);
+        if (!pause) SchermoNeroActivity.apri(c); // schermo nero con l'ora finché dura
+    }
+
+    /** Lo schermo nero va mostrato (finché non lo chiudi tu tenendo premuto). */
+    static boolean schermoNero(Context c) { return sp(c).getBoolean("nero", false); }
+
+    static void setSchermoNero(Context c, boolean on) { sp(c).edit().putBoolean("nero", on).apply();
     }
 
     /**
@@ -117,7 +125,7 @@ final class Pomodoro {
     }
 
     private static PendingIntent alarmIntent(Context c) {
-        Intent i = new Intent(c, SvagoReceiver.class).setAction(ACTION_END);
+        Intent i = new Intent(c, PomodoroReceiver.class).setAction(ACTION_END);
         return PendingIntent.getBroadcast(c, 74, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 

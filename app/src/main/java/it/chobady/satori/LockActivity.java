@@ -183,6 +183,8 @@ public class LockActivity extends Base {
         super.onResume();
         NotifService.addListener(refresher);
         render();
+        // pomodoro in corso: torna lo schermo nero (se non l'hai chiuso tu)
+        if (Pomodoro.endsAt(this) > System.currentTimeMillis()) SchermoNeroActivity.apri(this);
     }
 
     @Override

@@ -70,10 +70,6 @@ public class Assist extends Activity {
     }
 
     static void open(Context c) {
-        if (Prefs.iperzen(c)) {
-            Toast.makeText(c, "IPERZEN attivo", Toast.LENGTH_SHORT).show();
-            return;
-        }
         String t = target(c);
         if (T_VOCE.equals(t)) {
             c.startActivity(new Intent(c, VoceActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

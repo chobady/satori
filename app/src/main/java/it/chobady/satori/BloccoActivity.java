@@ -13,7 +13,7 @@ import java.util.Locale;
 
 /**
  * La schermata che compare davanti a un'app che distrae: dopo N minuti (avviso, con "ancora 5 minuti")
- * oppure subito, se c'è un pomodoro o IPERZEN (pausa: l'app non si apre).
+ * oppure subito, se c'è un pomodoro (pausa: l'app non si apre).
  */
 public class BloccoActivity extends Base {
 
@@ -51,9 +51,7 @@ public class BloccoActivity extends Base {
         String titolo, testo;
         if (modo == MODO_PAUSA) {
             titolo = nome + " è in pausa.";
-            if (Prefs.iperzen(this)) {
-                testo = "IPERZEN è attivo: le app che distraggono restano chiuse.";
-            } else {
+            {
                 String fine = new SimpleDateFormat("H:mm", Locale.ITALIAN).format(new Date(Pomodoro.endsAt(this)));
                 testo = "C'è un pomodoro in corso: puoi riaprirla dopo le " + fine + ". Concentrati ancora un po'.";
             }

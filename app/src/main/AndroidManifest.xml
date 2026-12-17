@@ -162,7 +162,7 @@
             android:screenOrientation="portrait" />
 
         <activity
-            android:name=".IperzenActivity"
+            android:name=".SchermoNeroActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
@@ -214,12 +214,8 @@
         </receiver>
 
         <receiver
-            android:name=".SvagoReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-            </intent-filter>
-        </receiver>
+            android:name=".PomodoroReceiver"
+            android:exported="false" />
 
         <activity
             android:name=".PauseActivity"

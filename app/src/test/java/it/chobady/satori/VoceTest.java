@@ -213,8 +213,6 @@ public class VoceTest {
         t(Voce.Tipo.LINGUA_QUIZ, "fammi un quiz di cinese");
         t(Voce.Tipo.LINGUA_QUIZ, "interrogami");
         assertEquals("giapponese", Voce.capisci("ripassiamo il giapponese").chi);
-        t(Voce.Tipo.ROUTINE, "avvia la routine palestra");
-        assertEquals("mattino", Voce.capisci("routine del mattino").chi);
         te(Voce.Tipo.FATTO, "mark laundry as done");
         te(Voce.Tipo.DA_FARE, "what's on my to do list");
         te(Voce.Tipo.SCADENZE, "what expires in the fridge");

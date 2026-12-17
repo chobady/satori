@@ -19,7 +19,8 @@ final class VoceEn {
 
     private static final String[] POLITE = {"please", "hey satori", "ok satori", "okay satori", "hi satori", "satori",
             "hey", "ok", "okay", "so", "um", "uh", "well", "could you", "can you", "would you", "will you", "i want to",
-            "i d like to", "i would like to", "i need to", "i wanna", "let s", "lets", "go ahead and", "just", "quickly"};
+            "i d like to", "i would like to", "i need to", "i wanna", "let s", "lets", "go ahead and", "just", "quickly",
+            "i want you to", "i need you to", "would you mind", "do me a favor and", "excuse me", "listen", "please could you"};
 
     /** Same as Voce.preparaIt, for English text written by Whisper ("$50", "7:30", "1,000", "1.5"). */
     static String prepara(String f) {
@@ -45,7 +46,8 @@ final class VoceEn {
                 String r = cut(s, p);
                 if (r != null) { s = r; changed = true; }
             }
-            for (String p : new String[]{" please", " thanks", " thank you", " now", " for me", " right now"}) {
+            for (String p : new String[]{" thanks a lot", " thank you", " right now", " please", " thanks", " for me", " quickly",
+                    " asap", " now"}) {
                 if (s.endsWith(p)) { s = s.substring(0, s.length() - p.length()).trim(); changed = true; }
             }
         }
@@ -90,7 +92,9 @@ final class VoceEn {
 
     private static Comando chiama(String s, String frase) {
         String r = cut(s, "call", "phone", "ring", "dial", "give a call to", "make a call to", "place a call to", "start a call with",
-                "video call", "facetime", "get me", "i need to talk to", "connect me to", "call up");
+                "video call", "facetime", "get me", "i need to talk to", "connect me to", "call up", "i want to talk to",
+                "put me through to", "contact");
+        if (r == null && s.startsWith("get ") && s.endsWith(" on the phone")) r = s.substring(4, s.length() - 13).trim();
         if (r == null) {
             String g = cut(s, "give");
             if (g != null && g.endsWith(" a call")) r = g.substring(0, g.length() - 7).trim();
@@ -170,16 +174,20 @@ final class VoceEn {
     private static Comando musica(String s, String frase) {
         String[] pause = {"pause", "stop", "stop the music", "stop music", "pause the music", "pause music", "stop playing",
                 "pause it", "stop it", "hold on", "be quiet", "quiet", "silence", "shut up", "mute", "turn off the music",
-                "turn the music off", "music off", "enough", "pause the song", "stop the song", "stop playback", "pause playback"};
+                "turn the music off", "music off", "enough", "pause the song", "stop the song", "stop playback", "pause playback",
+                "hold the music", "hold it", "stop playing music", "pause for a second"};
         String[] play = {"play", "resume", "continue", "play music", "play some music", "resume music", "resume the music",
                 "resume playback", "continue playing", "keep playing", "unpause", "start the music", "start music",
                 "turn on the music", "turn the music on", "music on", "music", "play the music", "put on some music",
-                "play something", "resume playing", "go on", "carry on", "play it", "continue the music", "continue playback"};
+                "play something", "resume playing", "go on", "carry on", "play it", "continue the music", "continue playback",
+                "put some music on", "put music on", "put on music", "start playing", "play some tunes", "music please"};
         String[] next = {"next", "next song", "next track", "skip", "skip this", "skip song", "skip this song", "skip track",
                 "skip it", "play the next song", "play next", "next one", "change song", "change the song", "another song",
-                "i don t like this song", "forward", "go forward"};
+                "i don t like this song", "forward", "go forward", "play the next one", "skip this track", "next one please",
+                "skip to the next song", "skip ahead"};
         String[] prev = {"previous", "previous song", "previous track", "go back", "back", "last song", "play the previous song",
-                "play previous", "play that again", "replay", "restart the song", "start over", "the one before", "rewind"};
+                "play previous", "play that again", "replay", "restart the song", "start over", "the one before", "rewind",
+                "go back a song", "go back one song", "play the last song again", "back one", "previous one"};
         String[] up = {"volume up", "louder", "turn it up", "turn up the volume", "turn the volume up", "raise the volume",
                 "increase the volume", "increase volume", "more volume", "i can t hear", "make it louder", "pump it up", "crank it up"};
         String[] down = {"volume down", "quieter", "softer", "turn it down", "turn down the volume", "turn the volume down",
@@ -206,12 +214,12 @@ final class VoceEn {
         String r = cut(s, "set a timer for", "set a timer of", "set timer for", "set the timer for", "set a timer",
                 "start a timer for", "start a timer", "timer for", "timer", "a timer for", "countdown", "count down from",
                 "start a countdown for", "remind me in", "tell me when", "let me know in", "wake me up in", "wake me in",
-                "alarm in", "set an alarm in");
+                "alarm in", "set an alarm in", "alert me in", "ping me in", "notify me in", "a timer of", "beep in", "ring in");
         if (r == null) {
             // "a five minute timer", "start a ten minute timer"
-            String t = cut2(cut2(s, "start", "set"), "a", "an");
-            if (t.endsWith(" timer")) r = t.substring(0, t.length() - 6).replace(" minute", " minutes").replace(" second", " seconds")
-                    .replace(" hour", " hours").trim();
+            String t = cut2(cut2(s, "start", "set", "make", "create"), "a", "an");
+            if (t.endsWith(" timer")) r = t.substring(0, t.length() - 6).replace(" minutes", " minute").replace(" seconds", " second")
+                    .replace(" hours", " hour").replace(" minute", " minutes").replace(" second", " seconds").replace(" hour", " hours").trim();
         }
         if (r == null) return null;
         r = taglia(cut2(r, "for", "of", "in"), " from now", " passed", " have passed", " pass");
@@ -225,13 +233,16 @@ final class VoceEn {
     private static Comando sveglia(String s, String frase) {
         String r = cut(s, "set an alarm for", "set an alarm at", "set alarm for", "set the alarm for", "set an alarm",
                 "set my alarm for", "set alarm", "alarm for", "alarm at", "wake me up at", "wake me at", "wake me up tomorrow at",
-                "wake me up", "alarm", "i need to wake up at", "i want to wake up at", "i have to get up at", "get me up at");
+                "wake me up", "alarm", "i need to wake up at", "i want to wake up at", "i have to get up at", "get me up at",
+                "create an alarm for", "create an alarm at", "add an alarm for", "add an alarm at", "make an alarm for", "new alarm for",
+                "new alarm at", "put an alarm at", "put an alarm for");
         if (r == null) return null;
         if (startsWithAny(r, "in")) return null;
         String prima;
         do {
             prima = r;
             r = cut2(r, "tomorrow morning", "tomorrow", "for", "at", "to", "the");
+            r = taglia(r, " tomorrow morning", " tomorrow", " in the morning");
         } while (!r.equals(prima));
         int[] hm = orario(r);
         if (hm == null) return null;
@@ -338,7 +349,7 @@ final class VoceEn {
                 if (sec > 0) {
                     c.secondi = sec;
                     c.testo = cut2((join(p, 0, i) + " " + join(p, j, p.length)).trim(), "to", "that", "about");
-                    return c;
+                    return c.testo.isEmpty() ? null : c; // senza testo è un timer
                 }
             }
         }
@@ -428,7 +439,8 @@ final class VoceEn {
             c.acceso = s.equals("silence my phone") || s.equals("go silent") ? 1 : on;
             return c;
         }
-        if (x.contains(" battery ") || s.equals("how much charge do i have") || s.equals("am i charging") || x.contains(" charge left ")) {
+        if (x.contains(" battery ") || s.equals("how much charge do i have") || s.equals("am i charging") || x.contains(" charge left ")
+                || s.matches("how much charge (is left|do i have left|remains)")) {
             return new Comando(Tipo.BATTERIA, frase);
         }
         if (s.matches("(read|read me|tell me|show me|check)( my| the)? (messages|notifications|new messages|texts|whatsapp|whatsapp messages|latest messages)")
@@ -462,6 +474,15 @@ final class VoceEn {
     }
 
     private static Comando calcolo(String s, String frase) {
+        java.util.regex.Matcher pc = java.util.regex.Pattern.compile("^((what|how much) (is|s) |what s )?(.+?) percent of (.+)$").matcher(s);
+        if (pc.matches()) {
+            double a = Conversioni.leggi(pc.group(4), true), b = Conversioni.leggi(pc.group(5), true);
+            if (!Double.isNaN(a) && !Double.isNaN(b)) {
+                Comando c = new Comando(Tipo.CALCOLO, frase);
+                c.risultato = a * b / 100.0;
+                return c;
+            }
+        }
         String r = cut(s, "what is", "what s", "how much is", "calculate", "compute", "work out", "solve");
         if (r == null) r = s;
         r = (" " + r + " ").replace(" multiplied by ", " * ").replace(" times ", " * ").replace(" divided by ", " / ")
@@ -479,9 +500,13 @@ final class VoceEn {
         int day = x.contains(" tomorrow ") ? 1 : x.contains(" day after tomorrow ") ? 2 : 0;
         Tipo t = null;
         if (s.matches("(what|what s|what is) (the )?time( is it)?( now)?") || s.equals("what time is it") || s.equals("time")
-                || s.equals("tell me the time") || s.equals("do you have the time") || s.equals("what time is it now")) t = Tipo.ORA;
+                || s.equals("tell me the time") || s.equals("do you have the time") || s.equals("what time is it now")
+                || s.matches("(the )?current time") || s.matches("(do you know|can you tell me|could you tell me) (the time|what time it is)")
+                || s.equals("time please") || s.equals("is it late")) t = Tipo.ORA;
         else if (s.matches("(what|what s|what is) (the |today s )?(date|day)( is it)?( today)?") || s.equals("what day is it")
-                || s.equals("what s today") || s.equals("what is today") || s.equals("what s the date today")) t = Tipo.DATA;
+                || s.equals("what s today") || s.equals("what is today") || s.equals("what s the date today")
+                || s.matches("(what|which) day is (it )?today") || s.matches("which day is it( today)?") || s.matches("what month is it")
+                || s.matches("(today s )?date") || s.matches("what year is it")) t = Tipo.DATA;
         else if (x.contains(" weather ") || x.contains(" rain ") || x.contains(" raining ") || x.contains(" forecast ")
                 || x.contains(" temperature ") || x.contains(" umbrella ") || x.contains(" cold outside ") || x.contains(" hot outside ")
                 || x.contains(" sunny ") || x.contains(" snow ")) t = Tipo.METEO;

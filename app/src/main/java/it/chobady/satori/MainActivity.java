@@ -44,10 +44,6 @@ public class MainActivity extends Base {
     private LinearLayout dock;
     private static boolean askedNotif;
     private final Runnable refresher = this::refresh;
-    // in modalità svago aggiorna il contatore ogni minuto
-    private final Runnable minuteTick = new Runnable() {
-        @Override public void run() { refresh(); notifBox.postDelayed(this, 60_000); }
-    };
     private final SimpleDateFormat hhmm = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
     private final BroadcastReceiver battRx = new BroadcastReceiver() {
@@ -68,9 +64,10 @@ public class MainActivity extends Base {
             // in pausa: il tasto Home porta al launcher di sistema
             return;
         }
-        if (Prefs.iperzen(this)) {
-            // modalità iperzen ancora attiva: si torna lì
-            startActivity(new Intent(this, IperzenActivity.class).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION));
+        // IPERZEN non c'è più: se era rimasto acceso col suo Non disturbare, lo spengo
+        if (Prefs.sp(this).getBoolean("iperzen", false)) {
+            if (Prefs.sp(this).getBoolean("iperzenDnd", false)) NotifService.setFilter(android.service.notification.NotificationListenerService.INTERRUPTION_FILTER_ALL);
+            Prefs.sp(this).edit().remove("iperzen").remove("iperzenDnd").apply();
         }
         NotifService.addListener(refresher);
         Intent sticky = registerReceiver(battRx, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
@@ -85,21 +82,11 @@ public class MainActivity extends Base {
         }
         refresh();
         Updater.check(this, false, this::refresh);
-        if (!Svago.active(this)) {
-            Summary.schedule(this);
-            if (Summary.enabled(this) && Build.VERSION.SDK_INT >= 33 && !askedNotif
-                    && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                askedNotif = true;
-                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 5);
-            }
-        }
-        if (Svago.active(this)) {
-            Svago.schedule(this);
-            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3);
-            }
-            notifBox.removeCallbacks(minuteTick);
-            notifBox.postDelayed(minuteTick, 60_000);
+        // notifiche di Satori (fine del pomodoro, aggiornamenti): chiedo il permesso una volta
+        if (Build.VERSION.SDK_INT >= 33 && !askedNotif
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            askedNotif = true;
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 5);
         }
         updateStatsLine();
         renderDock();
@@ -109,7 +96,6 @@ public class MainActivity extends Base {
     protected void onPause() {
         super.onPause();
         NotifService.removeListener(refresher);
-        notifBox.removeCallbacks(minuteTick);
         try { unregisterReceiver(battRx); } catch (Exception ignored) { }
     }
 
@@ -195,11 +181,10 @@ public class MainActivity extends Base {
         LinearLayout links = new LinearLayout(this);
         links.setOrientation(LinearLayout.HORIZONTAL);
         links.setPadding(0, dp(14), 0, 0);
-        String[] names = {"rubrica", "strumenti", "iperzen", "chiedi"};
+        String[] names = {"rubrica", "strumenti", "chiedi"};
         View.OnClickListener[] acts = {
                 v -> startActivity(new Intent(this, ContactsActivity.class)),
                 v -> startActivity(new Intent(this, ToolsActivity.class)),
-                v -> IperzenActivity.start(this),
                 v -> startActivity(new Intent(this, QuickAskActivity.class))};
         for (int i = 0; i < names.length; i++) {
             TextView l = text(names[i], 15, Prefs.DIM, Prefs.LIGHT);
@@ -285,20 +270,6 @@ public class MainActivity extends Base {
     private void renderNotifications(List<StatusBarNotification> list) {
         notifBox.removeAllViews();
 
-        if (Svago.active(this)) {
-            LinearLayout sv = new LinearLayout(this);
-            sv.setOrientation(LinearLayout.VERTICAL);
-            sv.setBackground(card(true));
-            sv.setPadding(dp(18), dp(14), dp(18), dp(16));
-            sv.addView(text("profilo svago", 13, Prefs.DIM, Prefs.LIGHT));
-            sv.addView(text("aperto da " + Svago.elapsed(this), 28, Prefs.FG, Prefs.THIN));
-            TextView how = text("quando hai finito: menu utenti → Termina sessione", 12, Prefs.DIM, Prefs.LIGHT);
-            how.setPadding(0, dp(4), 0, 0);
-            sv.addView(how);
-            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            slp.bottomMargin = dp(14);
-            notifBox.addView(sv, slp);
-        }
 
         if (Curve.pending(this) > 0 && Prefs.launchable(this, Prefs.SALVADANAIO)) {
             LinearLayout cv = new LinearLayout(this);
@@ -340,19 +311,48 @@ public class MainActivity extends Base {
             notifBox.addView(text("Collegamento alle notifiche…", 15, Prefs.DIM, Prefs.LIGHT));
             return;
         }
+        // un solo pannello scuro con bordo sottile: righe separate da una linea, niente blocchi pesanti
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF161616, 0xFF0C0C0C});
+        bg.setCornerRadius(dp(22));
+        bg.setStroke(Math.max(1, dp(1) / 2 + 1), 0xFF262626);
+        panel.setBackground(bg);
+        panel.setClipToOutline(true);
+        panel.setPadding(0, dp(4), 0, dp(4));
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(dp(18), dp(10), dp(18), dp(4));
+        TextView ht = text(list.isEmpty() ? "NOTIFICHE" : "NOTIFICHE  ·  " + list.size(), 11, Prefs.DIM, Prefs.MEDIUM);
+        ht.setLetterSpacing(0.14f);
+        head.addView(ht, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        panel.addView(head);
+
         if (list.isEmpty()) {
-            notifBox.addView(text("Niente di nuovo.", 16, Prefs.DIM, Prefs.LIGHT));
+            TextView vuoto = text("tutto letto  ✓", 15, Prefs.DIM, Prefs.LIGHT);
+            vuoto.setPadding(dp(18), dp(8), dp(18), dp(14));
+            panel.addView(vuoto);
+            notifBox.addView(panel);
             return;
         }
-        for (StatusBarNotification s : list) {
-            View v = notificationView(s);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.bottomMargin = Prefs.dp(this, 10);
-            notifBox.addView(v, lp);
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0) {
+                View sep = new View(this);
+                sep.setBackgroundColor(0xFF1F1F1F);
+                LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2 + 1));
+                sp.leftMargin = dp(74);
+                sp.rightMargin = dp(18);
+                panel.addView(sep, sp);
+            }
+            panel.addView(notificationView(list.get(i)));
         }
-        TextView hint = text("tocca per leggere e rispondere · tieni premuto per archiviare", 12, Prefs.DIM, Prefs.LIGHT);
+        notifBox.addView(panel);
+        TextView hint = text("tocca per leggere e rispondere · tieni premuto per archiviare", 11, 0xFF5A5A5A, Prefs.LIGHT);
         hint.setGravity(Gravity.CENTER_HORIZONTAL);
-        hint.setPadding(0, Prefs.dp(this, 4), 0, 0);
+        hint.setPadding(0, dp(8), 0, 0);
         notifBox.addView(hint);
     }
 
@@ -366,18 +366,21 @@ public class MainActivity extends Base {
         String who = Emoji.togli(!TextUtils.isEmpty(conv) ? conv.toString() : (title != null ? title.toString() : ""));
         List<String> lines = Notifs.lines(ex, !TextUtils.isEmpty(conv), 4);
 
-        // riga: foto (o icona dell'app) · nome e ora · messaggi
+        // riga: foto (o icona dell'app) · nome, app e ora · messaggi
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.HORIZONTAL);
-        box.setBackground(card(wa || Prefs.isPinned(this, s.getPackageName())));
-        int p = Prefs.dp(this, 14);
-        box.setPadding(p, Prefs.dp(this, 12), p, Prefs.dp(this, 12));
+        box.setPadding(dp(16), dp(12), dp(18), dp(13));
+        // tocco: un velo chiaro che si accende sotto il dito
+        android.graphics.drawable.GradientDrawable mask = new android.graphics.drawable.GradientDrawable();
+        mask.setColor(0xFFFFFFFF);
+        box.setForeground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x22FFFFFF), null, mask));
 
-        box.addView(avatar(s), new LinearLayout.LayoutParams(dp(42), dp(42)));
+        box.addView(avatar(s), new LinearLayout.LayoutParams(dp(44), dp(44)));
 
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(12), 0, 0, 0);
+        body.setPadding(dp(14), 0, 0, 0);
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -386,17 +389,31 @@ public class MainActivity extends Base {
         whoV.setEllipsize(TextUtils.TruncateAt.END);
         head.addView(whoV, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         int count = Notifs.count(s);
-        String meta = (count > 1 ? count + "  ·  " : "") + hhmm.format(new Date(s.getPostTime()));
-        TextView metaV = text(meta, 12, Prefs.DIM, Prefs.LIGHT);
-        metaV.setPadding(Prefs.dp(this, 8), 0, 0, 0);
+        if (count > 1) {
+            // quanti messaggi: una pillola bianca col numero
+            TextView pill = text(String.valueOf(count), 11, Prefs.BG, Prefs.MEDIUM);
+            android.graphics.drawable.GradientDrawable pg = new android.graphics.drawable.GradientDrawable();
+            pg.setColor(Prefs.FG);
+            pg.setCornerRadius(dp(10));
+            pill.setBackground(pg);
+            pill.setGravity(Gravity.CENTER);
+            pill.setMinWidth(dp(20));
+            pill.setPadding(dp(6), dp(1), dp(6), dp(1));
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            plp.leftMargin = dp(8);
+            head.addView(pill, plp);
+        }
+        String app = wa ? "" : Prefs.label(this, s.getPackageName()).toLowerCase(Locale.getDefault()) + "  ·  ";
+        TextView metaV = text(app + hhmm.format(new Date(s.getPostTime())), 12, 0xFF6E6E6E, Prefs.LIGHT);
+        metaV.setPadding(dp(8), 0, 0, 0);
         head.addView(metaV);
         body.addView(head);
 
-        for (String line : lines) {
-            TextView l = text(line, 14, 0xFFBDBDBD, Prefs.LIGHT);
-            l.setMaxLines(3);
+        for (int i = 0; i < lines.size(); i++) {
+            TextView l = text(lines.get(i), 14, i == lines.size() - 1 ? 0xFFC8C8C8 : 0xFF8F8F8F, Prefs.LIGHT);
+            l.setMaxLines(2);
             l.setEllipsize(TextUtils.TruncateAt.END);
-            l.setPadding(0, Prefs.dp(this, 3), 0, 0);
+            l.setPadding(0, dp(3), 0, 0);
             body.addView(l);
         }
         box.addView(body, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -438,7 +455,7 @@ public class MainActivity extends Base {
                 }
             });
             main.setClipToOutline(true);
-            f.addView(main, new android.widget.FrameLayout.LayoutParams(dp(42), dp(42)));
+            f.addView(main, new android.widget.FrameLayout.LayoutParams(dp(44), dp(44)));
             android.graphics.drawable.Drawable badge = Icons.onBlack(this, s.getPackageName(), dp(18));
             if (badge != null) {
                 android.widget.ImageView b = new android.widget.ImageView(this);
@@ -446,9 +463,31 @@ public class MainActivity extends Base {
                 f.addView(b, new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.END | Gravity.BOTTOM));
             }
         } else {
-            android.graphics.drawable.Drawable app = Icons.onBlack(this, s.getPackageName(), dp(42));
-            if (app != null) main.setImageDrawable(app);
-            f.addView(main, new android.widget.FrameLayout.LayoutParams(dp(42), dp(42)));
+            android.graphics.drawable.Drawable app = Icons.onBlack(this, s.getPackageName(), dp(44));
+            if (app != null) {
+                main.setImageDrawable(app);
+                // icona dell'app in bianco e nero, dentro un cerchio con un bordo sottile
+                android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
+                cm.setSaturation(0);
+                main.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
+                android.graphics.drawable.GradientDrawable anello = new android.graphics.drawable.GradientDrawable();
+                anello.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                anello.setStroke(Math.max(1, dp(1)), 0xFF2E2E2E);
+                f.setForeground(anello);
+            } else {
+                // niente icona: un cerchio con l'iniziale dell'app
+                String l = Prefs.label(this, s.getPackageName());
+                TextView ini = text(l.isEmpty() ? "·" : l.substring(0, 1).toUpperCase(Locale.getDefault()), 18, Prefs.FG, Prefs.LIGHT);
+                ini.setGravity(Gravity.CENTER);
+                android.graphics.drawable.GradientDrawable c = new android.graphics.drawable.GradientDrawable();
+                c.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                c.setColor(0xFF1E1E1E);
+                c.setStroke(Math.max(1, dp(1)), 0xFF2E2E2E);
+                ini.setBackground(c);
+                f.addView(ini, new android.widget.FrameLayout.LayoutParams(dp(44), dp(44)));
+                return f;
+            }
+            f.addView(main, new android.widget.FrameLayout.LayoutParams(dp(44), dp(44)));
         }
         return f;
     }

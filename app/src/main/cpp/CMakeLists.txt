@@ -1,9 +1,6 @@
-# Parti native dell'assistente vocale di Satori:
-#  - whisper.cpp: riconoscimento vocale (Whisper);
-#  - llama.cpp: il modello di intelligenza artificiale sul telefono.
-# I sorgenti non sono nel repository: li scarica il workflow (e chi compila in locale) nelle cartelle
-# whisper.cpp/ e llama.cpp/ accanto a questo file, alle versioni scritte in WHISPER_VERSION e LLAMA_VERSION.
-# Le due librerie usano la stessa ggml: quella di llama.cpp (whisper.cpp la riusa se la trova già).
+# Parte nativa dell'assistente vocale di Satori: llama.cpp, il modello di intelligenza artificiale sul telefono.
+# I sorgenti non sono nel repository: li scarica il workflow (e chi compila in locale) nella cartella
+# llama.cpp/ accanto a questo file, alla versione scritta in LLAMA_VERSION.
 cmake_minimum_required(VERSION 3.22)
 project(satori_voce C CXX)
 
@@ -25,12 +22,7 @@ set(LLAMA_OPENSSL OFF CACHE BOOL "" FORCE)
 set(LLAMA_CURL OFF CACHE BOOL "" FORCE)
 add_subdirectory(llama.cpp)
 
-set(WHISPER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-set(WHISPER_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-set(WHISPER_BUILD_SERVER OFF CACHE BOOL "" FORCE)
-add_subdirectory(whisper.cpp)
-
-add_library(satori_voce SHARED voce_jni.cpp ai_jni.cpp)
+add_library(satori_voce SHARED ai_jni.cpp)
 target_compile_options(satori_voce PRIVATE -O3 -fvisibility=hidden)
 target_link_options(satori_voce PRIVATE -Wl,--exclude-libs,ALL)
-target_link_libraries(satori_voce whisper llama log)
+target_link_libraries(satori_voce llama log)
