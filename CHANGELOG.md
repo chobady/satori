@@ -2,6 +2,12 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.15.0
+- Schermata di blocco: la data (e la batteria) sopra l'orologio.
+- Meteo con un piccolo disegno a linee (sole, luna di notte, nuvole, pioggia, neve, temporale, nebbia), anche per domani.
+- Alba e tramonto come un arco: il sole si muove lungo l'arco durante il giorno; dopo il tramonto mostra gli orari di domani.
+- Torcia: cerchio in basso a destra, si accende e spegne con un tocco senza sbloccare. Il pomodoro, quando c'è, passa in basso a sinistra.
+
 ## 1.14.1
 - Nomi capiti meglio: confronto "come suona" (doppie, h, k/j/y…) e, se non trova il contatto, prova a unire la preposizione al nome («alla Cina» → Aleccina).
 - Nel suggerimento a Whisper vanno per primi i nomi delle persone con cui parli di più (chi ti scrive su WhatsApp, chi chiami o a cui scrivi con l'assistente).

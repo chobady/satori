@@ -26,7 +26,10 @@ public class LockActivity extends Base {
 
     private LinearLayout notifBox;
     private TextView battView;
-    private TextView weatherView, tomorrowView, sunView, eventView;
+    private TextView weatherView, tomorrowView, eventView;
+    private LinearLayout weatherRow, tomorrowRow;
+    private Disegni.Meteo meteoIcona, domaniIcona;
+    private Disegni.ArcoSole arcoSole;
     private LinearLayout musicBox, airBox, pomoBox, tomato, lockDock;
     private float downY = -1;
     private final Runnable refresher = this::render;
@@ -74,9 +77,9 @@ public class LockActivity extends Base {
         lockDock.setGravity(Gravity.CENTER);
         top.addView(lockDock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         alignToDigits(clock, clockView, lockDock);
-        root.addView(top);
         fillDock(lockDock, this::openAfterUnlock, this::shortcutAfterUnlock);
 
+        // la data (e la batteria) sopra l'orologio
         LinearLayout sub = new LinearLayout(this);
         sub.setOrientation(LinearLayout.HORIZONTAL);
         TextClock date = new TextClock(this);
@@ -90,20 +93,42 @@ public class LockActivity extends Base {
         sub.addView(date);
         battView = text("", 16, Prefs.DIM, Prefs.LIGHT);
         sub.addView(battView);
+        sub.setPadding(0, 0, 0, dp(2));
         root.addView(sub);
+        root.addView(top);
 
-        weatherView = text("", 15, Prefs.DIM, Prefs.LIGHT);
-        weatherView.setPadding(0, dp(10), 0, 0);
-        root.addView(weatherView);
+        // meteo con un piccolo disegno: adesso, domani, e l'arco del sole (alba → tramonto)
+        weatherRow = new LinearLayout(this);
+        weatherRow.setOrientation(LinearLayout.HORIZONTAL);
+        weatherRow.setGravity(Gravity.CENTER_VERTICAL);
+        weatherRow.setPadding(0, dp(14), 0, 0);
+        meteoIcona = new Disegni.Meteo(this, Prefs.FG);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(30), dp(30));
+        ilp.rightMargin = dp(12);
+        weatherRow.addView(meteoIcona, ilp);
+        weatherView = text("", 16, Prefs.FG, Prefs.LIGHT);
+        weatherRow.addView(weatherView);
         // tocca il meteo: la settimana, senza sbloccare
-        weatherView.setOnClickListener(v -> WeatherActivity.open(this, true));
-        tomorrowView = text("", 15, Prefs.DIM, Prefs.LIGHT);
-        tomorrowView.setPadding(0, dp(2), 0, 0);
-        tomorrowView.setOnClickListener(v -> WeatherActivity.open(this, true));
-        root.addView(tomorrowView);
-        sunView = text("", 15, Prefs.DIM, Prefs.LIGHT);
-        sunView.setPadding(0, dp(2), 0, 0);
-        root.addView(sunView);
+        weatherRow.setOnClickListener(v -> WeatherActivity.open(this, true));
+        root.addView(weatherRow);
+
+        tomorrowRow = new LinearLayout(this);
+        tomorrowRow.setOrientation(LinearLayout.HORIZONTAL);
+        tomorrowRow.setGravity(Gravity.CENTER_VERTICAL);
+        tomorrowRow.setPadding(dp(6), dp(6), 0, 0);
+        domaniIcona = new Disegni.Meteo(this, Prefs.DIM);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(18), dp(18));
+        dlp.rightMargin = dp(18);
+        tomorrowRow.addView(domaniIcona, dlp);
+        tomorrowView = text("", 14, Prefs.DIM, Prefs.LIGHT);
+        tomorrowRow.addView(tomorrowView);
+        tomorrowRow.setOnClickListener(v -> WeatherActivity.open(this, true));
+        root.addView(tomorrowRow);
+
+        arcoSole = new Disegni.ArcoSole(this);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(230), ViewGroup.LayoutParams.WRAP_CONTENT);
+        alp.topMargin = dp(10);
+        root.addView(arcoSole, alp);
         eventView = text("", 15, Prefs.FG, Prefs.LIGHT);
         eventView.setPadding(0, dp(4), 0, 0);
         eventView.setMaxLines(8);
@@ -138,7 +163,7 @@ public class LockActivity extends Base {
         mlp.bottomMargin = dp(12);
         root.addView(musicBox, mlp);
 
-        // in fondo: "scorri in su" al centro e il pomodoro a destra, come le icone accanto all'orologio
+        // in fondo: il pomodoro a sinistra, "scorri in su" al centro, la torcia a destra
         android.widget.FrameLayout bottom = new android.widget.FrameLayout(this);
         TextView hint = text("︿\nscorri in su", 13, Prefs.DIM, Prefs.LIGHT);
         hint.setGravity(Gravity.CENTER);
@@ -148,6 +173,9 @@ public class LockActivity extends Base {
         tomato.setOrientation(LinearLayout.VERTICAL);
         tomato.setGravity(Gravity.CENTER_HORIZONTAL);
         bottom.addView(tomato, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL));
+        // torcia: cerchio in basso a destra (tocco = accendi/spegni, senza sbloccare)
+        bottom.addView(new Disegni.Torcia(this), new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.CENTER_VERTICAL));
         root.addView(bottom, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -173,14 +201,14 @@ public class LockActivity extends Base {
     private void renderGlance() {
         String w = Glance.cachedWeather(this);
         weatherView.setText(w);
-        weatherView.setVisibility(w.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+        weatherRow.setVisibility(w.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         showSun();
         if (Glance.weatherStale(this)) {
             new Thread(() -> {
                 String fresh = Glance.refreshWeather(this);
                 runOnUiThread(() -> {
                     weatherView.setText(fresh);
-                    weatherView.setVisibility(fresh.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+                    weatherRow.setVisibility(fresh.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
                     showSun();
                 });
             }).start();
@@ -194,11 +222,30 @@ public class LockActivity extends Base {
 
     private void showSun() {
         String t = Glance.cachedTomorrow(this);
-        tomorrowView.setText(t);
-        tomorrowView.setVisibility(t.isEmpty() ? View.GONE : View.VISIBLE);
-        String s = Glance.cachedSun(this);
-        sunView.setText(s);
-        sunView.setVisibility(s.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+        tomorrowView.setText(t.startsWith("domani  ") ? "domani · " + t.substring(8) : t);
+        tomorrowRow.setVisibility(t.isEmpty() ? View.GONE : View.VISIBLE);
+        meteoIcona.setTipo(Disegni.tipo(Glance.cachedCode(this), Glance.notte(this)));
+        org.json.JSONObject dom = Glance.giorno(this, 1);
+        if (dom != null) domaniIcona.setTipo(Disegni.tipo(dom.optInt("code", -1), false));
+        // arco del sole: di giorno il sole è nel punto in cui si trova; dopo il tramonto mostra domani
+        org.json.JSONObject oggi = Glance.giorno(this, 0);
+        if (oggi == null || oggi.optString("sunrise").isEmpty()) { arcoSole.setVisibility(View.GONE); return; }
+        arcoSole.setVisibility(View.VISIBLE);
+        String ora = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(new java.util.Date());
+        String alba = oggi.optString("sunrise"), tram = oggi.optString("sunset");
+        if (ora.compareTo(tram) >= 0 && dom != null && !dom.optString("sunrise").isEmpty()) {
+            arcoSole.imposta(dom.optString("sunrise"), dom.optString("sunset"), -1, "domani");
+        } else if (ora.compareTo(alba) < 0) {
+            arcoSole.imposta(alba, tram, -1, "");
+        } else {
+            float f = (minuti(ora) - minuti(alba)) / (float) Math.max(1, minuti(tram) - minuti(alba));
+            arcoSole.imposta(alba, tram, Math.max(0f, Math.min(1f, f)), "");
+        }
+    }
+
+    private static int minuti(String hhmm) {
+        try { return Integer.parseInt(hhmm.substring(0, 2)) * 60 + Integer.parseInt(hhmm.substring(3, 5)); }
+        catch (Exception e) { return 0; }
     }
 
     private void renderPomodoro() {

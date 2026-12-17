@@ -66,7 +66,23 @@ final class Glance {
     /** Ultimo meteo salvato (anche vecchio): "12° · nuvoloso · ↑15° ↓7°". */
     static String cachedWeather(Context c) { return weatherOn(c) ? sp(c).getString("weather", "") : ""; }
 
+    /** Codice meteo WMO di adesso (dall'ultimo aggiornamento), -1 se non c'è. */
+    static int cachedCode(Context c) { return sp(c).getInt("weatherCode", -1); }
+
     /** Il giorno [offset] (0 oggi, 1 domani) dalla settimana salvata, o null. */
+    static JSONObject giorno(Context c, int offset) { return weatherOn(c) ? weekDay(c, offset) : null; }
+
+    /** È notte adesso? (prima dell'alba o dopo il tramonto di oggi) */
+    static boolean notte(Context c) {
+        JSONObject d = giorno(c, 0);
+        String now = new java.text.SimpleDateFormat("HH:mm", Locale.US).format(new java.util.Date());
+        if (d == null || d.optString("sunrise").isEmpty()) {
+            int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+            return h < 7 || h >= 19;
+        }
+        return now.compareTo(d.optString("sunrise")) < 0 || now.compareTo(d.optString("sunset")) >= 0;
+    }
+
     private static JSONObject weekDay(Context c, int offset) {
         java.util.Calendar cal = java.util.Calendar.getInstance();
         cal.add(java.util.Calendar.DAY_OF_YEAR, offset);
@@ -191,7 +207,7 @@ final class Glance {
             String s = t + "° · " + describe(cur.optInt("weather_code", -1)) + " · ↑" + today.getInt("max") + "° ↓" + today.getInt("min") + "°";
             String sun = today.getString("sunrise").isEmpty() ? ""
                     : "alba " + today.getString("sunrise") + "  ·  tramonto " + today.getString("sunset");
-            sp(c).edit().putString("weather", s).putString("sun", sun).putString("sunDay", today.getString("date"))
+            sp(c).edit().putString("weather", s).putInt("weatherCode", cur.optInt("weather_code", -1)).putString("sun", sun).putString("sunDay", today.getString("date"))
                     .putString("week", days.toString()).putInt("weekItalian", itNow ? Math.max(1, italian) : italian)
                     .putLong("weatherAt", System.currentTimeMillis()).apply();
             return s;

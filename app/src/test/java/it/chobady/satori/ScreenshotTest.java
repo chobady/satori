@@ -72,6 +72,19 @@ public class ScreenshotTest {
                 .putString("pinned", Prefs.OPIFEX + "," + Prefs.DIMMISPENSA + "," + Prefs.SALVADANAIO)
                 .putString("theme", theme)
                 .commit();
+        // meteo finto per la schermata di blocco (icona, domani, arco del sole)
+        java.text.SimpleDateFormat fd = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        String oggi = fd.format(cal.getTime());
+        cal.add(java.util.Calendar.DAY_OF_YEAR, 1);
+        String domani = fd.format(cal.getTime());
+        c.getSharedPreferences("glance", Context.MODE_PRIVATE).edit().clear()
+                .putString("city", "Milano").putString("cityName", "Milano").putFloat("lat", 45.46f).putFloat("lon", 9.19f)
+                .putString("weather", "8° · poco nuvoloso · ↑11° ↓3°").putInt("weatherCode", 2)
+                .putLong("weatherAt", System.currentTimeMillis())
+                .putString("week", "[{\"date\":\"" + oggi + "\",\"code\":2,\"max\":11,\"min\":3,\"sunrise\":\"07:52\",\"sunset\":\"16:42\"},"
+                        + "{\"date\":\"" + domani + "\",\"code\":61,\"max\":9,\"min\":4,\"prob\":70,\"sunrise\":\"07:53\",\"sunset\":\"16:42\"}]")
+                .commit();
         Settings.Secure.putString(c.getContentResolver(), "enabled_notification_listeners",
                 new ComponentName(c, NotifService.class).flattenToString());
         NotifService.demo = new StatusBarNotification[]{
