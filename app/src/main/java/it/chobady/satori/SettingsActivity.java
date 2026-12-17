@@ -170,6 +170,17 @@ public class SettingsActivity extends Base {
         interruttore(col, "Emoji monocromatiche", Prefs.monoEmoji(this), (sw, on) -> Prefs.setMonoEmoji(this, on));
         col.addView(button("Metti lo sfondo nero", v -> setBlackWallpaper()));
 
+        gruppo(col, "contatti");
+        voltiSwitch = interruttore(col, "Disegni per i contatti senza foto", Volti.attivo(this) && Volti.permesso(this), (sw, on) -> {
+            Volti.setAttivo(this, on);
+            if (on && !Volti.permesso(this)) {
+                if (Build.VERSION.SDK_INT >= 23) requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS, android.Manifest.permission.WRITE_CONTACTS}, 9);
+                return;
+            }
+            voltiCambia(on);
+        });
+        nota(col, "Forme geometriche in bianco e nero, una diversa per ogni persona. Le salvo come foto dei contatti, così le vedi anche nell'app Telefono; chi ha già una foto non lo tocco. Spegnendo, tolgo solo le mie.");
+
         gruppo(col, "aggiornamenti");
         TextView update = button("Cerca aggiornamenti  (versione " + Updater.currentName(this) + ")", null);
         update.setOnClickListener(v -> {
@@ -184,6 +195,28 @@ public class SettingsActivity extends Base {
             });
         });
         col.addView(update);
+    }
+
+    private Switch voltiSwitch;
+
+    private void voltiCambia(boolean on) {
+        android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            int n = on ? Volti.applica(app) : Volti.togli(app);
+            runOnUiThread(() -> toast(on ? (n == 1 ? "Disegnato 1 contatto" : "Disegnati " + n + " contatti")
+                    : (n == 1 ? "Tolto 1 disegno" : "Tolti " + n + " disegni")));
+        }).start();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (code == 9) {
+            boolean ok = Volti.permesso(this);
+            Volti.setAttivo(this, ok);
+            if (voltiSwitch != null) voltiSwitch.setChecked(ok);
+            if (ok) voltiCambia(true);
+        }
     }
 
     // ------------------------------------------------------------------ Schermata di blocco

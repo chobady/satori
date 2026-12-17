@@ -228,6 +228,23 @@ public class ScreenshotTest {
         Disegni.Torcia t = new Disegni.Torcia(a);
         t.setVisibility(View.VISIBLE);
         col.addView(t);
+        // i disegni dei contatti senza foto
+        String[] nomi = {"Mamma", "Papa", "Mario", "Gigi", "Aleccina", "Giulia", "Dentista", "Lorenzo", "Sara", "Nonna",
+                "Luca", "Francesca", "Elena", "Paolo", "Andrea", "Matteo", "Zia Anna", "Davide"};
+        android.widget.LinearLayout r2 = null;
+        for (int i = 0; i < nomi.length; i++) {
+            if (i % 6 == 0) {
+                r2 = new android.widget.LinearLayout(a);
+                android.widget.LinearLayout.LayoutParams rp = new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                rp.topMargin = 30;
+                col.addView(r2, rp);
+            }
+            android.widget.ImageView iv = new android.widget.ImageView(a);
+            iv.setImageDrawable(new Volti.Disegno(nomi[i], true));
+            android.widget.LinearLayout.LayoutParams ip = new android.widget.LinearLayout.LayoutParams(130, 130);
+            ip.rightMargin = 30;
+            r2.addView(iv, ip);
+        }
         a.setContentView(col);
         shot(a, "disegni");
     }

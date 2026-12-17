@@ -82,6 +82,7 @@ public class MainActivity extends Base {
         }
         refresh();
         Updater.check(this, false, this::refresh);
+        Volti.forseApplica(this);
         // notifiche di Satori (fine del pomodoro, aggiornamenti): chiedo il permesso una volta
         if (Build.VERSION.SDK_INT >= 33 && !askedNotif
                 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {

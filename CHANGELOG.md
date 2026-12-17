@@ -11,6 +11,10 @@ Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR.
 ## 1.18.0
 - Schermata di blocco: accanto al meteo di oggi ci sono le icone di domani, dopodomani e del giorno dopo.
 
+## 1.18.0
+- **Disegni per i contatti senza foto**: forme geometriche in bianco e nero nello stile dell'icona di Satori (pietre, cerchi nell'acqua, sabbia rastrellata, ensō, luna, orizzonte, bambù…), sempre uguali per la stessa persona. Si vedono nella rubrica di Satori, accanto ai nomi.
+- Impostazioni › Telefono › «Disegni per i contatti senza foto»: li salva come foto dei contatti, così compaiono anche nell'app Telefono e in Contatti (anche per i contatti nuovi). Chi ha già una foto non viene toccato; spegnendo, Satori toglie solo i suoi disegni.
+
 ## 1.17.1
 - Senza notifiche il riquadro in home sparisce del tutto (prima diceva «tutto letto ✓»).
 

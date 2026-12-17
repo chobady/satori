@@ -28,7 +28,7 @@ import java.util.Set;
 public class ContactsActivity extends Base {
 
     private static class Contact {
-        String name, number;
+        String name, number, foto;
         boolean starred;
     }
 
@@ -94,7 +94,7 @@ public class ContactsActivity extends Base {
         all.clear();
         if (granted(Manifest.permission.READ_CONTACTS)) {
             Set<Long> seen = new HashSet<>();
-            String[] cols = {Phone.CONTACT_ID, Phone.DISPLAY_NAME, Phone.NUMBER, Phone.STARRED};
+            String[] cols = {Phone.CONTACT_ID, Phone.DISPLAY_NAME, Phone.NUMBER, Phone.STARRED, Phone.PHOTO_THUMBNAIL_URI};
             try (Cursor c = getContentResolver().query(Phone.CONTENT_URI, cols, null, null, Phone.DISPLAY_NAME + " COLLATE LOCALIZED ASC")) {
                 if (c != null) {
                     while (c.moveToNext()) {
@@ -104,6 +104,7 @@ public class ContactsActivity extends Base {
                         k.name = c.getString(1) != null ? Emoji.togli(c.getString(1)) : "";
                         k.number = c.getString(2) != null ? c.getString(2) : "";
                         k.starred = c.getInt(3) == 1;
+                        k.foto = c.getString(4);
                         all.add(k);
                     }
                 }
@@ -126,7 +127,7 @@ public class ContactsActivity extends Base {
         String digits = q.replaceAll("[^0-9]", "");
         boolean looksLikeNumber = q.matches("[0-9+ ()\\-]{3,}");
 
-        if (looksLikeNumber) addEntry(q, q, false);
+        if (looksLikeNumber) addEntry(q, q, false, null);
 
         if (!granted(Manifest.permission.READ_CONTACTS)) {
             TextView t = text("Per vedere i tuoi contatti, permetti a Satori di leggere la rubrica.", 15, Prefs.DIM, Prefs.LIGHT);
@@ -143,31 +144,57 @@ public class ContactsActivity extends Base {
                     || k.name.toLowerCase(Locale.getDefault()).contains(ql)
                     || (digits.length() >= 3 && k.number.replaceAll("[^0-9]", "").contains(digits));
             if (!match) continue;
-            addEntry(k.name, k.number, k.starred);
+            addEntry(k.name, k.number, k.starred, k.foto);
             if (++shown >= 300) break;
         }
         if (shown == 0 && !looksLikeNumber) list.addView(text("Nessun contatto.", 15, Prefs.DIM, Prefs.LIGHT));
     }
 
-    private void addEntry(String name, String number, boolean starred) {
+    private void addEntry(String name, String number, boolean starred, String foto) {
         boolean open = number.equals(expanded);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(0, dp(9), 0, dp(9));
+        box.setPadding(0, dp(8), 0, dp(8));
 
-        String label = name.equals(number) ? "chiama " + number : name;
+        LinearLayout riga = new LinearLayout(this);
+        riga.setOrientation(LinearLayout.HORIZONTAL);
+        riga.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        boolean numero = name.equals(number);
+        int lato = dp(38);
+        if (!numero) {
+            android.widget.ImageView av = new android.widget.ImageView(this);
+            av.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            boolean ok = false;
+            if (foto != null) {
+                try { av.setImageURI(Uri.parse(foto)); ok = av.getDrawable() != null; } catch (Exception ignored) { }
+            }
+            if (!ok) av.setImageDrawable(new Volti.Disegno(name, true));
+            av.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(View v, android.graphics.Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); }
+            });
+            av.setClipToOutline(true);
+            LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(lato, lato);
+            ap.rightMargin = dp(14);
+            riga.addView(av, ap);
+        }
+        String label = numero ? "chiama " + number : name;
         TextView t = text((starred ? "· " : "") + label, 21, Prefs.FG, Prefs.LIGHT);
-        box.addView(t);
+        riga.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        box.addView(riga);
 
         if (open) {
-            if (!name.equals(number)) box.addView(text(number, 14, Prefs.DIM, Prefs.LIGHT));
+            LinearLayout dettagli = new LinearLayout(this);
+            dettagli.setOrientation(LinearLayout.VERTICAL);
+            dettagli.setPadding(numero ? 0 : lato + dp(14), 0, 0, 0);
+            if (!numero) dettagli.addView(text(number, 14, Prefs.DIM, Prefs.LIGHT));
             LinearLayout actions = new LinearLayout(this);
             actions.setOrientation(LinearLayout.HORIZONTAL);
             actions.setPadding(0, dp(8), 0, 0);
             actions.addView(action("chiama", v -> call(number)));
             actions.addView(action("whatsapp", v -> whatsapp(number)));
             actions.addView(action("sms", v -> sms(number)));
-            box.addView(actions);
+            dettagli.addView(actions);
+            box.addView(dettagli);
         }
         box.setOnClickListener(v -> { expanded = open ? null : number; render(); });
         list.addView(box);
