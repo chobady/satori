@@ -508,12 +508,68 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             case SPESA: nuovaSpesa(c); break;
             case LINGUA_PAROLA: parolaDelGiorno(c.chi); break;
             case LINGUA_QUIZ: quiz(c.chi); break;
+            case CONTO: contoNuovo(c); break;
+            case CONTO_QUANTO: contoQuanto(c); break;
+            case CONTO_TOGLI: contoTogli(c); break;
             case AI: pensa(c.testo, false); break;
             default:
                 if (Cervello.usabile(this) && c.frase != null && !c.frase.trim().isEmpty()) { pensa(c.frase, true); break; }
                 di("Non ho capito.");
                 mostraEsempi();
         }
+    }
+
+    // ------------------------------------------------------------------ conti alla rovescia
+
+    private void contoNuovo(Voce.Comando c) {
+        java.time.LocalDate oggi = java.time.LocalDate.now();
+        java.time.LocalDate d = java.time.LocalDate.parse(c.data);
+        String nome = c.testo == null || c.testo.isEmpty() ? "Conto alla rovescia" : c.testo;
+        Conto esiste = Conti.trova(this, nome);
+        Conto x;
+        if (esiste != null && Voce.norm(esiste.nome).equals(Voce.norm(nome))) {
+            esiste.data = d;
+            esiste.ogniAnno = c.ogniAnno;
+            x = esiste;
+        } else {
+            x = new Conto(null, "", nome, d, c.ogniAnno, true, oggi);
+        }
+        Conti.metti(this, x);
+        long g = x.giorni(oggi);
+        di(x.emoji + " " + x.nome + ": " + (g == 0 ? "è oggi" : Conto.quando(g)) + ", " + Conto.giorno(x.prossima(oggi), oggi)
+                + (x.ogniAnno ? ", ogni anno" : "") + ". Lo vedi sulla schermata di blocco.");
+    }
+
+    private void contoQuanto(Voce.Comando c) {
+        java.time.LocalDate oggi = java.time.LocalDate.now();
+        String nome = c.testo == null ? "" : c.testo;
+        if (nome.isEmpty()) {
+            java.util.List<Conto> l = Conti.tutti(this);
+            java.util.List<String> pezzi = new java.util.ArrayList<>();
+            for (Conto x : l) if (!x.passato(oggi) && pezzi.size() < 5) pezzi.add(x.nome + " " + (x.giorni(oggi) == 0 ? "è oggi" : Conto.quando(x.giorni(oggi))));
+            if (pezzi.isEmpty()) di("Non hai conti alla rovescia. Prova: «conto alla rovescia per Londra il 3 gennaio».");
+            else di((pezzi.size() == 1 ? "Ne hai uno: " : "Ne hai " + pezzi.size() + ": ") + String.join("; ", pezzi) + ".");
+            return;
+        }
+        Conto x = Conti.trova(this, nome);
+        if (x != null) { di(x.emoji + " " + x.frase(oggi)); return; }
+        java.time.LocalDate f = Conto.festa(nome, oggi);
+        if (f == null && c.data != null) f = java.time.LocalDate.parse(c.data);
+        if (f != null) {
+            long g = java.time.temporal.ChronoUnit.DAYS.between(oggi, f);
+            String chi = Conto.bello(nome);
+            di(g == 0 ? chi + " è oggi!" : (g == 1 ? "Manca un giorno" : "Mancano " + g + " giorni") + (c.data != null && Conto.festa(nome, oggi) == null ? "" : " a " + chi)
+                    + ": " + Conto.giorno(f, oggi) + ".");
+            return;
+        }
+        di("Non trovo un conto alla rovescia per " + nome + ". Puoi crearlo: «conto alla rovescia per " + nome + " il 3 gennaio».");
+    }
+
+    private void contoTogli(Voce.Comando c) {
+        Conto x = Conti.trova(this, c.testo);
+        if (x == null) { di("Non trovo un conto alla rovescia per " + c.testo + "."); return; }
+        Conti.togli(this, x.id);
+        di("Tolto il conto alla rovescia per " + x.nome + ".");
     }
 
     // ------------------------------------------------------------------ le tue app

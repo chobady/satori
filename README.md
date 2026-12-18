@@ -25,7 +25,8 @@ In alternativa: apri la cartella con Android Studio → Run.
 ## Uso
 
 - **rubrica** (in basso): cerca un contatto o scrivi un numero → chiama, WhatsApp o SMS. Chi non ha una foto ha un disegno geometrico in bianco e nero, sempre uguale; da Impostazioni › Telefono si può salvarlo come foto del contatto.
-- **strumenti** (in basso): torcia, non disturbare, wi-fi, bluetooth, rete mobile, luminosità, volume, sveglia.
+- **strumenti** (in basso): conti alla rovescia, LocalSend, meteo della settimana, non disturbare, luminosità, volume, sveglie.
+- **conti alla rovescia**: un giorno, un'emoji e i giorni che mancano, in cerchio sulla schermata di blocco (fino a 4). Si creano da Strumenti o a voce («conto alla rovescia per Londra il 3 gennaio», «quanto manca a Natale?»).
 - Le barre di sistema sono nascoste: scorri dal bordo per rivederle un attimo. Si può cambiare nelle impostazioni.
 - Nelle impostazioni: "Sfondo nero" rende nera anche la schermata di blocco.
 

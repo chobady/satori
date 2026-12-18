@@ -202,8 +202,10 @@ final class Parla {
 
     /** Toglie i simboli che la voce leggerebbe male. */
     static String pulisci(String s) {
-        return s.replace("«", "").replace("»", "").replace("…", ".").replace("·", ",")
+        s = s.replace("«", "").replace("»", "").replace("…", ".").replace("·", ",")
                 .replace("°", " gradi").replace("↑", "massima ").replace("↓", "minima ")
-                .replace("%", " per cento").replaceAll("\\s+", " ").trim();
+                .replace("%", " per cento");
+        // le emoji non si leggono ("aeroplano", "torta di compleanno"…)
+        return Emoji.togli(s).replaceAll("\\s+", " ").trim();
     }
 }

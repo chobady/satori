@@ -44,6 +44,9 @@ public class ToolsActivity extends Base {
         // --- LocalSend: file e testi col Mac senza aprire l'app ---
         row(col, "localsend", v -> startActivity(new Intent(this, LocalSendActivity.class))).setText("›");
 
+        // --- conti alla rovescia ---
+        row(col, "conti alla rovescia", v -> startActivity(new Intent(this, ContiActivity.class))).setText("›");
+
         // --- meteo della settimana ---
         if (Glance.weatherOn(this)) {
             row(col, "meteo della settimana", v -> WeatherActivity.open(this, false)).setText("›");

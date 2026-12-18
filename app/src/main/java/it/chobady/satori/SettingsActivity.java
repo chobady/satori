@@ -237,6 +237,9 @@ public class SettingsActivity extends Base {
         TextView city = button(cityName.isEmpty() ? "Meteo e sole: scegli la città  ›" : "Meteo e sole: " + cityName + "  ›", null);
         city.setOnClickListener(v -> askCity(city));
         col.addView(city);
+        int nConti = Conti.tutti(this).size();
+        col.addView(button("Conti alla rovescia" + (nConti == 0 ? "" : " (" + nConti + ")") + "  ›",
+                v -> startActivity(new Intent(this, ContiActivity.class))));
         interruttore(col, "Prossimo impegno del calendario", Glance.eventOn(this) && Glance.calendarGranted(this), (sw, on) -> {
             Glance.setEventOn(this, on);
             if (on && !Glance.calendarGranted(this) && Build.VERSION.SDK_INT >= 23) {

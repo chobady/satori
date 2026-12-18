@@ -20,7 +20,8 @@ final class Voce {
         TORCIA, NON_DISTURBARE, BATTERIA, LEGGI_MESSAGGI, CALCOLO, MONETA, DADO, CASUALE, NAVIGA, FOTO,
         RICORDA, FERMA_TIMER, FERMA_SVEGLIA, SALUTO, GRAZIE, POMODORO,
         NOTA, WIKI, CONVERTI, BRIEFING,
-        DA_FARE, FATTO, SCADENZE, SPESO, SPESA, LINGUA_PAROLA, LINGUA_QUIZ, AI, BOH }
+        DA_FARE, FATTO, SCADENZE, SPESO, SPESA, LINGUA_PAROLA, LINGUA_QUIZ,
+        CONTO, CONTO_QUANTO, CONTO_TOGLI, AI, BOH }
 
     /** Canale del messaggio: deciso dalla voce ("su whatsapp", "un sms") o lasciato a Satori. */
     static final String WA = "whatsapp", SMS = "sms";
@@ -40,6 +41,8 @@ final class Voce {
         int da = 1, a = 100;  // numero a caso
         double valore;        // conversioni: quanto
         String unitaDa, unitaA; // conversioni: codici (EUR, USD, km, mi…)
+        String data;          // conti alla rovescia: il giorno (aaaa-mm-gg), se detto
+        boolean ogniAnno;     // conti alla rovescia: si ripete ogni anno
         final String frase;
 
         Comando(Tipo t, String frase) { this.tipo = t; this.frase = frase; }
@@ -170,6 +173,7 @@ final class Voce {
         Comando c;
         if ((c = cortesie(s, frase)) != null) return c;
         if ((c = VoceApp.it(s, frase)) != null) return c;
+        if ((c = conto(s, frase)) != null) return c;
         if ((c = wiki(s, frase)) != null) return c;
         if ((c = ricorda(s, frase)) != null) return c;
         if ((c = nota(s, frase)) != null) return c;
@@ -205,6 +209,83 @@ final class Voce {
         for (String x : grazie) if (s.equals(x)) return new Comando(Tipo.GRAZIE, frase);
         for (String x : saluti) if (s.equals(x)) return new Comando(Tipo.SALUTO, frase);
         return null;
+    }
+
+    // --- conti alla rovescia verso un giorno: "conto alla rovescia per Londra il 3 gennaio", "quanto manca a Natale" ---
+    static java.time.LocalDate oggiPerProve; // nei test: un giorno fisso
+
+    private static java.time.LocalDate oggi() { return oggiPerProve != null ? oggiPerProve : java.time.LocalDate.now(); }
+
+    private static final String NOME_CONTO = "(il |un |una |i |dei |dei miei |il mio |i miei )?(conto alla rovescia|conti alla rovescia|conteggio alla rovescia|countdown|count down|conto dei giorni)";
+
+    private static Comando conto(String s, String frase) {
+        // elenco
+        if (s.matches("(quali|che|quanti|dimmi i|leggimi i|elenca i|mostrami i|i miei|ho dei|ho qualche) (conti alla rovescia|countdown|count down)( ho| ci sono| attivi| ho attivi)?")
+                || s.matches("(conti alla rovescia|i conti alla rovescia|countdown|i countdown)")
+                || s.matches("(quanto manca|quanti giorni mancano)")) {
+            Comando c = new Comando(Tipo.CONTO_QUANTO, frase);
+            c.testo = "";
+            return c;
+        }
+        // togliere
+        java.util.regex.Matcher t = java.util.regex.Pattern.compile("^(togli|toglimi|cancella|cancellami|elimina|rimuovi|leva|levami) "
+                + NOME_CONTO + " (di|per|del|della|dello|dei|delle|al|alla|allo|a|ad|verso) (.+)$").matcher(s);
+        if (t.find()) {
+            String nome = Conto.pulisciNome(t.group(5));
+            if (!nome.isEmpty() && !nome.matches("(il )?(timer|pasta|pomodoro|sveglia).*")) {
+                Comando c = new Comando(Tipo.CONTO_TOGLI, frase);
+                c.testo = nome;
+                return c;
+            }
+        }
+        // quanto manca
+        java.util.regex.Matcher q = java.util.regex.Pattern.compile("^(?:ma )?(?:quanto|quanti giorni|quante settimane|quanti mesi|quanto tempo) (?:ci )?(?:manca|mancano|resta|restano)(?: ancora)?(?: ancora)? (?:a |ad |al |alla |allo |all |ai |agli |alle |per |per il |per la |prima di |prima del |prima della |fino a |fino al |fino alla |che arrivi |che arrivino |che sia )?(.+)$").matcher(s);
+        java.util.regex.Matcher q2 = java.util.regex.Pattern.compile("^(?:tra|fra) (?:quanto|quanti giorni|quante settimane|quanto tempo) (?:e|sara|arriva|c e|ci sara|cade|sono) (.+)$").matcher(s);
+        String chi = q.find() ? q.group(1) : q2.find() ? q2.group(1) : null;
+        if (chi != null) {
+            if (chi.matches("(il |la |al |alla )?(timer|sveglia|pomodoro|pasta|fine del timer|fine del pomodoro).*")) return null;
+            Comando c = new Comando(Tipo.CONTO_QUANTO, frase);
+            Conto.Trovata d = Conto.trova(chi, oggi());
+            if (d != null && Conto.pulisciNome(d.resto).isEmpty()) c.data = d.data.toString();
+            c.testo = Conto.pulisciNome(chi);
+            return c;
+        }
+        // nuovo
+        String r = cut(s, "metti un conto alla rovescia", "fai un conto alla rovescia", "crea un conto alla rovescia", "aggiungi un conto alla rovescia",
+                "imposta un conto alla rovescia", "inizia un conto alla rovescia", "fammi un conto alla rovescia", "fammi il conto alla rovescia",
+                "nuovo conto alla rovescia", "conto alla rovescia dei giorni", "conto alla rovescia", "metti un countdown", "crea un countdown",
+                "aggiungi un countdown", "fai un countdown", "fammi un countdown", "imposta un countdown", "nuovo countdown", "countdown",
+                "count down", "conta i giorni che mancano", "contami i giorni che mancano", "conta i giorni", "contami i giorni",
+                "segna i giorni che mancano", "segnami i giorni che mancano", "tieni il conto dei giorni", "aggiungi il conto dei giorni",
+                "fammi vedere i giorni che mancano", "mostrami i giorni che mancano", "metti i giorni che mancano");
+        if (r == null) return null;
+        boolean ogniAnno = false;
+        for (String x : new String[]{" ogni anno", " tutti gli anni", " che si ripete ogni anno", " che si ripete", " ripetuto ogni anno"}) {
+            if (r.endsWith(x)) { r = r.substring(0, r.length() - x.length()).trim(); ogniAnno = true; }
+            int k = r.indexOf(x + " ");
+            if (k >= 0) { r = (r.substring(0, k) + r.substring(k + x.length())).trim(); ogniAnno = true; }
+        }
+        r = r.replaceAll(" (sulla|nella) schermata di blocco$", "").replaceAll(" (sul|nel) blocco schermo$", "").trim();
+        java.time.LocalDate quando;
+        String nome;
+        Conto.Trovata d = Conto.trova(r, oggi());
+        if (d != null) {
+            quando = d.data;
+            nome = Conto.pulisciNome(d.resto);
+        } else {
+            nome = Conto.pulisciNome(r);
+            quando = nome.isEmpty() ? null : Conto.festa(nome, oggi());
+            if (quando != null) ogniAnno = true;
+        }
+        if (quando == null) return null; // "conto alla rovescia di 10 minuti": è un timer
+        if (nome.matches(".*\\b(minuti|minuto|secondi|ore|ora)\\b.*")) return null;
+        String n = " " + nome + " ";
+        if (n.contains(" compleanno ") || n.contains(" anniversario ") || n.contains(" onomastico ")) ogniAnno = true;
+        Comando c = new Comando(Tipo.CONTO, frase);
+        c.testo = Conto.bello(nome);
+        c.data = quando.toString();
+        c.ogniAnno = ogniAnno;
+        return c;
     }
 
     // --- promemoria: "ricordami di comprare il latte alle sei", "ricordami tra 10 minuti di girare la pasta" ---

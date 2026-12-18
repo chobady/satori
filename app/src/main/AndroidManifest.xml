@@ -95,6 +95,13 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ContiActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".ToolsActivity"
             android:exported="false"
             android:excludeFromRecents="true"

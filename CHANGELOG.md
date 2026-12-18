@@ -2,6 +2,18 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.21.0
+- **Conti alla rovescia**, come l'app Countdown per iPhone: un giorno (viaggio, compleanno, concerto, Natale…), un'emoji e quanti giorni mancano.
+  - Sulla schermata di blocco, sotto il meteo: un cerchio con l'emoji e i giorni, e intorno un anello sottile che si chiude man mano che il giorno si avvicina. Con uno solo c'è accanto il nome e la data; con più (fino a 4) sono in fila col nome sotto, e toccandone uno compare la data. Pressione lunga: si aprono per cambiarli.
+  - Elenco e modifica da Strumenti o da Impostazioni › Schermata di blocco: nome, emoji (scelta da Satori in base al nome, o una tua), giorno, «ogni anno» per compleanni e anniversari, e se mostrarlo sul blocco. Quelli passati restano 30 giorni in grigio, poi spariscono.
+  - A voce: «conto alla rovescia per Londra il 3 gennaio», «countdown per il compleanno di mamma il 12 marzo» (si ripete ogni anno da solo), «conta i giorni che mancano alle vacanze», «quanto manca a Natale?» (conosce anche Pasqua, Ferragosto, Capodanno…), «quali conti alla rovescia ho», «togli il conto alla rovescia di Londra». In inglese: «countdown to London on January 3rd», «how many days until Christmas». «Conto alla rovescia di 10 minuti» resta un timer.
+- L'assistente non legge più ad alta voce le emoji.
+
+## 1.20.0
+(Uscita per errore col numero 1.18.0.)
+- **Disegni per i contatti senza foto**: forme geometriche in bianco e nero nello stile dell'icona di Satori (pietre, cerchi nell'acqua, sabbia rastrellata, ensō, luna, orizzonte, bambù…), sempre uguali per la stessa persona. Si vedono nella rubrica di Satori, accanto ai nomi.
+- Impostazioni › Telefono › «Disegni per i contatti senza foto»: li salva come foto dei contatti, così compaiono anche nell'app Telefono e in Contatti (anche per i contatti nuovi). Chi ha già una foto non viene toccato; spegnendo, Satori toglie solo i suoi disegni.
+
 ## 1.19.0
 - Home: le notifiche non stanno più in un unico riquadro che scorre con i bordi sfumati. Sono tutte visibili, una sotto l'altra, separate da una linea sottile; se sono tante, la home scorre e le app vengono spinte giù.
 
@@ -10,10 +22,6 @@ Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR.
 
 ## 1.18.0
 - Schermata di blocco: accanto al meteo di oggi ci sono le icone di domani, dopodomani e del giorno dopo.
-
-## 1.18.0
-- **Disegni per i contatti senza foto**: forme geometriche in bianco e nero nello stile dell'icona di Satori (pietre, cerchi nell'acqua, sabbia rastrellata, ensō, luna, orizzonte, bambù…), sempre uguali per la stessa persona. Si vedono nella rubrica di Satori, accanto ai nomi.
-- Impostazioni › Telefono › «Disegni per i contatti senza foto»: li salva come foto dei contatti, così compaiono anche nell'app Telefono e in Contatti (anche per i contatti nuovi). Chi ha già una foto non viene toccato; spegnendo, Satori toglie solo i suoi disegni.
 
 ## 1.17.1
 - Senza notifiche il riquadro in home sparisce del tutto (prima diceva «tutto letto ✓»).

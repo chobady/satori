@@ -55,6 +55,7 @@ final class VoceEn {
         Comando c;
         if ((c = cortesie(s, frase)) != null) return c;
         if ((c = VoceApp.en(s, frase)) != null) return c;
+        if ((c = conto(s, frase)) != null) return c;
         if ((c = ricorda(s, frase)) != null) return c;
         if ((c = nota(s, frase)) != null) return c;
         if ((c = ferma(s, frase)) != null) return c;
@@ -70,6 +71,60 @@ final class VoceEn {
         if ((c = chiama(s, frase)) != null) return c;
         if ((c = apri(s, frase)) != null) return c;
         return new Comando(Tipo.BOH, frase);
+    }
+
+    // --- countdowns to a day: "countdown to London on January 3", "how many days until Christmas" ---
+    private static Comando conto(String s, String frase) {
+        java.time.LocalDate oggi = Voce.oggiPerProve != null ? Voce.oggiPerProve : java.time.LocalDate.now();
+        if (s.matches("(what|which) countdowns (do i have|are there)|(list|read|show) (me )?my countdowns|my countdowns|how long is left")) {
+            Comando c = new Comando(Tipo.CONTO_QUANTO, frase);
+            c.testo = "";
+            return c;
+        }
+        java.util.regex.Matcher t = java.util.regex.Pattern.compile("^(delete|remove|cancel|clear) (the |my )?countdown (for|to|of|until) (.+)$").matcher(s);
+        if (t.find()) {
+            String nome = Conto.pulisciNome(t.group(4));
+            if (!nome.isEmpty() && !nome.matches("(the )?(timer|pasta).*")) {
+                Comando c = new Comando(Tipo.CONTO_TOGLI, frase);
+                c.testo = nome;
+                return c;
+            }
+        }
+        java.util.regex.Matcher q = java.util.regex.Pattern.compile("^(?:how long|how many days|how many weeks|how much time) (?:is it |is left |are left |left |do i have |to go )?(?:until|till|til|before|to) (.+?)(?: is| comes)?$").matcher(s);
+        if (q.find()) {
+            String chi = q.group(1);
+            if (chi.matches("(the )?(timer|alarm|pomodoro).*")) return null;
+            Comando c = new Comando(Tipo.CONTO_QUANTO, frase);
+            Conto.Trovata d = Conto.trova(chi, oggi);
+            if (d != null && Conto.pulisciNome(d.resto).isEmpty()) c.data = d.data.toString();
+            c.testo = Conto.pulisciNome(chi);
+            return c;
+        }
+        String r = cut(s, "start a countdown to", "start a countdown for", "add a countdown to", "add a countdown for", "create a countdown to",
+                "create a countdown for", "make a countdown to", "make a countdown for", "set a countdown to", "set a countdown for",
+                "new countdown to", "new countdown for", "countdown to", "countdown for", "count down to", "count the days until",
+                "count the days to");
+        if (r == null) return null;
+        boolean ogniAnno = false;
+        for (String x : new String[]{" every year", " each year", " yearly"}) {
+            if (r.endsWith(x)) { r = r.substring(0, r.length() - x.length()).trim(); ogniAnno = true; }
+        }
+        java.time.LocalDate quando;
+        String nome;
+        Conto.Trovata d = Conto.trova(r, oggi);
+        if (d != null) { quando = d.data; nome = Conto.pulisciNome(d.resto); }
+        else {
+            nome = Conto.pulisciNome(r);
+            quando = nome.isEmpty() ? null : Conto.festa(nome, oggi);
+            if (quando != null) ogniAnno = true;
+        }
+        if (quando == null || nome.matches(".*\\b(minutes|minute|seconds|hours|hour)\\b.*")) return null;
+        if ((" " + nome + " ").contains(" birthday ") || (" " + nome + " ").contains(" anniversary ")) ogniAnno = true;
+        Comando c = new Comando(Tipo.CONTO, frase);
+        c.testo = Conto.bello(nome);
+        c.data = quando.toString();
+        c.ogniAnno = ogniAnno;
+        return c;
     }
 
     private static Comando cortesie(String s, String frase) {

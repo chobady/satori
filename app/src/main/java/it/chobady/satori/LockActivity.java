@@ -31,6 +31,8 @@ public class LockActivity extends Base {
     private Disegni.Meteo meteoIcona;
     private final Disegni.Meteo[] prossimiIcone = new Disegni.Meteo[3]; // domani, dopodomani, il giorno dopo
     private Disegni.LineaSole lineaSole;
+    private LinearLayout contiBox;
+    private TextView contoInfo;
     private LinearLayout musicBox, airBox, pomoBox, tomato, lockDock;
     private float downY = -1;
     private final Runnable refresher = this::render;
@@ -125,6 +127,12 @@ public class LockActivity extends Base {
         // tocca il meteo: la settimana, senza sbloccare
         weatherRow.setOnClickListener(v -> WeatherActivity.open(this, true));
         root.addView(weatherRow);
+
+        // conti alla rovescia: cerchi con l'emoji e i giorni che mancano (tocco: nome e data · pressione lunga: modifica)
+        contiBox = new LinearLayout(this);
+        contiBox.setOrientation(LinearLayout.VERTICAL);
+        contiBox.setPadding(0, dp(18), 0, 0);
+        root.addView(contiBox);
 
 
 
@@ -408,6 +416,7 @@ public class LockActivity extends Base {
         }
 
         renderGlance();
+        renderConti();
         renderMusic();
         renderAirPods();
         renderPomodoro();
@@ -467,6 +476,67 @@ public class LockActivity extends Base {
         }
         return super.onTouchEvent(e);
     }
+
+    /** I conti alla rovescia: uno solo con nome e data accanto; di più, in fila con il nome sotto. */
+    private void renderConti() {
+        contiBox.removeAllViews();
+        java.util.List<Conto> l = Conti.sulBlocco(this);
+        contiBox.setVisibility(l.isEmpty() ? View.GONE : View.VISIBLE);
+        if (l.isEmpty()) return;
+        java.time.LocalDate oggi = java.time.LocalDate.now();
+        LinearLayout fila = new LinearLayout(this);
+        fila.setOrientation(LinearLayout.HORIZONTAL);
+        fila.setGravity(Gravity.CENTER_VERTICAL);
+        contoInfo = text("", 14, Prefs.DIM, Prefs.LIGHT);
+        contoInfo.setPadding(0, dp(8), 0, 0);
+        contoInfo.setVisibility(View.GONE);
+        View.OnLongClickListener modifica = v -> { afterUnlock(() -> ContiActivity.apri(this)); return true; };
+        if (l.size() == 1) {
+            Conto x = l.get(0);
+            Conti.Cerchio c = new Conti.Cerchio(this, x);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(56), dp(56));
+            clp.rightMargin = dp(14);
+            fila.addView(c, clp);
+            LinearLayout t = new LinearLayout(this);
+            t.setOrientation(LinearLayout.VERTICAL);
+            TextView nome = text(x.nome, 17, Prefs.FG, Prefs.LIGHT);
+            nome.setSingleLine(true);
+            nome.setEllipsize(TextUtils.TruncateAt.END);
+            t.addView(nome);
+            long g = x.giorni(oggi);
+            t.addView(text((g == 0 ? "è oggi" : Conto.quando(g)) + " · " + Conto.giorno(x.prossima(oggi), oggi), 13, Prefs.DIM, Prefs.LIGHT));
+            fila.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            fila.setOnLongClickListener(modifica);
+            contiBox.addView(fila);
+            return;
+        }
+        for (Conto x : l) {
+            LinearLayout uno = new LinearLayout(this);
+            uno.setOrientation(LinearLayout.VERTICAL);
+            uno.setGravity(Gravity.CENTER_HORIZONTAL);
+            uno.addView(new Conti.Cerchio(this, x), new LinearLayout.LayoutParams(dp(54), dp(54)));
+            TextView nome = text(x.nome, 11, Prefs.DIM, Prefs.LIGHT);
+            nome.setSingleLine(true);
+            nome.setEllipsize(TextUtils.TruncateAt.END);
+            nome.setGravity(Gravity.CENTER);
+            nome.setPadding(0, dp(5), 0, 0);
+            uno.addView(nome, new LinearLayout.LayoutParams(dp(68), ViewGroup.LayoutParams.WRAP_CONTENT));
+            uno.setOnClickListener(v -> {
+                contoInfo.setText(x.frase(java.time.LocalDate.now()));
+                contoInfo.setVisibility(View.VISIBLE);
+                contoInfo.removeCallbacks(nascondiInfo);
+                contoInfo.postDelayed(nascondiInfo, 5000);
+            });
+            uno.setOnLongClickListener(modifica);
+            LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ulp.rightMargin = dp(6);
+            fila.addView(uno, ulp);
+        }
+        contiBox.addView(fila);
+        contiBox.addView(contoInfo);
+    }
+
+    private final Runnable nascondiInfo = () -> { if (contoInfo != null) contoInfo.setVisibility(View.GONE); };
 
     /** Tocco su un'icona: chiede lo sblocco, poi apre l'app. */
     private void openAfterUnlock(String pkg) {

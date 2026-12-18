@@ -93,6 +93,15 @@ public class ScreenshotTest {
                 sbn(c, "com.whatsapp", 2, "Mamma", "chiamami quando puoi", 300_000),
                 sbn(c, Prefs.OPIFEX, 3, "Dentista alle 15:30", "promemoria", 600_000),
                 sbn(c, Prefs.DIMMISPENSA, 4, "Scade domani", "yogurt greco", 3_600_000)};
+        // conti alla rovescia di prova
+        java.time.LocalDate og = java.time.LocalDate.now();
+        java.util.List<Conto> conti = new java.util.ArrayList<>();
+        conti.add(new Conto("t1", "✈️", "Londra", og.plusDays(16), false, true, og.minusDays(20)));
+        conti.add(new Conto("t2", "🎂", "Mamma", og.plusDays(84), true, true, og.minusDays(200)));
+        conti.add(new Conto("t3", "🎵", "Concerto", og.plusDays(3), false, true, og.minusDays(40)));
+        conti.add(new Conto("t4", "🎄", "Natale", og.plusDays(7), true, true, og.minusDays(300)));
+        conti.add(new Conto("t5", "📚", "Esame", og.minusDays(4), false, true, og.minusDays(60)));
+        c.getSharedPreferences("satori", Context.MODE_PRIVATE).edit().putString("conti", Conto.testo(conti)).commit();
         Prefs.applyTheme(c);
     }
 
@@ -137,7 +146,7 @@ public class ScreenshotTest {
 
     private void all(String theme) throws Exception {
         prepare(theme);
-        Class<?>[] screens = {MainActivity.class, LockActivity.class, SettingsActivity.class, ToolsActivity.class, QuickAskActivity.class};
+        Class<?>[] screens = {MainActivity.class, LockActivity.class, SettingsActivity.class, ToolsActivity.class, QuickAskActivity.class, ContiActivity.class};
         for (Class<?> k : screens) {
             try {
                 @SuppressWarnings("unchecked")
