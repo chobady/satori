@@ -71,6 +71,10 @@ final class EmojiCerca {
             punti.add(new long[]{tot, i});
         }
         Collections.sort(punti, (a, b) -> a[0] != b[0] ? Long.compare(b[0], a[0]) : Long.compare(a[1], b[1]));
+        // se ci sono risultati buoni, via quelli presi solo perché la parola sta dentro un'altra ("mare" in "fumare")
+        boolean buoni = false;
+        for (long[] p : punti) if (p[0] >= 30 * parole.length) { buoni = true; break; }
+        if (buoni) punti.removeIf(p -> p[0] < 30 * parole.length);
         // prima quella che Satori sceglierebbe da solo per questa parola ("mare" → 🏖️, "londra" → 🇬🇧)
         String scelta = Conto.emojiDi(q);
         if (scelta != null) out.add(scelta);

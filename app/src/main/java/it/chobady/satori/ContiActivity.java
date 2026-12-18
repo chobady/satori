@@ -280,7 +280,13 @@ public class ContiActivity extends Base {
                     emojiScelta = true;
                     aggiorna.run();
                 } else {
-                    trovate = EmojiCerca.cerca(dati(), q, 42);
+                    // solo quelle che il telefono sa disegnare
+                    android.graphics.Paint prova = new android.graphics.Paint();
+                    trovate = new java.util.ArrayList<>();
+                    for (String x : EmojiCerca.cerca(dati(), q, 60)) {
+                        if (trovate.size() >= 42) break;
+                        if (prova.hasGlyph(x)) trovate.add(x);
+                    }
                 }
                 vuoto.setText(trovate.isEmpty() ? "Nessuna emoji per «" + q + "». Prova con un'altra parola, anche in inglese." : "");
                 vuoto.setVisibility(trovate.isEmpty() ? View.VISIBLE : View.GONE);

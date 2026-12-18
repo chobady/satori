@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.24.1
+- Ricerca delle emoji più pulita: niente risultati presi solo perché la parola sta dentro un'altra («mare» in «fumare»), e solo le emoji che il telefono sa disegnare.
+
 ## 1.24.0
 - **Conti alla rovescia con l'ora**, non solo il giorno (facoltativa: «tutto il giorno» se non la metti). Nelle ultime 24 ore si contano le ore fino a quell'ora («8h»), nell'ultima ora i minuti («45m»). Anche a voce: «conto alla rovescia per il volo il 3 gennaio alle 7 e 30», «countdown to the concert on January 10 at 9 pm».
 - **Cerca le emoji con una parola**, in italiano o in inglese, tra quasi 1900 emoji (parole di Unicode CLDR): «mare», «aereo», «regalo», «palloncini», «party», «italia»… Escono tutte quelle adatte, da toccare. Senza ricerca: le ultime usate e una scelta pronta.
