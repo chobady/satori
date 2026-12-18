@@ -534,10 +534,11 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         } else {
             x = new Conto(null, "", nome, d, c.ogniAnno, true, oggi);
         }
+        if (c.ora >= 0) { x.ora = c.ora; x.minuto = c.minuti; }
         Conti.metti(this, x);
         long g = x.giorni(oggi);
         di(x.emoji + " " + x.nome + ": " + (g == 0 ? "è oggi" : Conto.quando(g)) + ", " + Conto.giorno(x.prossima(oggi), oggi)
-                + (x.ogniAnno ? ", ogni anno" : "") + ". Lo vedi sulla schermata di blocco.");
+                + (x.ora >= 0 ? " alle " + x.orario() : "") + (x.ogniAnno ? ", ogni anno" : "") + ". Lo vedi sulla schermata di blocco.");
     }
 
     private void contoQuanto(Voce.Comando c) {

@@ -113,7 +113,8 @@ public class ContiActivity extends Base {
         nome.setSingleLine(true);
         nome.setEllipsize(TextUtils.TruncateAt.END);
         mezzo.addView(nome);
-        String sotto = Conto.giorno(x.prossima(oggi), oggi) + (x.ogniAnno ? " · ogni anno" : "") + (x.blocco || passato ? "" : " · nascosto");
+        String sotto = Conto.giorno(x.prossima(oggi), oggi) + (x.ora < 0 ? "" : " · " + x.orario())
+                + (x.ogniAnno ? " · ogni anno" : "") + (x.blocco || passato ? "" : " · nascosto");
         TextView data = text(sotto, 13, Prefs.DIM, Prefs.LIGHT);
         data.setSingleLine(true);
         data.setEllipsize(TextUtils.TruncateAt.END);
@@ -125,11 +126,18 @@ public class ContiActivity extends Base {
         LinearLayout destra = new LinearLayout(this);
         destra.setOrientation(LinearLayout.VERTICAL);
         destra.setGravity(Gravity.END);
-        String numero = g == 0 ? "oggi" : String.valueOf(Math.abs(g));
-        TextView n = text(numero, g == 0 ? 26 : 34, Prefs.FG, Prefs.THIN);
+        // nelle ultime 24 ore: ore (o minuti) invece dei giorni
+        String breve = x.breve(java.time.LocalDateTime.now());
+        String numero = g == 0 && !breve.matches("\\d+[hm]") ? "oggi" : String.valueOf(Math.abs(g));
+        String unita = null;
+        if (breve.matches("\\d+[hm]")) {
+            numero = breve.substring(0, breve.length() - 1);
+            unita = breve.endsWith("h") ? (numero.equals("1") ? "ora" : "ore") : (numero.equals("1") ? "minuto" : "minuti");
+        }
+        TextView n = text(numero, numero.equals("oggi") ? 26 : 34, Prefs.FG, Prefs.THIN);
         n.setGravity(Gravity.END);
         destra.addView(n);
-        String parola = g == 0 ? "" : passato ? (g == -1 ? "giorno fa" : "giorni fa") : (g == 1 ? "giorno" : "giorni");
+        String parola = unita != null ? unita : g == 0 ? "" : passato ? (g == -1 ? "giorno fa" : "giorni fa") : (g == 1 ? "giorno" : "giorni");
         if (!parola.isEmpty()) {
             TextView u = text(parola, 11, Prefs.DIM, Prefs.LIGHT);
             u.setGravity(Gravity.END);
@@ -154,6 +162,7 @@ public class ContiActivity extends Base {
         final boolean nuovo = esistente == null;
         inModifica = nuovo ? new Conto(null, "⏳", "", oggi.plusDays(7), false, true, oggi)
                 : new Conto(esistente.id, esistente.emoji, esistente.nome, esistente.data, esistente.ogniAnno, esistente.blocco, esistente.creato);
+        if (!nuovo) { inModifica.ora = esistente.ora; inModifica.minuto = esistente.minuto; }
         emojiScelta = !nuovo;
 
         scroll.removeAllViews();
@@ -183,7 +192,8 @@ public class ContiActivity extends Base {
         Runnable aggiorna = () -> {
             cerchio.cambia(inModifica);
             LocalDate o = LocalDate.now();
-            quanto.setText(Conto.quando(inModifica.giorni(o)) + "\n" + Conto.giorno(inModifica.prossima(o), o));
+            quanto.setText(Conto.quando(inModifica.giorni(o)) + "\n" + Conto.giorno(inModifica.prossima(o), o)
+                    + (inModifica.ora < 0 ? "" : " · " + inModifica.orario()));
         };
 
         // nome
@@ -202,50 +212,82 @@ public class ContiActivity extends Base {
         });
         col.addView(nome);
 
-        // emoji: una griglia da toccare (niente tastiera), e una parola per cercarne una ("natale" → 🎄)
+        // emoji: si cerca con una parola, in italiano o in inglese; senza ricerca, le ultime usate e una scelta
         col.addView(etichetta("emoji"));
+        EditText cerca = campo("cerca: natale, aereo, mare, party…");
+        cerca.setSingleLine(true);
+        cerca.setTextSize(Prefs.ts(16));
+        col.addView(cerca);
+        TextView vuoto = text("", 13, Prefs.DIM, Prefs.LIGHT);
+        vuoto.setPadding(dp(4), dp(8), 0, dp(4));
+        vuoto.setVisibility(View.GONE);
+        col.addView(vuoto);
         LinearLayout griglia = new LinearLayout(this);
         griglia.setOrientation(LinearLayout.VERTICAL);
+        col.addView(griglia);
         final java.util.List<TextView> celle = new java.util.ArrayList<>();
         Runnable segna = () -> {
             for (TextView t : celle) t.setBackground(t.getText().toString().equals(inModifica.emoji) ? anello() : null);
         };
-        LinearLayout fila = null;
-        for (int i = 0; i < EMOJI.length; i++) {
-            if (i % 7 == 0) {
-                fila = new LinearLayout(this);
-                fila.setOrientation(LinearLayout.HORIZONTAL);
-                griglia.addView(fila);
+        java.util.function.BiConsumer<String, java.util.List<String>> mostra = (titolo, lista) -> {
+            if (titolo != null) {
+                TextView tt = text(titolo, 12, Prefs.DIM, Prefs.LIGHT);
+                tt.setPadding(dp(4), dp(10), 0, dp(2));
+                griglia.addView(tt);
             }
-            String e = EMOJI[i];
-            TextView t = text(e, 25, Prefs.FG, Prefs.LIGHT);
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(0, dp(7), 0, dp(7));
-            t.setOnClickListener(v -> { inModifica.emoji = e; emojiScelta = true; segna.run(); aggiorna.run(); });
-            celle.add(t);
-            fila.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        }
-        col.addView(griglia);
-        EditText cerca = campo("oppure scrivi una parola o incolla un'emoji");
-        cerca.setSingleLine(true);
-        cerca.setTextSize(Prefs.ts(15));
+            LinearLayout fila = null;
+            for (int i = 0; i < lista.size(); i++) {
+                if (i % 7 == 0) {
+                    fila = new LinearLayout(this);
+                    fila.setOrientation(LinearLayout.HORIZONTAL);
+                    griglia.addView(fila);
+                }
+                String e = lista.get(i);
+                TextView t = text(e, 25, Prefs.FG, Prefs.LIGHT);
+                t.setGravity(Gravity.CENTER);
+                t.setPadding(0, dp(7), 0, dp(7));
+                t.setOnClickListener(v -> { inModifica.emoji = e; emojiScelta = true; segna.run(); aggiorna.run(); });
+                celle.add(t);
+                fila.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            }
+            // l'ultima fila incompleta: celle vuote, così le emoji restano in colonna
+            if (fila != null) for (int k = lista.size() % 7; k > 0 && k < 7; k++) fila.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        };
+        Runnable predefinite = () -> {
+            griglia.removeAllViews();
+            celle.clear();
+            vuoto.setVisibility(View.GONE);
+            java.util.List<String> recenti = recenti();
+            if (!recenti.isEmpty()) mostra.accept("usate di recente", recenti);
+            mostra.accept(recenti.isEmpty() ? null : "altre", java.util.Arrays.asList(EMOJI));
+            segna.run();
+        };
+        predefinite.run();
         cerca.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void afterTextChanged(Editable e) {
-                String x = e.toString().trim();
-                if (x.isEmpty()) return;
-                String trovata = Conto.haEmoji(x) ? x : Conto.emojiDi(x);
-                if (trovata == null) return;
-                if (trovata.length() > 12) trovata = trovata.substring(0, 12);
-                inModifica.emoji = trovata;
-                emojiScelta = true;
+                String q = e.toString().trim();
+                if (q.isEmpty()) { predefinite.run(); return; }
+                griglia.removeAllViews();
+                celle.clear();
+                java.util.List<String> trovate;
+                if (Conto.haEmoji(q)) {
+                    // un'emoji incollata o scritta con la tastiera: è quella
+                    String x = q.length() > 12 ? q.substring(0, 12) : q;
+                    trovate = java.util.Collections.singletonList(x);
+                    inModifica.emoji = x;
+                    emojiScelta = true;
+                    aggiorna.run();
+                } else {
+                    trovate = EmojiCerca.cerca(dati(), q, 42);
+                }
+                vuoto.setText(trovate.isEmpty() ? "Nessuna emoji per «" + q + "». Prova con un'altra parola, anche in inglese." : "");
+                vuoto.setVisibility(trovate.isEmpty() ? View.VISIBLE : View.GONE);
+                mostra.accept(null, trovate);
                 segna.run();
-                aggiorna.run();
             }
         });
-        col.addView(cerca);
-        segna.run();
 
         // data
         col.addView(etichetta("giorno"));
@@ -263,6 +305,30 @@ public class ContiActivity extends Base {
         });
         col.addView(data);
 
+        // ora: facoltativa ("tutto il giorno" se non c'è)
+        col.addView(etichetta("ora"));
+        TextView ora = button("", null);
+        Runnable scriviOra = () -> ora.setText((inModifica.ora < 0 ? "tutto il giorno" : "alle " + inModifica.orario()) + "  ›");
+        scriviOra.run();
+        ora.setOnClickListener(v -> {
+            int h = inModifica.ora < 0 ? 9 : inModifica.ora, m = inModifica.ora < 0 ? 0 : inModifica.minuto;
+            android.app.TimePickerDialog t = new android.app.TimePickerDialog(this, android.R.style.Theme_Material_Dialog_Alert,
+                    (picker, hh, mm) -> {
+                        inModifica.ora = hh;
+                        inModifica.minuto = mm;
+                        scriviOra.run();
+                        aggiorna.run();
+                    }, h, m, true);
+            t.setButton(android.content.DialogInterface.BUTTON_NEUTRAL, "Tutto il giorno", (d, w) -> {
+                inModifica.ora = -1;
+                inModifica.minuto = 0;
+                scriviOra.run();
+                aggiorna.run();
+            });
+            t.show();
+        });
+        col.addView(ora);
+
         col.addView(space(6));
         Switch anno = interruttore("Ogni anno (compleanni, anniversari, feste)", inModifica.ogniAnno);
         anno.setOnCheckedChangeListener((sw, on) -> { inModifica.ogniAnno = on; aggiorna.run(); });
@@ -275,6 +341,7 @@ public class ContiActivity extends Base {
         col.addView(button("Salva", v -> {
             if (inModifica.nome.isEmpty()) inModifica.nome = "Conto alla rovescia";
             Conti.metti(this, inModifica);
+            ricorda(inModifica.emoji);
             nascondiTastiera(nome);
             elenco();
         }));
@@ -303,6 +370,35 @@ public class ContiActivity extends Base {
         t.setLetterSpacing(0.12f);
         t.setPadding(dp(4), dp(14), 0, dp(4));
         return t;
+    }
+
+    private static java.util.List<EmojiCerca.Riga> dati;
+
+    /** Le emoji con le loro parole (file emoji.txt), lette una volta sola. */
+    private java.util.List<EmojiCerca.Riga> dati() {
+        if (dati == null) {
+            try (java.io.Reader r = new java.io.InputStreamReader(getAssets().open("emoji.txt"), java.nio.charset.StandardCharsets.UTF_8)) {
+                dati = EmojiCerca.leggi(r);
+            } catch (Exception e) {
+                dati = new java.util.ArrayList<>();
+            }
+        }
+        return dati;
+    }
+
+    private java.util.List<String> recenti() {
+        String s = Prefs.sp(this).getString("contiEmoji", "").trim();
+        java.util.List<String> l = new java.util.ArrayList<>();
+        if (!s.isEmpty()) for (String e : s.split(" ")) if (!e.isEmpty()) l.add(e);
+        return l;
+    }
+
+    private void ricorda(String emoji) {
+        java.util.List<String> l = recenti();
+        l.remove(emoji);
+        l.add(0, emoji);
+        while (l.size() > 7) l.remove(l.size() - 1);
+        Prefs.sp(this).edit().putString("contiEmoji", String.join(" ", l)).apply();
     }
 
     private android.graphics.drawable.GradientDrawable anello() {

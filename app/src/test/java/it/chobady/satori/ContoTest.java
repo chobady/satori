@@ -57,7 +57,7 @@ public class ContoTest {
         assertEquals("7g", c.breve(OGGI.atTime(10, 0)));
         Conto d = new Conto(null, "", "Domani", LocalDate.of(2026, 12, 19), false, true, OGGI);
         assertEquals("8h", d.breve(OGGI.atTime(16, 0)));
-        assertEquals("1h", d.breve(OGGI.atTime(23, 30)));
+        assertEquals("30m", d.breve(OGGI.atTime(23, 30)));
         assertEquals("2g", new Conto(null, "", "x", LocalDate.of(2026, 12, 20), false, true, OGGI).breve(OGGI.atTime(9, 0)));
         assertEquals("oggi", new Conto(null, "", "x", OGGI, false, true, OGGI).breve(OGGI.atTime(9, 0)));
         // una parola al posto dell'emoji (tastiera senza emoji): diventa l'emoji giusta
@@ -67,6 +67,62 @@ public class ContoTest {
         assertEquals("🦄", new Conto(null, "🦄", "x", OGGI, false, true, OGGI).emoji);
         assertTrue(Conto.haEmoji("❤️"));
         assertFalse(Conto.haEmoji("natale"));
+    }
+
+    @Test public void conLOra() {
+        Conto c = new Conto(null, "", "Volo", LocalDate.of(2026, 12, 19), false, true, OGGI);
+        c.ora = 7; c.minuto = 30;
+        assertEquals("16h", c.breve(OGGI.atTime(15, 45)));
+        assertEquals("45m", c.breve(LocalDate.of(2026, 12, 19).atTime(6, 45)));
+        assertEquals("oggi", c.breve(LocalDate.of(2026, 12, 19).atTime(9, 0)));
+        assertEquals("Volo è domani, sabato 19 dicembre alle 7:30.", c.frase(OGGI));
+        Conto r = Conto.daRiga(c.riga());
+        assertEquals(7, r.ora);
+        assertEquals(30, r.minuto);
+        assertEquals(-1, Conto.daRiga("a\u001f🎄\u001fNatale\u001f2026-12-25\u001f1\u001f1\u001f2026-01-01").ora);
+        Conto.Orario o = Conto.trovaOra("volo il 3 gennaio alle 7 e 30");
+        assertEquals(7, o.ora);
+        assertEquals(30, o.minuto);
+        assertEquals("volo il 3 gennaio", o.resto);
+        assertEquals(18, Conto.trovaOra("cena alle sei di sera").ora);
+        assertEquals(12, Conto.trovaOra("pranzo a mezzogiorno").ora);
+        assertEquals(19, Conto.trovaOra("london at 7 pm").ora);
+        assertNull(Conto.trovaOra("conta i giorni che mancano alle vacanze"));
+        Voce.Comando v = Voce.capisci("conto alla rovescia per il volo il 3 gennaio alle 7 e 30");
+        assertEquals(Voce.Tipo.CONTO, v.tipo);
+        assertEquals("Volo", v.testo);
+        assertEquals("2027-01-03", v.data);
+        assertEquals(7, v.ora);
+        assertEquals(30, v.minuti);
+        v = VoceEn.capisci("countdown to the concert on january 10 at 9 pm");
+        assertEquals(Voce.Tipo.CONTO, v.tipo);
+        assertEquals("Concert", v.testo);
+        assertEquals(21, v.ora);
+        assertEquals(-1, Voce.capisci("conto alla rovescia per Londra il 3 gennaio").ora);
+    }
+
+    @Test public void cercaEmoji() throws Exception {
+        java.util.List<EmojiCerca.Riga> d;
+        try (java.io.Reader r = new java.io.InputStreamReader(new java.io.FileInputStream(trovaFile("app/src/main/assets/emoji.txt")), "UTF-8")) {
+            d = EmojiCerca.leggi(r);
+        }
+        assertTrue(d.size() > 1500);
+        assertEquals("✈️", EmojiCerca.cerca(d, "aereo", 10).get(0));
+        assertEquals("🎂", EmojiCerca.cerca(d, "compleanno", 10).get(0));
+        assertEquals("🎁", EmojiCerca.cerca(d, "regalo", 10).get(0));
+        assertEquals("🇮🇹", EmojiCerca.cerca(d, "italia", 10).get(0));
+        assertTrue(EmojiCerca.cerca(d, "natale", 10).contains("🎄"));
+        assertTrue(EmojiCerca.cerca(d, "birthday", 10).contains("🎂"));
+        assertTrue(EmojiCerca.cerca(d, "palloncini", 10).contains("🎈"));
+        assertTrue(EmojiCerca.cerca(d, "zzzzqqq", 10).isEmpty());
+    }
+
+    private static java.io.File trovaFile(String p) {
+        for (String base : new String[]{"", "../", "/home/claude/satori/"}) {
+            java.io.File f = new java.io.File(base + p);
+            if (f.exists()) return f;
+        }
+        return new java.io.File(p);
     }
 
     @Test public void ordine() {

@@ -193,13 +193,24 @@ public class LockActivity extends Base {
         super.onResume();
         NotifService.addListener(refresher);
         render();
+        root.removeCallbacks(ticConti);
+        root.postDelayed(ticConti, 60_000);
         // pomodoro in corso: torna lo schermo nero (se non l'hai chiuso tu)
         if (Pomodoro.endsAt(this) > System.currentTimeMillis()) SchermoNeroActivity.apri(this);
     }
 
+    /** Ogni minuto i conti alla rovescia ("8h", "45m") si aggiornano. */
+    private final Runnable ticConti = new Runnable() {
+        @Override public void run() {
+            if (contiBox != null && contiBox.getVisibility() == View.VISIBLE) renderConti();
+            if (root != null) root.postDelayed(this, 60_000);
+        }
+    };
+
     @Override
     protected void onPause() {
         super.onPause();
+        if (root != null) root.removeCallbacks(ticConti);
         NotifService.removeListener(refresher);
     }
 

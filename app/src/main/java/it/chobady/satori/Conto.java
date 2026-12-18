@@ -24,6 +24,7 @@ final class Conto {
     boolean ogniAnno;      // compleanni, anniversari, feste
     boolean blocco = true; // si vede sulla schermata di blocco
     LocalDate creato;      // da quando conta (per l'anello che si riempie)
+    int ora = -1, minuto;  // a che ora (-1: tutto il giorno)
 
     Conto(String id, String emoji, String nome, LocalDate data, boolean ogniAnno, boolean blocco, LocalDate creato) {
         this.id = id == null || id.isEmpty() ? UUID.randomUUID().toString().substring(0, 8) : id;
@@ -100,13 +101,27 @@ final class Conto {
         return "tra " + g + " giorni";
     }
 
-    /** Per la schermata di blocco: "7g", nelle ultime 24 ore "8h", il giorno stesso "oggi". */
+    /** Il momento esatto della prossima volta: il giorno all'ora scelta, o a mezzanotte se è "tutto il giorno". */
+    java.time.LocalDateTime momento(LocalDate oggi) {
+        LocalDate d = prossima(oggi);
+        return ora < 0 ? d.atStartOfDay() : d.atTime(ora, minuto);
+    }
+
+    /** "18:30", o "" se è tutto il giorno. */
+    String orario() { return ora < 0 ? "" : String.format(Locale.ROOT, "%d:%02d", ora, minuto); }
+
+    /**
+     * Per la schermata di blocco: "7g"; nelle ultime 24 ore "8h"; nell'ultima ora "45m";
+     * il giorno stesso "oggi" (con l'ora: fino a quell'ora si contano ore e minuti).
+     */
     String breve(java.time.LocalDateTime adesso) {
         LocalDate oggi = adesso.toLocalDate();
         long g = giorni(oggi);
-        if (g <= 0) return g == 0 ? "oggi" : (-g) + "g fa";
-        long minuti = java.time.Duration.between(adesso, prossima(oggi).atStartOfDay()).toMinutes();
-        if (minuti < 24 * 60) return Math.max(1, (minuti + 59) / 60) + "h";
+        if (g < 0) return (-g) + "g fa";
+        long minuti = java.time.Duration.between(adesso, momento(oggi)).toMinutes();
+        if (g == 0 && (ora < 0 || minuti <= 0)) return "oggi";
+        if (minuti < 60) return Math.max(1, minuti) + "m";
+        if (minuti < 24 * 60) return (minuti + 59) / 60 + "h";
         return g + "g";
     }
 
@@ -124,9 +139,10 @@ final class Conto {
         long g = giorni(oggi);
         LocalDate d = prossima(oggi);
         String n = nome.isEmpty() ? "Il giorno" : nome;
-        if (g == 0) return n + " è oggi!";
+        String alle = ora < 0 ? "" : " alle " + orario();
+        if (g == 0) return n + " è oggi" + alle + "!";
         if (g < 0) return n + " era " + quando(g) + ".";
-        return n + " è " + quando(g) + ", " + giorno(d, oggi) + ".";
+        return n + " è " + quando(g) + ", " + giorno(d, oggi) + alle + ".";
     }
 
     // ------------------------------------------------------------------ ordine
@@ -146,14 +162,21 @@ final class Conto {
 
     String riga() {
         return id + CAMPO + emoji.replace(CAMPO, ' ').replace('\n', ' ') + CAMPO + nome.replace(CAMPO, ' ').replace('\n', ' ')
-                + CAMPO + data + CAMPO + (ogniAnno ? 1 : 0) + CAMPO + (blocco ? 1 : 0) + CAMPO + creato;
+                + CAMPO + data + CAMPO + (ogniAnno ? 1 : 0) + CAMPO + (blocco ? 1 : 0) + CAMPO + creato
+                + CAMPO + (ora < 0 ? "" : String.format(Locale.ROOT, "%02d:%02d", ora, minuto));
     }
 
     static Conto daRiga(String r) {
         try {
             String[] p = r.split(String.valueOf(CAMPO), -1);
             if (p.length < 7) return null;
-            return new Conto(p[0], p[1], p[2], LocalDate.parse(p[3]), p[4].equals("1"), p[5].equals("1"), LocalDate.parse(p[6]));
+            Conto c = new Conto(p[0], p[1], p[2], LocalDate.parse(p[3]), p[4].equals("1"), p[5].equals("1"), LocalDate.parse(p[6]));
+            if (p.length >= 8 && p[7].matches("\\d{1,2}:\\d{2}")) {
+                String[] hm = p[7].split(":");
+                c.ora = Integer.parseInt(hm[0]);
+                c.minuto = Integer.parseInt(hm[1]);
+            }
+            return c;
         } catch (Exception e) {
             return null;
         }
@@ -402,6 +425,40 @@ final class Conto {
                 if (i + 1 < w.length && (w[i + 1].equals("prossimo") || w[i + 1].equals("prossima"))) a = i + 1;
                 if (i >= 1 && (w[i - 1].equals("prossimo") || w[i - 1].equals("prossima"))) da = i - 1;
                 return new Trovata(d, togli(w, da, a), false);
+            }
+        }
+        return null;
+    }
+
+    /** Un'ora trovata in una frase ("alle 7 e 30", "alle sei di sera", "a mezzogiorno", "at 7 pm") e il resto. */
+    static final class Orario {
+        final int ora, minuto;
+        final String resto;
+        Orario(int ora, int minuto, String resto) { this.ora = ora; this.minuto = minuto; this.resto = resto; }
+    }
+
+    static Orario trovaOra(String s) {
+        String[] w = s.trim().split(" +");
+        for (int i = 0; i < w.length; i++) {
+            String x = w[i];
+            boolean it = x.equals("alle") || x.equals("all") || x.equals("alla") || x.equals("ore") || x.equals("a")
+                    || (x.equals("le") && i > 0 && w[i - 1].equals("per"));
+            boolean en = x.equals("at");
+            if (!it && !en) continue;
+            int da = i;
+            if (x.equals("le")) da = i - 1;
+            int inizio = i + 1;
+            if (inizio < w.length && w[inizio].equals("ore")) inizio++;
+            for (int k = Math.min(w.length, inizio + 6); k > inizio; k--) {
+                String pezzo = String.join(" ", java.util.Arrays.copyOfRange(w, inizio, k));
+                if (x.equals("a") && !pezzo.equals("mezzogiorno") && !pezzo.equals("mezzanotte")) continue;
+                int[] hm = it ? Voce.orario(pezzo) : null;
+                if (hm == null) hm = VoceEn.orario(pezzo);
+                if (hm == null || hm[0] < 0 || hm[0] > 23 || hm[1] < 0 || hm[1] > 59) continue;
+                StringBuilder r = new StringBuilder();
+                for (int j = 0; j < da; j++) r.append(w[j]).append(' ');
+                for (int j = k; j < w.length; j++) r.append(w[j]).append(' ');
+                return new Orario(hm[0], hm[1], r.toString().trim());
             }
         }
         return null;

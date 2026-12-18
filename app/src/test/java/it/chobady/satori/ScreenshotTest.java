@@ -98,7 +98,9 @@ public class ScreenshotTest {
         java.util.List<Conto> conti = new java.util.ArrayList<>();
         conti.add(new Conto("t1", "✈️", "Londra", og.plusDays(16), false, true, og.minusDays(20)));
         conti.add(new Conto("t2", "🎂", "Mamma", og.plusDays(84), true, true, og.minusDays(200)));
-        conti.add(new Conto("t3", "🎵", "Concerto", og.plusDays(3), false, true, og.minusDays(40)));
+        Conto volo = new Conto("t3", "🎵", "Concerto", og.plusDays(1), false, true, og.minusDays(40));
+        volo.ora = 21; volo.minuto = 0;
+        conti.add(volo);
         conti.add(new Conto("t4", "🎄", "Natale", og.plusDays(7), true, true, og.minusDays(300)));
         conti.add(new Conto("t5", "📚", "Esame", og.minusDays(4), false, true, og.minusDays(60)));
         c.getSharedPreferences("satori", Context.MODE_PRIVATE).edit().putString("conti", Conto.testo(conti)).commit();
@@ -268,5 +270,24 @@ public class ScreenshotTest {
         Intent i = new Intent(RuntimeEnvironment.getApplication(), ContiActivity.class).putExtra(ContiActivity.EXTRA_NUOVO, true);
         Activity a = Robolectric.buildActivity(ContiActivity.class, i).setup().get();
         shot(a, "conti-nuovo");
+        // la ricerca delle emoji con una parola
+        android.widget.EditText cerca = trovaCampo(a.getWindow().getDecorView(), "cerca");
+        if (cerca != null) {
+            cerca.setText("mare");
+            shot(a, "conti-cerca");
+        }
+    }
+
+    private static android.widget.EditText trovaCampo(View v, String hint) {
+        if (v instanceof android.widget.EditText && ((android.widget.EditText) v).getHint() != null
+                && ((android.widget.EditText) v).getHint().toString().startsWith(hint)) return (android.widget.EditText) v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.widget.EditText e = trovaCampo(g.getChildAt(i), hint);
+                if (e != null) return e;
+            }
+        }
+        return null;
     }
 }

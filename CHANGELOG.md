@@ -2,6 +2,11 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.24.0
+- **Conti alla rovescia con l'ora**, non solo il giorno (facoltativa: «tutto il giorno» se non la metti). Nelle ultime 24 ore si contano le ore fino a quell'ora («8h»), nell'ultima ora i minuti («45m»). Anche a voce: «conto alla rovescia per il volo il 3 gennaio alle 7 e 30», «countdown to the concert on January 10 at 9 pm».
+- **Cerca le emoji con una parola**, in italiano o in inglese, tra quasi 1900 emoji (parole di Unicode CLDR): «mare», «aereo», «regalo», «palloncini», «party», «italia»… Escono tutte quelle adatte, da toccare. Senza ricerca: le ultime usate e una scelta pronta.
+- Schermata di blocco: i conti alla rovescia si aggiornano ogni minuto.
+
 ## 1.23.0
 - Conti alla rovescia sulla schermata di blocco: sotto l'orologio, piccoli e senza capsula di vetro. Per ognuno l'emoji colorata nel suo anello sottile e solo quanto manca: «7g», nelle ultime 24 ore «8h», poi «oggi».
 - Emoji dei conti alla rovescia: una griglia da toccare (non serve la tastiera delle emoji), e un campo dove scrivere una parola («natale» → 🎄) o incollare un'emoji. Se al posto dell'emoji era finita una parola, viene sostituita dall'emoji giusta.

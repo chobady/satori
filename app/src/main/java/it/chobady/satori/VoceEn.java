@@ -109,6 +109,8 @@ final class VoceEn {
         for (String x : new String[]{" every year", " each year", " yearly"}) {
             if (r.endsWith(x)) { r = r.substring(0, r.length() - x.length()).trim(); ogniAnno = true; }
         }
+        Conto.Orario oraDetta = Conto.trovaOra(r);
+        if (oraDetta != null) r = oraDetta.resto;
         java.time.LocalDate quando;
         String nome;
         Conto.Trovata d = Conto.trova(r, oggi);
@@ -124,6 +126,7 @@ final class VoceEn {
         c.testo = Conto.bello(nome);
         c.data = quando.toString();
         c.ogniAnno = ogniAnno;
+        if (oraDetta != null) { c.ora = oraDetta.ora; c.minuti = oraDetta.minuto; }
         return c;
     }
 
