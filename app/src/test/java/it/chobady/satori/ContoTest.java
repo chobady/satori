@@ -52,6 +52,23 @@ public class ContoTest {
         assertEquals("Londra è tra 16 giorni, domenica 3 gennaio.", c.frase(OGGI));
     }
 
+    @Test public void breveEEmoji() {
+        Conto c = new Conto(null, "", "Londra", LocalDate.of(2026, 12, 25), false, true, OGGI);
+        assertEquals("7g", c.breve(OGGI.atTime(10, 0)));
+        Conto d = new Conto(null, "", "Domani", LocalDate.of(2026, 12, 19), false, true, OGGI);
+        assertEquals("8h", d.breve(OGGI.atTime(16, 0)));
+        assertEquals("1h", d.breve(OGGI.atTime(23, 30)));
+        assertEquals("2g", new Conto(null, "", "x", LocalDate.of(2026, 12, 20), false, true, OGGI).breve(OGGI.atTime(9, 0)));
+        assertEquals("oggi", new Conto(null, "", "x", OGGI, false, true, OGGI).breve(OGGI.atTime(9, 0)));
+        // una parola al posto dell'emoji (tastiera senza emoji): diventa l'emoji giusta
+        assertEquals("🎄", new Conto(null, "natale", "Vacanze", OGGI, false, true, OGGI).emoji);
+        assertEquals("🎄", Conto.daRiga("a\u001fnatale\u001fNatale\u001f2026-12-25\u001f1\u001f1\u001f2026-01-01").emoji);
+        assertEquals("✈️", new Conto(null, "boh", "Viaggio", OGGI, false, true, OGGI).emoji);
+        assertEquals("🦄", new Conto(null, "🦄", "x", OGGI, false, true, OGGI).emoji);
+        assertTrue(Conto.haEmoji("❤️"));
+        assertFalse(Conto.haEmoji("natale"));
+    }
+
     @Test public void ordine() {
         List<Conto> l = new ArrayList<>();
         l.add(new Conto("a", "", "Lontano", LocalDate.of(2027, 6, 1), false, true, OGGI));

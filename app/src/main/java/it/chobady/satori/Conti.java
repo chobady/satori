@@ -127,7 +127,7 @@ final class Conti {
             p.setTypeface(Prefs.LIGHT);
             p.setColor(Prefs.FG);
             if (soloEmoji) {
-                p.setTextSize(s * (vetro ? 0.46f : 0.4f));
+                p.setTextSize(s * (vetro ? 0.54f : 0.4f));
                 Paint.FontMetrics fm = p.getFontMetrics();
                 c.drawText(conto.emoji, cx, cy - (fm.ascent + fm.descent) / 2, p);
                 return;

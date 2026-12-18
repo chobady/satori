@@ -2,6 +2,10 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.23.0
+- Conti alla rovescia sulla schermata di blocco: sotto l'orologio, piccoli e senza capsula di vetro. Per ognuno l'emoji colorata nel suo anello sottile e solo quanto manca: «7g», nelle ultime 24 ore «8h», poi «oggi».
+- Emoji dei conti alla rovescia: una griglia da toccare (non serve la tastiera delle emoji), e un campo dove scrivere una parola («natale» → 🎄) o incollare un'emoji. Se al posto dell'emoji era finita una parola, viene sostituita dall'emoji giusta.
+
 ## 1.22.0
 - **Conti alla rovescia in una capsula di vetro, in cima alla schermata di blocco**: per ognuno l'emoji colorata dentro il suo anello e i giorni («tra 35 giorni» se è uno solo, «16g» se sono di più), senza nomi. Tocca un'emoji per vedere nome e data per qualche secondo; tienila premuta per cambiarli.
 - **Nuovo carattere: Inter**, il più simile a quello dell'iPhone (San Francisco non si può usare fuori dai dispositivi Apple). Per i testi grandi usa la versione "display", come fa l'iPhone. Si torna a quello di Android da Impostazioni › Telefono › aspetto.

@@ -27,12 +27,35 @@ final class Conto {
 
     Conto(String id, String emoji, String nome, LocalDate data, boolean ogniAnno, boolean blocco, LocalDate creato) {
         this.id = id == null || id.isEmpty() ? UUID.randomUUID().toString().substring(0, 8) : id;
-        this.emoji = emoji == null || emoji.trim().isEmpty() ? emojiPer(nome) : emoji.trim();
+        this.emoji = sistemaEmoji(emoji, nome);
         this.nome = nome == null ? "" : nome.trim();
         this.data = data;
         this.ogniAnno = ogniAnno;
         this.blocco = blocco;
         this.creato = creato == null ? LocalDate.now() : creato;
+    }
+
+    /** Un'emoji vera: se al suo posto c'è una parola ("natale"), cerca l'emoji di quella parola, poi quella del nome. */
+    static String sistemaEmoji(String e, String nome) {
+        String x = e == null ? "" : e.trim();
+        if (haEmoji(x)) return x;
+        if (!x.isEmpty()) {
+            String daParola = emojiDi(x);
+            if (daParola != null) return daParola;
+        }
+        return emojiPer(nome);
+    }
+
+    /** C'è almeno un'emoji (o un simbolo colorato) nel testo? */
+    static boolean haEmoji(String s) {
+        if (s == null) return false;
+        for (int i = 0; i < s.length(); ) {
+            int cp = s.codePointAt(i);
+            i += Character.charCount(cp);
+            if ((cp >= 0x1F000 && cp <= 0x1FAFF) || (cp >= 0x2600 && cp <= 0x27BF) || (cp >= 0x2300 && cp <= 0x23FF)
+                    || (cp >= 0x2B05 && cp <= 0x2B55) || (cp >= 0x2190 && cp <= 0x21FF) || cp == 0x2764 || cp == 0x00A9 || cp == 0x00AE) return true;
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ giorni
@@ -75,6 +98,16 @@ final class Conto {
         if (g == -1) return "ieri";
         if (g < 0) return (-g) + " giorni fa";
         return "tra " + g + " giorni";
+    }
+
+    /** Per la schermata di blocco: "7g", nelle ultime 24 ore "8h", il giorno stesso "oggi". */
+    String breve(java.time.LocalDateTime adesso) {
+        LocalDate oggi = adesso.toLocalDate();
+        long g = giorni(oggi);
+        if (g <= 0) return g == 0 ? "oggi" : (-g) + "g fa";
+        long minuti = java.time.Duration.between(adesso, prossima(oggi).atStartOfDay()).toMinutes();
+        if (minuti < 24 * 60) return Math.max(1, (minuti + 59) / 60) + "h";
+        return g + "g";
     }
 
     /** "sabato 3 gennaio" (con l'anno se non è quest'anno o il prossimo entro pochi mesi). */
@@ -158,11 +191,33 @@ final class Conto {
             {"primavera", "🌸"}, {"autunno", "🍂"}, {"londra", "🇬🇧"}, {"parigi", "🇫🇷"}, {"new york", "🗽"},
             {"giappone", "🗾"}, {"tokyo", "🗾"}, {"spagna", "🇪🇸"}, {"barcellona", "🇪🇸"}, {"madrid", "🇪🇸"}};
 
+    private static final String[][] PAROLE = {
+            {"regal", "🎁"}, {"amore", "❤️"}, {"cuore", "❤️"}, {"gita", "🚗"}, {"macchina", "🚗"}, {"auto", "🚗"}, {"treno", "🚆"},
+            {"nave", "🛳️"}, {"crociera", "🛳️"}, {"musica", "🎵"}, {"calcio", "⚽"}, {"tennis", "🎾"}, {"basket", "🏀"},
+            {"corsa", "🏃"}, {"mamma", "👩"}, {"papa", "👨"}, {"nonna", "👵"}, {"nonno", "👴"}, {"bimb", "👶"}, {"sole", "☀️"},
+            {"luna", "🌙"}, {"stella", "⭐"}, {"fiore", "🌸"}, {"albero", "🎄"}, {"torta", "🎂"}, {"babbo", "🎅"}, {"pupazzo", "⛄"},
+            {"fuochi", "🎆"}, {"uovo", "🥚"}, {"zucca", "🎃"}, {"anello", "💍"}, {"sposi", "💒"}, {"chiesa", "⛪"}, {"soldi", "💰"},
+            {"stipendio", "💰"}, {"valigia", "🧳"}, {"isola", "🏝️"}, {"campeggio", "🏕️"}, {"sushi", "🍣"}, {"vino", "🍷"},
+            {"birra", "🍺"}, {"caffe", "☕"}, {"cavallo", "🐴"}, {"gioco", "🎮"}, {"videogioc", "🎮"}, {"chitarra", "🎸"},
+            {"foto", "📷"}, {"bici", "🚲"}, {"moto", "🏍️"}, {"orologio", "⏰"}, {"tempo", "⏳"}, {"clessidra", "⏳"},
+            {"razzo", "🚀"}, {"spazio", "🚀"}, {"pianeta", "🪐"}, {"mondo", "🌍"}, {"terra", "🌍"}, {"tramonto", "🌅"},
+            {"pioggia", "🌧️"}, {"fuoco", "🔥"}, {"stelle", "✨"}, {"magia", "✨"}, {"coppa", "🏆"}, {"vittoria", "🏆"},
+            {"medaglia", "🏅"}, {"ballo", "💃"}, {"discoteca", "🪩"}, {"dentista", "🦷"}, {"dottor", "🩺"}, {"ospedale", "🏥"},
+            {"bambola", "🧸"}, {"orsetto", "🧸"}, {"palloncin", "🎈"}, {"party", "🥳"}, {"brindisi", "🥂"}, {"champagne", "🍾"}};
+
+    /** L'emoji di una parola detta o scritta ("natale" → 🎄), o null. */
+    static String emojiDi(String parola) {
+        String n = Voce.norm(parola);
+        if (n.isEmpty()) return null;
+        for (String[] e : EMOJI) if ((" " + n).contains(" " + e[0])) return e[1];
+        for (String[] e : PAROLE) if ((" " + n).contains(" " + e[0])) return e[1];
+        return null;
+    }
+
     /** Un'emoji adatta al nome ("Compleanno di mamma" → 🎂); ⏳ se non c'è niente di meglio. */
     static String emojiPer(String nome) {
-        String n = Voce.norm(nome);
-        for (String[] e : EMOJI) if ((" " + n).contains(" " + e[0])) return e[1];
-        return "⏳";
+        String e = emojiDi(nome == null ? "" : nome);
+        return e == null ? "⏳" : e;
     }
 
     // ------------------------------------------------------------------ feste

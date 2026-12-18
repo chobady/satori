@@ -29,8 +29,14 @@ public class ContiActivity extends Base {
 
     static final String EXTRA_NUOVO = "nuovo";
 
-    private static final String[] EMOJI = {"✈️", "🏖️", "🎂", "🎄", "🎉", "💍", "❤️", "🎓", "📚", "🎵", "⚽", "🏔️",
-            "🏠", "📦", "💼", "🧳", "🎬", "🍕", "🐶", "👶", "🌴", "🎆", "🎃", "🐣", "🏁", "💪", "🌸", "⭐", "⏳"};
+    private static final String[] EMOJI = {
+            "✈️", "🧳", "🏖️", "🏝️", "🏔️", "⛷️", "🚗",
+            "🎂", "🎁", "🎉", "🥳", "🎈", "💍", "❤️",
+            "🎄", "🎅", "🎆", "🐣", "🎃", "🌸", "☀️",
+            "🎓", "📚", "💼", "🏠", "📦", "💰", "🦷",
+            "🎵", "🎸", "🎬", "🎭", "⚽", "🏆", "🏃",
+            "🍕", "🍣", "🍷", "☕", "🐶", "🐱", "👶",
+            "⭐", "🌙", "🔥", "🚀", "🌍", "⏳", "🏁"};
 
     private ScrollView scroll;
 
@@ -196,35 +202,50 @@ public class ContiActivity extends Base {
         });
         col.addView(nome);
 
-        // emoji
+        // emoji: una griglia da toccare (niente tastiera), e una parola per cercarne una ("natale" → 🎄)
         col.addView(etichetta("emoji"));
-        HorizontalScrollView hs = new HorizontalScrollView(this);
-        hs.setHorizontalScrollBarEnabled(false);
-        LinearLayout fila = new LinearLayout(this);
-        fila.setOrientation(LinearLayout.HORIZONTAL);
-        for (String e : EMOJI) {
-            TextView t = text(e, 26, Prefs.FG, Prefs.LIGHT);
-            t.setPadding(dp(8), dp(6), dp(8), dp(6));
-            t.setOnClickListener(v -> { inModifica.emoji = e; emojiScelta = true; aggiorna.run(); });
-            fila.addView(t);
+        LinearLayout griglia = new LinearLayout(this);
+        griglia.setOrientation(LinearLayout.VERTICAL);
+        final java.util.List<TextView> celle = new java.util.ArrayList<>();
+        Runnable segna = () -> {
+            for (TextView t : celle) t.setBackground(t.getText().toString().equals(inModifica.emoji) ? anello() : null);
+        };
+        LinearLayout fila = null;
+        for (int i = 0; i < EMOJI.length; i++) {
+            if (i % 7 == 0) {
+                fila = new LinearLayout(this);
+                fila.setOrientation(LinearLayout.HORIZONTAL);
+                griglia.addView(fila);
+            }
+            String e = EMOJI[i];
+            TextView t = text(e, 25, Prefs.FG, Prefs.LIGHT);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, dp(7), 0, dp(7));
+            t.setOnClickListener(v -> { inModifica.emoji = e; emojiScelta = true; segna.run(); aggiorna.run(); });
+            celle.add(t);
+            fila.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
-        EditText altra = campo("altra");
-        altra.setSingleLine(true);
-        altra.setMinWidth(dp(70));
-        altra.addTextChangedListener(new TextWatcher() {
+        col.addView(griglia);
+        EditText cerca = campo("oppure scrivi una parola o incolla un'emoji");
+        cerca.setSingleLine(true);
+        cerca.setTextSize(Prefs.ts(15));
+        cerca.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void afterTextChanged(Editable e) {
                 String x = e.toString().trim();
                 if (x.isEmpty()) return;
-                inModifica.emoji = x.length() > 8 ? x.substring(0, 8) : x;
+                String trovata = Conto.haEmoji(x) ? x : Conto.emojiDi(x);
+                if (trovata == null) return;
+                if (trovata.length() > 12) trovata = trovata.substring(0, 12);
+                inModifica.emoji = trovata;
                 emojiScelta = true;
+                segna.run();
                 aggiorna.run();
             }
         });
-        fila.addView(altra);
-        hs.addView(fila);
-        col.addView(hs);
+        col.addView(cerca);
+        segna.run();
 
         // data
         col.addView(etichetta("giorno"));
@@ -282,6 +303,14 @@ public class ContiActivity extends Base {
         t.setLetterSpacing(0.12f);
         t.setPadding(dp(4), dp(14), 0, dp(4));
         return t;
+    }
+
+    private android.graphics.drawable.GradientDrawable anello() {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setCornerRadius(dp(12));
+        g.setColor(0xFF1E1E1E);
+        g.setStroke(Math.max(1, dp(1)), 0xFF5A5A5A);
+        return g;
     }
 
     private EditText campo(String hint) {

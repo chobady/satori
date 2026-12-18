@@ -103,13 +103,13 @@ public class LockActivity extends Base {
         slp.leftMargin = dp(18);
         sub.addView(lineaSole, slp);
         sub.setPadding(0, 0, 0, dp(2));
-        // in cima: i conti alla rovescia in una capsula di vetro (emoji nel cerchio e giorni; tocco: nome e data · pressione lunga: modifica)
-        contiBox = new LinearLayout(this);
-        contiBox.setOrientation(LinearLayout.VERTICAL);
-        contiBox.setPadding(0, 0, 0, dp(16));
-        root.addView(contiBox);
         root.addView(sub, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(top);
+        // sotto l'orologio, piccoli: i conti alla rovescia (emoji nel suo anello e "7g"; tocco: nome e data · pressione lunga: modifica)
+        contiBox = new LinearLayout(this);
+        contiBox.setOrientation(LinearLayout.VERTICAL);
+        contiBox.setPadding(dp(2), dp(4), 0, dp(2));
+        root.addView(contiBox);
 
         // meteo con un piccolo disegno: adesso, domani, e l'arco del sole (alba → tramonto)
         weatherRow = new LinearLayout(this);
@@ -477,61 +477,50 @@ public class LockActivity extends Base {
     }
 
     /**
-     * I conti alla rovescia in cima allo schermo: una capsula di vetro con, per ognuno, l'emoji colorata
-     * nel suo anello e i giorni. Niente nomi: toccandone uno compaiono nome e data per qualche secondo.
+     * I conti alla rovescia sotto l'orologio, discreti: per ognuno l'emoji colorata nel suo anello sottile
+     * e quanto manca ("7g", nelle ultime 24 ore "8h", "oggi"). Toccandone uno compaiono nome e data.
      */
     private void renderConti() {
         contiBox.removeAllViews();
         java.util.List<Conto> l = Conti.sulBlocco(this);
         contiBox.setVisibility(l.isEmpty() ? View.GONE : View.VISIBLE);
-        // con la capsula in cima, l'orologio sale un po' per non scendere troppo
-        root.setPadding(root.getPaddingLeft(), dp(l.isEmpty() ? 90 : 46), root.getPaddingRight(), root.getPaddingBottom());
         if (l.isEmpty()) return;
-        java.time.LocalDate oggi = java.time.LocalDate.now();
+        java.time.LocalDateTime adesso = java.time.LocalDateTime.now();
 
-        LinearLayout capsula = new LinearLayout(this);
-        capsula.setOrientation(LinearLayout.HORIZONTAL);
-        capsula.setGravity(Gravity.CENTER_VERTICAL);
-        capsula.setPadding(dp(7), dp(6), dp(16), dp(6));
-        android.graphics.drawable.GradientDrawable vetro = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{android.graphics.Color.argb(52, 255, 255, 255), android.graphics.Color.argb(22, 255, 255, 255)});
-        vetro.setCornerRadius(dp(40));
-        vetro.setStroke(Math.max(1, dp(0.8f)), android.graphics.Color.argb(58, 255, 255, 255));
-        capsula.setBackground(vetro);
-
+        LinearLayout fila = new LinearLayout(this);
+        fila.setOrientation(LinearLayout.HORIZONTAL);
+        fila.setGravity(Gravity.CENTER_VERTICAL);
         contoInfo = text("", 13, Prefs.DIM, Prefs.LIGHT);
-        contoInfo.setPadding(dp(4), dp(8), 0, 0);
+        contoInfo.setPadding(0, dp(6), 0, 0);
         contoInfo.setVisibility(View.GONE);
         View.OnLongClickListener modifica = v -> { afterUnlock(() -> ContiActivity.apri(this)); return true; };
-        boolean uno = l.size() == 1;
         for (int i = 0; i < l.size(); i++) {
             Conto x = l.get(i);
-            long g = x.giorni(oggi);
             LinearLayout voce = new LinearLayout(this);
             voce.setOrientation(LinearLayout.HORIZONTAL);
             voce.setGravity(Gravity.CENTER_VERTICAL);
+            voce.setPadding(0, dp(4), 0, dp(4));
             Conti.Cerchio c = new Conti.Cerchio(this, x);
             c.soloEmoji = true;
             c.vetro = true;
-            voce.addView(c, new LinearLayout.LayoutParams(dp(30), dp(30)));
-            String quanto = uno ? (g == 0 ? "è oggi" : Conto.quando(g)) : (g == 0 ? "oggi" : g + "g");
-            TextView t = text(quanto, uno ? 15 : 14, Prefs.FG, Prefs.REGULAR);
-            t.setPadding(dp(8), 0, 0, 0);
+            voce.addView(c, new LinearLayout.LayoutParams(dp(24), dp(24)));
+            TextView t = text(x.breve(adesso), 14, Prefs.FG, Prefs.LIGHT);
+            t.setPadding(dp(6), 0, 0, 0);
             voce.addView(t);
             voce.setOnClickListener(v -> {
-                contoInfo.setText(x.nome + " · " + (x.giorni(java.time.LocalDate.now()) == 0 ? "oggi" : Conto.quando(x.giorni(java.time.LocalDate.now())))
-                        + " · " + Conto.giorno(x.prossima(java.time.LocalDate.now()), java.time.LocalDate.now()));
+                java.time.LocalDate o = java.time.LocalDate.now();
+                long g = x.giorni(o);
+                contoInfo.setText(x.nome + " · " + (g == 0 ? "oggi" : Conto.quando(g)) + " · " + Conto.giorno(x.prossima(o), o));
                 contoInfo.setVisibility(View.VISIBLE);
                 contoInfo.removeCallbacks(nascondiInfo);
                 contoInfo.postDelayed(nascondiInfo, 5000);
             });
             voce.setOnLongClickListener(modifica);
             LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) vlp.leftMargin = dp(14);
-            capsula.addView(voce, vlp);
+            if (i > 0) vlp.leftMargin = dp(16);
+            fila.addView(voce, vlp);
         }
-        contiBox.addView(capsula, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        contiBox.addView(fila);
         contiBox.addView(contoInfo);
     }
 

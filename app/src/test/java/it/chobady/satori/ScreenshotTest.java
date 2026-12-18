@@ -261,4 +261,12 @@ public class ScreenshotTest {
     @Test public void musicaClassico() throws Exception { music("classico"); }
 
     @Test public void classico() throws Exception { all("classico"); }
+
+    /** La pagina per creare un conto alla rovescia (griglia delle emoji). */
+    @Test public void contiNuovo() throws Exception {
+        prepare("classico");
+        Intent i = new Intent(RuntimeEnvironment.getApplication(), ContiActivity.class).putExtra(ContiActivity.EXTRA_NUOVO, true);
+        Activity a = Robolectric.buildActivity(ContiActivity.class, i).setup().get();
+        shot(a, "conti-nuovo");
+    }
 }
