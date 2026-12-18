@@ -59,6 +59,7 @@
     </queries>
 
     <application
+        android:name=".SatoriApp"
         android:label="Satori"
         android:icon="@drawable/ic_launcher"
         android:theme="@style/Satori"

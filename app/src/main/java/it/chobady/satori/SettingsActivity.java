@@ -168,6 +168,10 @@ public class SettingsActivity extends Base {
         gruppo(col, "aspetto");
         interruttore(col, "Nascondi le barre di sistema", Prefs.hideBars(this), (sw, on) -> { Prefs.setHideBars(this, on); applyImmersive(); });
         interruttore(col, "Emoji monocromatiche", Prefs.monoEmoji(this), (sw, on) -> Prefs.setMonoEmoji(this, on));
+        interruttore(col, "Carattere Inter (come l'iPhone)", Prefs.inter(this), (sw, on) -> {
+            Prefs.setInter(this, on);
+            recreate();
+        });
         col.addView(button("Metti lo sfondo nero", v -> setBlackWallpaper()));
 
         gruppo(col, "contatti");

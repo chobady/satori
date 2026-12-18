@@ -42,12 +42,48 @@ final class Prefs {
     static final int CARD_HI = Color.rgb(32, 32, 32);
     static final int RING = 0xFF2E2E2E;
 
-    static final Typeface THIN = Typeface.create("sans-serif-thin", Typeface.NORMAL);
-    static final Typeface LIGHT = Typeface.create("sans-serif-light", Typeface.NORMAL);
-    static final Typeface REGULAR = Typeface.create("sans-serif", Typeface.NORMAL);
-    static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    // I caratteri: Inter (il più simile a quello dell'iPhone, libero), o quello di Android. Li sceglie caratteri().
+    static Typeface THIN = Typeface.create("sans-serif-thin", Typeface.NORMAL);
+    static Typeface LIGHT = Typeface.create("sans-serif-light", Typeface.NORMAL);
+    static Typeface REGULAR = Typeface.create("sans-serif", Typeface.NORMAL);
+    static Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     /** Carattere dell'orologio grande. */
-    static final Typeface CLOCK = THIN;
+    static Typeface CLOCK = THIN;
+
+    static boolean inter(Context c) { return sp(c).getBoolean("inter", true); }
+
+    static void setInter(Context c, boolean on) { sp(c).edit().putBoolean("inter", on).apply(); caratteri(c); }
+
+    /**
+     * Carica i caratteri. Inter è un carattere variabile: un solo file per tutti i pesi;
+     * per i testi grandi (orologio, titoli) usa la versione "display", più stretta, come fa l'iPhone.
+     */
+    static void caratteri(Context c) {
+        Typeface t = null, l = null, r = null, m = null, k = null;
+        if (inter(c)) {
+            try {
+                t = inter(c, 250, 32);
+                l = inter(c, 330, 14);
+                r = inter(c, 420, 14);
+                m = inter(c, 540, 14);
+                k = inter(c, 200, 32);
+            } catch (Throwable e) { t = null; }
+        }
+        if (t == null || l == null || r == null || m == null || k == null) {
+            t = Typeface.create("sans-serif-thin", Typeface.NORMAL);
+            l = Typeface.create("sans-serif-light", Typeface.NORMAL);
+            r = Typeface.create("sans-serif", Typeface.NORMAL);
+            m = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+            k = t;
+        }
+        THIN = t; LIGHT = l; REGULAR = r; MEDIUM = m; CLOCK = k;
+    }
+
+    private static Typeface inter(Context c, int peso, int dimensione) {
+        return new Typeface.Builder(c.getAssets(), "fonts/InterVariable.ttf")
+                .setFontVariationSettings("'wght' " + peso + ", 'opsz' " + dimensione)
+                .build();
+    }
 
 
     static float sz(float sp) { return sp; }
