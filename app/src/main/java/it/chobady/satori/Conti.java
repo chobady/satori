@@ -89,6 +89,7 @@ final class Conti {
     /** L'emoji al centro, sotto il numero di giorni, intorno l'anello dell'attesa. */
     static final class Cerchio extends View {
         private Conto conto;
+        boolean soloEmoji; // nell'elenco i giorni sono già a destra, grandi
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
 
@@ -124,6 +125,12 @@ final class Conti {
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(Prefs.LIGHT);
             p.setColor(Prefs.FG);
+            if (soloEmoji) {
+                p.setTextSize(s * 0.4f);
+                Paint.FontMetrics fm = p.getFontMetrics();
+                c.drawText(conto.emoji, cx, cy - (fm.ascent + fm.descent) / 2, p);
+                return;
+            }
             p.setTextSize(s * 0.27f);
             c.drawText(conto.emoji, cx, cy - s * 0.02f, p);
             String num;

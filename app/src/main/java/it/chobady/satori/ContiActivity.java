@@ -96,6 +96,7 @@ public class ContiActivity extends Base {
         r.setAlpha(passato ? 0.5f : 1f);
 
         Conti.Cerchio cerchio = new Conti.Cerchio(this, x);
+        cerchio.soloEmoji = true;
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(56), dp(56));
         clp.rightMargin = dp(16);
         r.addView(cerchio, clp);

@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.21.1
+- Conti alla rovescia: nell'elenco il cerchio mostra solo l'emoji (i giorni sono già grandi a destra).
+
 ## 1.21.0
 - **Conti alla rovescia**, come l'app Countdown per iPhone: un giorno (viaggio, compleanno, concerto, Natale…), un'emoji e quanti giorni mancano.
   - Sulla schermata di blocco, sotto il meteo: un cerchio con l'emoji e i giorni, e intorno un anello sottile che si chiude man mano che il giorno si avvicina. Con uno solo c'è accanto il nome e la data; con più (fino a 4) sono in fila col nome sotto, e toccandone uno compare la data. Pressione lunga: si aprono per cambiarli.
