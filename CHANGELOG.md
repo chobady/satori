@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.25.1
+- Parakeet si scarica molto più in fretta. Prima il telefono doveva estrarre un archivio .tar.bz2 mentre lo scaricava, e la decompressione era più lenta della rete. Ora scarica i quattro file già pronti dalla copia di sherpa-onnx su Hugging Face (670 MB, alla velocità della rete) e controlla che siano arrivati interi; solo se Hugging Face non risponde torna all'archivio.
+
 ## 1.25.0
 - **Parakeet nell'assistente vocale** (facoltativo): il riconoscimento della voce di NVIDIA (Parakeet TDT 0.6B v3), sul telefono con sherpa-onnx. Capisce molto meglio di Vosk nomi e frasi lunghe, italiano e inglese insieme, con punteggiatura. Ascolta la frase intera e la scrive in un attimo (meno di mezzo secondo per una frase normale).
   - Si scarica da Impostazioni › Assistente vocale › «Scarica Parakeet» (490 MB da scaricare, 680 MB sul telefono); quando ha finito l'assistente lo usa da solo. Si torna a Vosk con un tocco, e lo si può eliminare.
