@@ -2,6 +2,11 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.26.1
+- Ordine di colore più naturale: conta il colore che occupa più spazio nell'icona, come la vede l'occhio. Un'icona bianca con un puntino rosso ora sta tra le bianche, una scura con un anello colorato tra le scure. Ordine: rosso, arancione, giallo, verde, azzurro, blu, viola, rosa, poi bianche, grigie e nere.
+- Home: «rubrica · strumenti · chiedi» in fondo a tutto, al centro, sotto le icone.
+- Data, statistiche e orologio partono tutti dallo stesso punto a sinistra (le cifre grandi avevano un po' di spazio vuoto), e le statistiche hanno la stessa grandezza della data.
+
 ## 1.26.0
 - **Nuova home**: in cima la data (con la batteria) e le statistiche, sotto l'orologio da solo (le quattro icone accanto restano solo sulla schermata di blocco).
 - **Le app della home diventano icone rotonde**: fino a 12, 6 sopra e 6 sotto, alla stessa distanza, in fondo allo schermo, così sopra c'è più spazio per le notifiche. Un puntino bianco segna le notifiche nuove; tenendone premuta una le togli internet, come prima.

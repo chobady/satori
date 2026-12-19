@@ -139,13 +139,27 @@ public class MainActivity extends Base {
         root.addView(sub);
 
         statsLine = new TextView(this);
-        styleSmall(statsLine, 13);
+        styleSmall(statsLine, 15);
         statsLine.setPadding(0, dp(2), 0, 0);
         statsLine.setVisibility(View.GONE);
         statsLine.setOnClickListener(v -> startActivity(new Intent(this, StatsActivity.class)));
         root.addView(statsLine);
 
         root.addView(clockView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // le cifre grandi hanno un po' di spazio vuoto a sinistra: le sposto perché partano dove partono data e statistiche
+        clock.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            CharSequence ora = clock.getText();
+            if (ora == null || ora.length() == 0) return;
+            android.graphics.Rect bordi = new android.graphics.Rect();
+            clock.getPaint().getTextBounds(ora.toString(), 0, 1, bordi);
+            float dataInizio = 0;
+            if (date.getText() != null && date.getText().length() > 0) {
+                android.graphics.Rect bd = new android.graphics.Rect();
+                date.getPaint().getTextBounds(date.getText().toString(), 0, 1, bd);
+                dataInizio = bd.left;
+            }
+            clockView.setTranslationX(dataInizio - bordi.left - clock.getPaddingLeft());
+        });
 
         // tutte le notifiche visibili, una sotto l'altra: se sono tante, la home scorre tutta
         // e le app vengono spinte giù
@@ -157,9 +171,17 @@ public class MainActivity extends Base {
         root.addView(new View(this), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
 
+        // in fondo: le icone delle app, 6 sopra e 6 sotto
+        appsBox = new LinearLayout(this);
+        appsBox.setOrientation(LinearLayout.VERTICAL);
+        appsBox.setPadding(0, dp(18), 0, 0);
+        root.addView(appsBox);
+
+        // e sotto tutto, al centro: rubrica · strumenti · chiedi
         LinearLayout links = new LinearLayout(this);
         links.setOrientation(LinearLayout.HORIZONTAL);
-        links.setPadding(0, dp(6), 0, 0);
+        links.setGravity(Gravity.CENTER_HORIZONTAL);
+        links.setPadding(0, dp(18), 0, 0);
         String[] names = {"rubrica", "strumenti", "chiedi"};
         View.OnClickListener[] acts = {
                 v -> startActivity(new Intent(this, ContactsActivity.class)),
@@ -168,17 +190,10 @@ public class MainActivity extends Base {
         for (int i = 0; i < names.length; i++) {
             TextView l = text(names[i], 15, Prefs.DIM, Prefs.LIGHT);
             l.setOnClickListener(acts[i]);
-            {
-                l.setPadding(0, dp(6), dp(32), dp(6));
-                links.addView(l);
-            }
+            l.setPadding(dp(16), dp(6), dp(16), dp(6));
+            links.addView(l);
         }
-        root.addView(links);
-        // in fondo: le icone delle app, 6 sopra e 6 sotto
-        appsBox = new LinearLayout(this);
-        appsBox.setOrientation(LinearLayout.VERTICAL);
-        appsBox.setPadding(0, dp(18), 0, dp(4));
-        root.addView(appsBox);
+        root.addView(links, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);

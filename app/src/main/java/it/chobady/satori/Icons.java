@@ -116,9 +116,9 @@ final class Icons {
     private static final java.util.Map<String, Float> TINTE = new java.util.HashMap<>();
 
     /**
-     * Dove sta l'icona nell'arcobaleno: rosso, arancione, giallo, verde, azzurro, blu, viola, rosa
-     * (da 0 a 360), poi le icone senza colore, dalle più chiare alle più scure (oltre 400).
-     * Conta il colore che si vede di più, pesato per quanto è acceso.
+     * Dove sta l'icona nell'arcobaleno, guardando il colore che occupa più spazio (come la vede l'occhio):
+     * rosso, arancione, giallo, verde, azzurro, blu, viola, rosa (da 0 a 360); poi le icone soprattutto
+     * bianche (400), grigie (500) e nere o scure (600). Un'icona bianca con un puntino rosso è bianca, non rossa.
      */
     static float tinta(Context c, String pkg) {
         Float t = TINTE.get(pkg);
@@ -126,31 +126,39 @@ final class Icons {
         float risultato = 999f;
         Bitmap b = bitmapColori(c, pkg, 48, false);
         if (b != null) {
-            double x = 0, y = 0, peso = 0, luce = 0;
-            int n = 0;
+            int[] conta = new int[12 + 3]; // 12 spicchi di colore da 30°, poi bianco, grigio, nero
+            double[] sommaH = new double[12];
             float[] hsv = new float[3];
-            for (int py = 0; py < 48; py += 2) for (int px = 0; px < 48; px += 2) {
+            int n = 0;
+            for (int py = 0; py < 48; py++) for (int px = 0; px < 48; px++) {
+                // solo dentro il cerchio
+                int dx = px - 24, dy = py - 24;
+                if (dx * dx + dy * dy > 23 * 23) continue;
                 int col = b.getPixel(px, py);
                 if ((col >>> 24) < 128) continue;
                 android.graphics.Color.colorToHSV(col, hsv);
                 n++;
-                luce += hsv[2];
-                double w = hsv[1] * hsv[2]; // conta il colore acceso, non il bianco o il nero
-                w = w * w;
-                if (w < 0.02) continue;
-                x += Math.cos(Math.toRadians(hsv[0])) * w;
-                y += Math.sin(Math.toRadians(hsv[0])) * w;
-                peso += w;
+                int k;
+                if (hsv[2] < 0.22f) k = 14;                          // nero / scuro
+                else if (hsv[1] < 0.18f) k = hsv[2] > 0.78f ? 12 : 13; // bianco / grigio
+                else {
+                    float h = (hsv[0] + 15) % 360;                   // il rosso a cavallo dello zero
+                    k = (int) (h / 30);
+                    sommaH[k] += h;
+                }
+                conta[k]++;
             }
             b.recycle();
-            if (n > 0 && peso / n > 0.04) {
-                double h = Math.toDegrees(Math.atan2(y, x));
-                if (h < 0) h += 360;
-                // il rosso a cavallo dello zero: i rosa-rossi (oltre 345°) vanno insieme ai rossi
-                h = (h + 15) % 360;
-                risultato = (float) h;
-            } else if (n > 0) {
-                risultato = 400f + (float) (1 - luce / n) * 100f; // grigi: chiari prima, scuri dopo
+            if (n > 0) {
+                int best = 0;
+                for (int k = 1; k < conta.length; k++) if (conta[k] > conta[best]) best = k;
+                if (best < 12) risultato = (float) (sommaH[best] / conta[best]);
+                else {
+                    // dentro bianchi, grigi e neri: prima quelli che hanno un po' di colore, in ordine di colore
+                    int colore = -1;
+                    for (int k = 0; k < 12; k++) if (conta[k] > n / 12 && (colore < 0 || conta[k] > conta[colore])) colore = k;
+                    risultato = 400 + (best - 12) * 100 + (colore < 0 ? 99 : (float) (sommaH[colore] / conta[colore]) / 4f);
+                }
             }
         }
         TINTE.put(pkg, risultato);
