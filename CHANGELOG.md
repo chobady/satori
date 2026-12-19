@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.28.0
+- **Icone di un pacchetto per i contatti**: ai contatti senza foto Satori può dare un'icona a caso del pacchetto di icone che scegli (per esempio Appstrack), sempre la stessa per la stessa persona, al posto delle forme geometriche. Impostazioni › Telefono › contatti › «Immagini dei contatti senza foto». Si vedono nella rubrica di Satori e, se è acceso «Disegni per i contatti senza foto», anche come foto dei contatti (vengono rifatte da sole quando cambi).
+
 ## 1.27.0
 - **Pacchetti di icone**: Satori usa le icone di un pacchetto installato (quelli fatti per Nova, ADW, Lawnchair…) per le app della home e della schermata di blocco. Si sceglie in Impostazioni › App › «Pacchetto di icone». Le app che il pacchetto non ha restano con la loro icona; l'ordine di colore si ricalcola sulle icone nuove.
 

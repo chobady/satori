@@ -40,11 +40,21 @@ final class Volti {
         private final boolean bordo;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        Disegno(String nome, boolean bordo) { this.forme = Forme.per(nome); this.bordo = bordo; }
+        private final Drawable icona; // dal pacchetto di icone scelto per i contatti, se c'è
+
+        Disegno(String nome, boolean bordo) { this(null, nome, bordo); }
+
+        Disegno(Context c, String nome, boolean bordo) {
+            this.forme = Forme.per(nome);
+            this.bordo = bordo;
+            this.icona = c == null ? null : IconPack.perContatto(c, nome);
+        }
 
         @Override public void draw(Canvas c) {
             android.graphics.Rect b = getBounds();
-            disegna(c, forme, b.left, b.top, Math.min(b.width(), b.height()), bordo, p);
+            float s = Math.min(b.width(), b.height());
+            if (icona != null) disegnaIcona(c, icona, b.left, b.top, s, bordo, p);
+            else disegna(c, forme, b.left, b.top, s, bordo, p);
         }
         @Override public void setAlpha(int a) { p.setAlpha(a); }
         @Override public void setColorFilter(ColorFilter cf) { p.setColorFilter(cf); }
@@ -106,10 +116,30 @@ final class Volti {
         }
     }
 
-    static Bitmap bitmap(String nome, int lato) {
+    static Bitmap bitmap(Context ctx, String nome, int lato) {
         Bitmap b = Bitmap.createBitmap(lato, lato, Bitmap.Config.ARGB_8888);
-        disegna(new Canvas(b), Forme.per(nome), 0, 0, lato, false, new Paint(Paint.ANTI_ALIAS_FLAG));
+        Drawable icona = ctx == null ? null : IconPack.perContatto(ctx, nome);
+        if (icona != null) disegnaIcona(new Canvas(b), icona, 0, 0, lato, false, new Paint(Paint.ANTI_ALIAS_FLAG));
+        else disegna(new Canvas(b), Forme.per(nome), 0, 0, lato, false, new Paint(Paint.ANTI_ALIAS_FLAG));
         return b;
+    }
+
+    /** Un'icona del pacchetto su fondo nero, un po' più piccola del cerchio, così la sua forma non viene tagliata. */
+    static void disegnaIcona(Canvas c, Drawable icona, float x0, float y0, float s, boolean cerchio, Paint p) {
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xFF000000);
+        if (cerchio) c.drawCircle(x0 + s / 2, y0 + s / 2, s / 2, p);
+        else c.drawRect(x0, y0, x0 + s, y0 + s, p);
+        int m = Math.round(s * 0.12f);
+        icona.setBounds(Math.round(x0) + m, Math.round(y0) + m, Math.round(x0 + s) - m, Math.round(y0 + s) - m);
+        icona.draw(c);
+        if (cerchio) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setColor(0xFF2A2A2A);
+            float w = Math.max(1f, s / 60f);
+            p.setStrokeWidth(w);
+            c.drawCircle(x0 + s / 2, y0 + s / 2, s / 2 - w / 2, p);
+        }
     }
 
     // ------------------------------------------------------------------ foto nella rubrica del telefono
@@ -142,7 +172,7 @@ final class Volti {
                 if (raw < 0) continue;
                 try {
                     ByteArrayOutputStream out = new ByteArrayOutputStream();
-                    Bitmap b = bitmap(nome, 720);
+                    Bitmap b = bitmap(c, nome, 512);
                     b.compress(Bitmap.CompressFormat.JPEG, 92, out);
                     b.recycle();
                     ContentValues v = new ContentValues();

@@ -175,6 +175,24 @@ public class SettingsActivity extends Base {
         col.addView(button("Metti lo sfondo nero", v -> setBlackWallpaper()));
 
         gruppo(col, "contatti");
+        final java.util.Map<String, String> pacchettiC = IconPack.installati(this);
+        final java.util.List<String> sceltiC = new java.util.ArrayList<>(pacchettiC.keySet());
+        sceltiC.add(0, "");
+        String oraC = IconPack.perContatti(this);
+        if (!sceltiC.contains(oraC)) oraC = "";
+        final String attualeC = oraC;
+        col.addView(button("Immagini dei contatti senza foto: " + (attualeC.isEmpty() ? "forme geometriche" : "icone di " + pacchettiC.get(attualeC))
+                + (sceltiC.size() > 1 ? "  ⇄" : ""), v -> {
+            if (sceltiC.size() <= 1) { toast("Non trovo pacchetti di icone installati"); return; }
+            String prossimo = sceltiC.get((sceltiC.indexOf(attualeC) + 1) % sceltiC.size());
+            IconPack.scegliPerContatti(this, prossimo);
+            if (Volti.attivo(this) && Volti.permesso(this)) {
+                // le foto già salvate nella rubrica vanno rifatte con le immagini nuove
+                android.content.Context app = getApplicationContext();
+                new Thread(() -> { Volti.togli(app); Volti.applica(app); }).start();
+            }
+            recreate();
+        }));
         voltiSwitch = interruttore(col, "Disegni per i contatti senza foto", Volti.attivo(this) && Volti.permesso(this), (sw, on) -> {
             Volti.setAttivo(this, on);
             if (on && !Volti.permesso(this)) {
@@ -183,7 +201,7 @@ public class SettingsActivity extends Base {
             }
             voltiCambia(on);
         });
-        nota(col, "Forme geometriche in bianco e nero, una diversa per ogni persona. Le salvo come foto dei contatti, così le vedi anche nell'app Telefono; chi ha già una foto non lo tocco. Spegnendo, tolgo solo le mie.");
+        nota(col, "Un'immagine diversa per ogni persona, sempre la stessa: le forme geometriche di Satori, o un'icona a caso del pacchetto di icone scelto. Le salvo come foto dei contatti, così le vedi anche nell'app Telefono; chi ha già una foto non lo tocco. Spegnendo, tolgo solo le mie.");
 
         gruppo(col, "aggiornamenti");
         TextView update = button("Cerca aggiornamenti  (versione " + Updater.currentName(this) + ")", null);

@@ -168,7 +168,7 @@ public class ContactsActivity extends Base {
             if (foto != null) {
                 try { av.setImageURI(Uri.parse(foto)); ok = av.getDrawable() != null; } catch (Exception ignored) { }
             }
-            if (!ok) av.setImageDrawable(new Volti.Disegno(name, true));
+            if (!ok) av.setImageDrawable(new Volti.Disegno(this, name, true));
             av.setOutlineProvider(new android.view.ViewOutlineProvider() {
                 @Override public void getOutline(View v, android.graphics.Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); }
             });
