@@ -1,0 +1,3 @@
+files: inviato a loopback
+text: consegnato a loopback -> [https://esempio.it]
+received: [foto prova.jpg, note.pdf]

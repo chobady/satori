@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="it.chobady.satori.VoceAltreFrasiTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-19T10:24:21" hostname="runnervmee2he" time="0.891">
+  <properties/>
+  <testcase name="altreFrasi" classname="it.chobady.satori.VoceAltreFrasiTest" time="0.891"/>
+  <system-out><![CDATA[altre frasi provate: 5603, sbagliate: 0
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

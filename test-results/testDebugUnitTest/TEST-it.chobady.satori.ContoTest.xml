@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="it.chobady.satori.ContoTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-19T10:24:11" hostname="runnervmee2he" time="0.317">
+  <properties/>
+  <testcase name="breveEEmoji" classname="it.chobady.satori.ContoTest" time="0.018"/>
+  <testcase name="voceNuovo" classname="it.chobady.satori.ContoTest" time="0.026"/>
+  <testcase name="voceNonToccaITimer" classname="it.chobady.satori.ContoTest" time="0.009"/>
+  <testcase name="voceDomande" classname="it.chobady.satori.ContoTest" time="0.008"/>
+  <testcase name="giorni" classname="it.chobady.satori.ContoTest" time="0.108"/>
+  <testcase name="salvataggio" classname="it.chobady.satori.ContoTest" time="0.0"/>
+  <testcase name="ordine" classname="it.chobady.satori.ContoTest" time="0.003"/>
+  <testcase name="date" classname="it.chobady.satori.ContoTest" time="0.001"/>
+  <testcase name="nomi" classname="it.chobady.satori.ContoTest" time="0.0"/>
+  <testcase name="feste" classname="it.chobady.satori.ContoTest" time="0.001"/>
+  <testcase name="conLOra" classname="it.chobady.satori.ContoTest" time="0.003"/>
+  <testcase name="cercaEmoji" classname="it.chobady.satori.ContoTest" time="0.138"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
