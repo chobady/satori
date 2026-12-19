@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.28.2
+- Home: data, batteria e statistiche ora stanno sulla stessa riga («sabato 19 dicembre · 86% · 23m · 64 accensioni»); se lo spazio non basta, le statistiche si rimpiccioliscono un po'.
+
 ## 1.28.1
 - Scegliendo un pacchetto di icone per i contatti, le immagini vengono salvate subito anche nella rubrica del telefono (Satori chiede il permesso la prima volta) e un avviso dice quanti contatti ha aggiornato.
 

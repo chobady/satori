@@ -136,14 +136,18 @@ public class MainActivity extends Base {
         battView = new TextView(this);
         styleSmall(battView, 15);
         sub.addView(battView);
-        root.addView(sub);
-
+        // statistiche sulla stessa riga della data; se lo spazio non basta, il testo si rimpicciolisce un po'
         statsLine = new TextView(this);
         styleSmall(statsLine, 15);
-        statsLine.setPadding(0, dp(2), 0, 0);
+        statsLine.setSingleLine(true);
         statsLine.setVisibility(View.GONE);
         statsLine.setOnClickListener(v -> startActivity(new Intent(this, StatsActivity.class)));
-        root.addView(statsLine);
+        if (Build.VERSION.SDK_INT >= 26) {
+            int max = Math.round(Prefs.sz(15));
+            statsLine.setAutoSizeTextTypeUniformWithConfiguration(Math.min(10, max), max, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        }
+        sub.addView(statsLine, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(sub);
 
         root.addView(clockView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         // le cifre grandi hanno un po' di spazio vuoto a sinistra: le sposto perché partano dove partono data e statistiche
@@ -235,7 +239,7 @@ public class MainActivity extends Base {
         if (!Stats.granted(this)) { statsLine.setVisibility(View.GONE); return; }
         new Thread(() -> {
             Stats.Day d = Stats.day(this, 0);
-            String s = "oggi " + Stats.fmt(d.screenMs) + (d.screenOns >= 0 ? "  ·  " + d.screenOns + " accensioni" : "");
+            String s = "  ·  " + Stats.fmt(d.screenMs) + (d.screenOns >= 0 ? "  ·  " + d.screenOns + " accensioni" : "");
             runOnUiThread(() -> { statsLine.setText(s); statsLine.setVisibility(View.VISIBLE); });
         }).start();
     }
