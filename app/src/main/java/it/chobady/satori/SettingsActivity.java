@@ -186,10 +186,22 @@ public class SettingsActivity extends Base {
             if (sceltiC.size() <= 1) { toast("Non trovo pacchetti di icone installati"); return; }
             String prossimo = sceltiC.get((sceltiC.indexOf(attualeC) + 1) % sceltiC.size());
             IconPack.scegliPerContatti(this, prossimo);
-            if (Volti.attivo(this) && Volti.permesso(this)) {
+            // scegliendo un pacchetto, le immagini vanno salvate anche nei contatti del telefono
+            if (!prossimo.isEmpty() && !Volti.attivo(this)) Volti.setAttivo(this, true);
+            if (Volti.attivo(this) && !Volti.permesso(this)) {
+                if (Build.VERSION.SDK_INT >= 23) requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS, android.Manifest.permission.WRITE_CONTACTS}, 9);
+                return;
+            }
+            if (Volti.attivo(this)) {
                 // le foto già salvate nella rubrica vanno rifatte con le immagini nuove
                 android.content.Context app = getApplicationContext();
-                new Thread(() -> { Volti.togli(app); Volti.applica(app); }).start();
+                android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+                new Thread(() -> {
+                    Volti.togli(app);
+                    int n = Volti.applica(app);
+                    h.post(() -> android.widget.Toast.makeText(app, n == 1 ? "1 contatto aggiornato" : n + " contatti aggiornati nella rubrica del telefono",
+                            android.widget.Toast.LENGTH_SHORT).show());
+                }).start();
             }
             recreate();
         }));

@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.28.1
+- Scegliendo un pacchetto di icone per i contatti, le immagini vengono salvate subito anche nella rubrica del telefono (Satori chiede il permesso la prima volta) e un avviso dice quanti contatti ha aggiornato.
+
 ## 1.28.0
 - **Icone di un pacchetto per i contatti**: ai contatti senza foto Satori può dare un'icona a caso del pacchetto di icone che scegli (per esempio Appstrack), sempre la stessa per la stessa persona, al posto delle forme geometriche. Impostazioni › Telefono › contatti › «Immagini dei contatti senza foto». Si vedono nella rubrica di Satori e, se è acceso «Disegni per i contatti senza foto», anche come foto dei contatti (vengono rifatte da sole quando cambi).
 
