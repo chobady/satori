@@ -87,6 +87,12 @@ final class Shortcuts {
         return out;
     }
 
+    /** L'app a cui appartiene la scorciatoia (per l'icona e il colore). */
+    static String pkg(Context c, String key) {
+        JSONObject o = get(c, key);
+        return o == null ? null : o.optString("pkg", null);
+    }
+
     private static JSONObject get(Context c, String key) {
         String s = sp(c).getString(key, null);
         if (s == null) return null;

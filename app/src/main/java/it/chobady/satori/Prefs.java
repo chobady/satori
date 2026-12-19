@@ -26,7 +26,7 @@ final class Prefs {
 
     static final String WHATSAPP = "com.whatsapp";
     static final String WHATSAPP_BIZ = "com.whatsapp.w4b";
-    static final int MAX_HOME_APPS = 8;
+    static final int MAX_HOME_APPS = 12;
     static final int MAX_PINNED = 4;
 
     // le app fondamentali dell'utente (APK Capacitor)
@@ -49,6 +49,14 @@ final class Prefs {
     static Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     /** Carattere dell'orologio grande. */
     static Typeface CLOCK = THIN;
+
+    /** Icone della home a colori (sì) o bianche su nero. */
+    static boolean iconeColori(Context c) { return sp(c).getBoolean("iconeColori", true); }
+    static void setIconeColori(Context c, boolean on) { sp(c).edit().putBoolean("iconeColori", on).apply(); }
+
+    /** App della home in ordine di colore (sì) o di nome. */
+    static boolean ordineColori(Context c) { return sp(c).getBoolean("ordineColori", true); }
+    static void setOrdineColori(Context c, boolean on) { sp(c).edit().putBoolean("ordineColori", on).apply(); }
 
     static boolean inter(Context c) { return sp(c).getBoolean("inter", true); }
 

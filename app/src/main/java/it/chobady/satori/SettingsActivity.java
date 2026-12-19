@@ -442,8 +442,12 @@ public class SettingsActivity extends Base {
         String dbl = Prefs.clockDoubleTap(this);
         col.addView(button("Due tocchi sull'orologio: " + (dbl.isEmpty() ? "niente" : Prefs.label(this, dbl)) + "  ›", v -> pickDoubleTap()));
         col.addView(space(10));
-        nota(col, "HOME = nella lista della home (max " + Prefs.MAX_HOME_APPS + ") · AVVISI = le sue notifiche in home · "
-                + "★ = icona accanto all'orologio (max " + Prefs.MAX_PINNED + "). Tieni premuta un'app nella home per toglierle internet.");
+        interruttore(col, "Icone della home a colori", Prefs.iconeColori(this), (sw, on) -> Prefs.setIconeColori(this, on));
+        interruttore(col, "App della home in ordine di colore", Prefs.ordineColori(this), (sw, on) -> Prefs.setOrdineColori(this, on));
+        nota(col, "In ordine di colore le icone vanno come un arcobaleno (rosso, arancione, giallo, verde, blu, viola), poi quelle bianche, grigie e nere. Spento: in ordine di nome.");
+        col.addView(space(10));
+        nota(col, "HOME = tra le icone della home (max " + Prefs.MAX_HOME_APPS + ") · AVVISI = le sue notifiche in home · "
+                + "★ = icona sulla schermata di blocco (max " + Prefs.MAX_PINNED + "). Tieni premuta un'app nella home per toglierle internet.");
 
         LinearLayout header = row();
         header.addView(text("", 12, Prefs.DIM, Prefs.MEDIUM), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -503,7 +507,7 @@ public class SettingsActivity extends Base {
                 if (on && !pins.contains(key)) {
                     if (pins.size() >= Prefs.MAX_PINNED) {
                         cb.setChecked(false);
-                        toast("Massimo " + Prefs.MAX_PINNED + " icone accanto all'orologio");
+                        toast("Massimo " + Prefs.MAX_PINNED + " icone sulla schermata di blocco");
                         return;
                     }
                     pins.add(key);

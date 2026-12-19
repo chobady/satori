@@ -2,6 +2,11 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.26.0
+- **Nuova home**: in cima la data (con la batteria) e le statistiche, sotto l'orologio da solo (le quattro icone accanto restano solo sulla schermata di blocco).
+- **Le app della home diventano icone rotonde**: fino a 12, 6 sopra e 6 sotto, alla stessa distanza, in fondo allo schermo, così sopra c'è più spazio per le notifiche. Un puntino bianco segna le notifiche nuove; tenendone premuta una le togli internet, come prima.
+- **In ordine di colore**, come un arcobaleno: rosso, arancione, giallo, verde, azzurro, blu, viola, rosa, poi le icone bianche, grigie e nere. Satori guarda il colore che si vede di più in ogni icona. In Impostazioni › App: icone a colori o bianche su nero, ordine di colore o di nome.
+
 ## 1.25.1
 - Parakeet si scarica molto più in fretta. Prima il telefono doveva estrarre un archivio .tar.bz2 mentre lo scaricava, e la decompressione era più lenta della rete. Ora scarica i quattro file già pronti dalla copia di sherpa-onnx su Hugging Face (670 MB, alla velocità della rete) e controlla che siano arrivati interi; solo se Hugging Face non risponde torna all'archivio.
 

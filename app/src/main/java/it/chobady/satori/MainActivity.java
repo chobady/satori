@@ -124,25 +124,7 @@ public class MainActivity extends Base {
             }
         });
         clock.setOnTouchListener((v, e) -> clockGestures.onTouchEvent(e));
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(clockView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        dock = new LinearLayout(this);
-        dock.setOrientation(LinearLayout.VERTICAL); // griglia 2×2, così l'ora resta grande
-        dock.setGravity(Gravity.CENTER);
-        // le icone stanno al centro dello spazio fra l'orologio e il bordo
-        top.addView(dock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        // il testo dell'ora ha spazio vuoto sopra le cifre: allineo la griglia al centro delle cifre
-        clock.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            android.graphics.Rect bounds = new android.graphics.Rect();
-            clock.getPaint().getTextBounds("0", 0, 1, bounds);
-            float digitsCenter = clock.getBaseline() + (bounds.top + bounds.bottom) / 2f;
-            View box = clockView;
-            dock.setTranslationY(digitsCenter + clock.getTop() - box.getHeight() / 2f);
-        });
-        root.addView(top);
-
+        // in cima: data (con batteria) e statistiche; sotto, l'orologio da solo
         LinearLayout sub = new LinearLayout(this);
         sub.setOrientation(LinearLayout.HORIZONTAL);
         TextClock date = new TextClock(this);
@@ -158,10 +140,12 @@ public class MainActivity extends Base {
 
         statsLine = new TextView(this);
         styleSmall(statsLine, 13);
-        statsLine.setPadding(0, dp(4), 0, 0);
+        statsLine.setPadding(0, dp(2), 0, 0);
         statsLine.setVisibility(View.GONE);
         statsLine.setOnClickListener(v -> startActivity(new Intent(this, StatsActivity.class)));
         root.addView(statsLine);
+
+        root.addView(clockView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // tutte le notifiche visibili, una sotto l'altra: se sono tante, la home scorre tutta
         // e le app vengono spinte giù
@@ -172,13 +156,10 @@ public class MainActivity extends Base {
         // spazio elastico: con poche notifiche le app restano in fondo allo schermo
         root.addView(new View(this), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        appsBox = new LinearLayout(this);
-        appsBox.setOrientation(LinearLayout.VERTICAL);
-        root.addView(appsBox);
 
         LinearLayout links = new LinearLayout(this);
         links.setOrientation(LinearLayout.HORIZONTAL);
-        links.setPadding(0, dp(14), 0, 0);
+        links.setPadding(0, dp(6), 0, 0);
         String[] names = {"rubrica", "strumenti", "chiedi"};
         View.OnClickListener[] acts = {
                 v -> startActivity(new Intent(this, ContactsActivity.class)),
@@ -193,6 +174,11 @@ public class MainActivity extends Base {
             }
         }
         root.addView(links);
+        // in fondo: le icone delle app, 6 sopra e 6 sotto
+        appsBox = new LinearLayout(this);
+        appsBox.setOrientation(LinearLayout.VERTICAL);
+        appsBox.setPadding(0, dp(18), 0, dp(4));
+        root.addView(appsBox);
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
@@ -204,6 +190,7 @@ public class MainActivity extends Base {
 
     /** Le app fondamentali accanto all'orologio, icone su base nera. */
     private void renderDock() {
+        if (dock == null) return; // in home le icone accanto all'orologio non ci sono più (restano sulla schermata di blocco)
         fillDock(dock, pkg -> {
             // Salvadanaio con pagamenti Curve in coda: si apre su "Nuova spesa" con l'importo già scritto
             if (Prefs.SALVADANAIO.equals(pkg) && Curve.sendToSalvadanaio(this)) return;
@@ -490,31 +477,85 @@ public class MainActivity extends Base {
         launch(s.getPackageName());
     }
 
+    /**
+     * Le app della home: fino a 12 icone rotonde, 6 sopra e 6 sotto, alla stessa distanza, in fondo allo schermo
+     * (così sopra resta spazio per le notifiche). In ordine di colore, come un arcobaleno, o di nome.
+     */
     private void renderApps(Set<String> withNews) {
         appsBox.removeAllViews();
         List<String> apps = new ArrayList<>();
         for (String key : Prefs.homeApps(this)) if (entryOk(key)) apps.add(key);
-        Collections.sort(apps, (a, b) -> entryLabel(a).compareToIgnoreCase(entryLabel(b)));
+        if (Prefs.ordineColori(this)) {
+            java.util.Map<String, Float> tinte = new java.util.HashMap<>();
+            for (String k : apps) {
+                String pk = Shortcuts.isShortcut(k) ? Shortcuts.pkg(this, k) : k;
+                tinte.put(k, pk == null ? 999f : Icons.tinta(this, pk));
+            }
+            Collections.sort(apps, (a, b) -> {
+                int c = Float.compare(tinte.get(a), tinte.get(b));
+                return c != 0 ? c : entryLabel(a).compareToIgnoreCase(entryLabel(b));
+            });
+        } else {
+            Collections.sort(apps, (a, b) -> entryLabel(a).compareToIgnoreCase(entryLabel(b)));
+        }
 
         if (apps.isEmpty()) {
             appsBox.addView(text("Tieni premuto l'orologio per scegliere le tue app.", 15, Prefs.DIM, Prefs.LIGHT));
             return;
         }
         Set<String> offline = NetBlock.running() ? Prefs.netBlocked(this) : new HashSet<>();
-        for (String pkg : apps) {
-            String label = entryLabel(pkg).toLowerCase(Locale.getDefault());
-            boolean off = offline.contains(pkg);
-            String tag = off ? "  · offline" : "";
-            TextView t = text(label + (withNews.contains(pkg) ? "  •" : "") + tag, 26, Prefs.FG, Prefs.LIGHT);
-            if (off) t.setAlpha(0.45f);
-            if (!Shortcuts.isShortcut(pkg)) {
-                t.setOnLongClickListener(x -> { toggleNet(pkg); return true; });
+        boolean colori = Prefs.iconeColori(this);
+        int lato = dp(46);
+        LinearLayout fila = null;
+        for (int i = 0; i < apps.size(); i++) {
+            String key = apps.get(i);
+            if (i % 6 == 0) {
+                fila = new LinearLayout(this);
+                fila.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (i > 0) fp.topMargin = dp(16);
+                appsBox.addView(fila, fp);
             }
-            int v = Prefs.dp(this, 7);
-            t.setPadding(0, v, 0, v);
-            t.setOnClickListener(x -> openEntry(pkg));
-            appsBox.addView(t);
+            String pk = Shortcuts.isShortcut(key) ? Shortcuts.pkg(this, key) : key;
+            android.graphics.drawable.Drawable d = pk == null ? null : Icons.tonda(this, pk, lato, colori);
+            android.widget.FrameLayout cella = new android.widget.FrameLayout(this);
+            View icona;
+            if (d != null) {
+                android.widget.ImageView iv = new android.widget.ImageView(this);
+                iv.setImageDrawable(d);
+                icona = iv;
+            } else {
+                TextView t = text(entryLabel(key).substring(0, 1).toUpperCase(Locale.getDefault()), 18, Prefs.FG, Prefs.LIGHT);
+                t.setGravity(Gravity.CENTER);
+                android.graphics.drawable.GradientDrawable cerchio = new android.graphics.drawable.GradientDrawable();
+                cerchio.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                cerchio.setColor(0xFF161616);
+                cerchio.setStroke(Math.max(1, dp(1)), Prefs.RING);
+                t.setBackground(cerchio);
+                icona = t;
+            }
+            icona.setContentDescription(entryLabel(key));
+            cella.addView(icona, new android.widget.FrameLayout.LayoutParams(lato, lato, Gravity.CENTER));
+            if (withNews.contains(key)) {
+                // un puntino bianco: ci sono notifiche nuove
+                View punto = new View(this);
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                g.setColor(Prefs.FG);
+                g.setStroke(Math.max(1, dp(2)), Prefs.BG);
+                punto.setBackground(g);
+                android.widget.FrameLayout.LayoutParams pp = new android.widget.FrameLayout.LayoutParams(dp(13), dp(13), Gravity.CENTER);
+                pp.leftMargin = lato / 2 - dp(4);
+                pp.topMargin = -lato / 2 + dp(4);
+                cella.addView(punto, pp);
+            }
+            if (offline.contains(key)) cella.setAlpha(0.4f);
+            if (!Shortcuts.isShortcut(key)) cella.setOnLongClickListener(x -> { toggleNet(key); return true; });
+            cella.setOnClickListener(x -> openEntry(key));
+            fila.addView(cella, new LinearLayout.LayoutParams(0, lato + dp(4), 1f));
         }
+        // l'ultima fila incompleta: celle vuote, così le icone restano in colonna
+        if (fila != null) for (int k = apps.size() % 6; k > 0 && k < 6; k++) fila.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
     }
 
     private static final int REQ_VPN = 4711;
