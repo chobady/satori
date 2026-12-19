@@ -442,6 +442,21 @@ public class SettingsActivity extends Base {
         String dbl = Prefs.clockDoubleTap(this);
         col.addView(button("Due tocchi sull'orologio: " + (dbl.isEmpty() ? "niente" : Prefs.label(this, dbl)) + "  ›", v -> pickDoubleTap()));
         col.addView(space(10));
+        final java.util.Map<String, String> pacchetti = IconPack.installati(this);
+        final java.util.List<String> scelte = new java.util.ArrayList<>(pacchetti.keySet());
+        scelte.add(0, "");
+        String ora = IconPack.scelto(this);
+        if (!scelte.contains(ora)) ora = "";
+        final String attuale = ora;
+        col.addView(button("Pacchetto di icone: " + (attuale.isEmpty() ? "nessuno" : pacchetti.get(attuale))
+                + (scelte.size() > 1 ? "  ⇄" : ""), v -> {
+            if (scelte.size() <= 1) { toast("Non trovo pacchetti di icone installati"); return; }
+            String prossimo = scelte.get((scelte.indexOf(attuale) + 1) % scelte.size());
+            IconPack.scegli(this, prossimo);
+            Icons.dimentica();
+            recreate();
+        }));
+        nota(col, "Le icone del pacchetto si usano in home e sulla schermata di blocco; le app che il pacchetto non ha restano con la loro icona.");
         interruttore(col, "Icone della home a colori", Prefs.iconeColori(this), (sw, on) -> Prefs.setIconeColori(this, on));
         interruttore(col, "App della home in ordine di colore", Prefs.ordineColori(this), (sw, on) -> Prefs.setOrdineColori(this, on));
         nota(col, "In ordine di colore le icone vanno come un arcobaleno (rosso, arancione, giallo, verde, blu, viola), poi quelle bianche, grigie e nere. Spento: in ordine di nome.");

@@ -16,6 +16,8 @@ final class Icons {
     private Icons() { }
 
     static Drawable onBlack(Context c, String pkg, int size) {
+        Bitmap dalPacchetto = dalPacchetto(c, pkg, size);
+        if (dalPacchetto != null) return new BitmapDrawable(c.getResources(), dalPacchetto);
         try {
             Drawable icon = c.getPackageManager().getApplicationIcon(pkg);
             Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
@@ -75,7 +77,26 @@ final class Icons {
         return d != null ? d : onBlack(c, pkg, size);
     }
 
+    /** L'icona del pacchetto di icone scelto, già con la sua forma, o null. */
+    private static Bitmap dalPacchetto(Context c, String pkg, int size) {
+        Drawable d = IconPack.icona(c, pkg);
+        if (d == null) return null;
+        try {
+            Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            d.setBounds(0, 0, size, size);
+            d.draw(new Canvas(bmp));
+            return bmp;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Da chiamare quando cambia il pacchetto di icone: i colori vanno ricalcolati. */
+    static void dimentica() { TINTE.clear(); }
+
     private static Bitmap bitmapColori(Context c, String pkg, int size, boolean bordo) {
+        Bitmap dalPacchetto = dalPacchetto(c, pkg, size);
+        if (dalPacchetto != null) return dalPacchetto;
         try {
             Drawable icon = c.getPackageManager().getApplicationIcon(pkg);
             Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
