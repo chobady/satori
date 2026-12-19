@@ -18,6 +18,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Scarica sherpa-onnx (riconoscimento vocale Parakeet)
+        run: mkdir -p app/libs && curl -sSL --fail -o app/libs/sherpa-onnx.aar "https://github.com/k2-fsa/sherpa-onnx/releases/download/v$(cat app/SHERPA_VERSION | tr -d '[:space:]')/sherpa-onnx-$(cat app/SHERPA_VERSION | tr -d '[:space:]').aar"
       - name: Scarica llama.cpp (intelligenza artificiale sul telefono)
         run: git clone --depth 1 --branch "$(cat app/src/main/cpp/LLAMA_VERSION | tr -d '[:space:]')" https://github.com/ggml-org/llama.cpp app/src/main/cpp/llama.cpp
       - name: Fotografa le schermate (Robolectric, 1080x2424)

@@ -48,6 +48,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
     private TextView stato, detto, azione;
     private LinearLayout scelte;
     private Ascolto ascolto;
+    private AscoltoParakeet ascoltoP;
 
     /** Domanda in sospeso: la prossima frase può essere la risposta («sì», «il secondo», «SMS»…). */
     private static final class Domanda {
@@ -153,6 +154,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         // Whisper non c'è più (troppo lento): libero i suoi 190 MB se erano rimasti
         new java.io.File(getFilesDir(), "whisper-small-q5_1.bin").delete();
         new java.io.File(getFilesDir(), "whisper.part").delete();
+        if (Parakeet.usa(this)) { preparaParakeet(); return; }
         if (!VoceModel.pronto(this)) { proponiDownload(); return; }
         preparaEAscolta();
     }
@@ -245,6 +247,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
     }
 
     private void preparaEAscolta() {
+        if (Parakeet.usa(this) && !parakeetGuasto) { preparaParakeet(); return; }
         stato.setText("un attimo…");
         new Thread(() -> {
             try {
@@ -291,6 +294,69 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         }
     }
 
+    // ------------------------------------------------------------------ Parakeet
+
+    private boolean parakeetGuasto; // non si è caricato: per questa volta, Vosk
+
+    private void preparaParakeet() {
+        stato.setText("un attimo…");
+        new Thread(() -> {
+            boolean ok = Parakeet.carica(this);
+            main.post(() -> {
+                if (isFinishing()) return;
+                if (ok) { ascoltaParakeet(); return; }
+                parakeetGuasto = true;
+                if (VoceModel.pronto(this)) preparaEAscolta();
+                else {
+                    stato.setText("Parakeet non si carica. Lo riscarichi da Impostazioni › Assistente vocale.");
+                    scelte.removeAllViews();
+                }
+            });
+        }, "voce-parakeet-carica").start();
+    }
+
+    private void ascoltaParakeet() {
+        if (isFinishing()) return;
+        fermaAscolto();
+        Parla.zitto(); // il microfono non deve sentire la voce dell'assistente
+        gestito = false;
+        ultimoParziale = "";
+        if (!mantieni) { scelte.removeAllViews(); azione.setText(""); detto.setText(""); domanda = null; }
+        mantieni = false;
+        turnoAI++;
+        final AscoltoParakeet ap = new AscoltoParakeet(main, new AscoltoParakeet.Ascoltatore() {
+            @Override public void livello(float x) {
+                if (ascoltoP == null) return;
+                stato.setAlpha(0.45f + 0.55f * x);
+                stato.setText(x > 0.15f ? "● ti ascolto…" : "○ ti ascolto…");
+            }
+            @Override public void staCapendo() { stato.setAlpha(1f); stato.setText("sto capendo…"); }
+            @Override public void fine(String testo) { ascoltoP = null; stato.setAlpha(1f); fineParakeet(testo); }
+            @Override public void silenzio() { ascoltoP = null; stato.setAlpha(1f); VoceActivity.this.silenzio(); }
+            @Override public void errore(String m) { ascoltoP = null; stato.setAlpha(1f); VoceActivity.this.errore(m); }
+        }, ASCOLTO_MS);
+        ascoltoP = ap;
+        stato.setText("○ ti ascolto…");
+        stato.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+        bip();
+        main.postDelayed(() -> { if (ascoltoP == ap) ap.avvia(); }, 230);
+    }
+
+    /** Parakeet ha scritto la frase (con punteggiatura): la provo con le regole italiane e, se non capiscono, con quelle inglesi. */
+    private void fineParakeet(String testo) {
+        if (gestito) return;
+        gestito = true;
+        stato.setText("");
+        String t = testo.replaceAll("[.!?…]+$", "").trim();
+        Voce.Comando c = Voce.capisci(t);
+        if (c.tipo == Voce.Tipo.BOH || c.tipo == Voce.Tipo.AI) {
+            Voce.Comando en = VoceEn.capisci(t);
+            if (en.tipo != Voce.Tipo.BOH && en.tipo != Voce.Tipo.AI) c = en;
+        }
+        detto.setText("«" + t + "»");
+        gestisci(t, c);
+    }
+
     /** Bip breve e discreto (volume della musica, così segue i tasti del volume). */
     private void bip() {
         try {
@@ -302,7 +368,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
 
     private void riascolta() {
         annullaChiamata();
-        if (!VoceModel.pronto(this)) return;
+        if (!VoceModel.pronto(this) && !Parakeet.usa(this)) return;
         preparaEAscolta();
     }
 
@@ -310,6 +376,10 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         if (ascolto != null) {
             ascolto.ferma();
             ascolto = null;
+        }
+        if (ascoltoP != null) {
+            ascoltoP.ferma();
+            ascoltoP = null;
         }
     }
 
@@ -325,6 +395,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         fermaAscolto();
         turnoAI++;
         Cervello.liberaSeFerma(5 * 60_000L);
+        Parakeet.liberaFra(5 * 60_000L);
         super.onDestroy();
     }
 
@@ -446,7 +517,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
 
     private void riascoltaRisposta() {
         mantieni = true;
-        if (VoceModel.pronto(this)) preparaEAscolta();
+        if (VoceModel.pronto(this) || Parakeet.usa(this)) preparaEAscolta();
         else mantieni = false;
     }
 

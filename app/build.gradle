@@ -3,6 +3,10 @@ plugins {
 }
 
 android {
+    // di sherpa-onnx serve solo la libreria JNI (con onnxruntime): le API C/C++ non le usa nessuno
+    packagingOptions {
+        jniLibs { excludes += ['**/libsherpa-onnx-c-api.so', '**/libsherpa-onnx-cxx-api.so'] }
+    }
     ndkVersion "27.2.12479018"
     externalNativeBuild {
         cmake {
@@ -76,6 +80,10 @@ dependencies {
     // assistente vocale: riconoscimento della voce sul telefono, senza Google e senza internet
     implementation 'com.alphacephei:vosk-android:0.3.47@aar'
     implementation 'net.java.dev.jna:jna:5.13.0@aar'
+    // Parakeet (NVIDIA) con sherpa-onnx: riconoscimento più preciso, facoltativo (il modello si scarica a parte)
+    implementation files('libs/sherpa-onnx.aar')
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
+    implementation 'org.apache.commons:commons-compress:1.27.1'
     robolectric14 'org.robolectric:android-all-instrumented:14-robolectric-10818077-i7'
     robolectric15 'org.robolectric:android-all-instrumented:15-robolectric-12650502-i7'
     testImplementation 'junit:junit:4.13.2'

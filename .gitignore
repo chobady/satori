@@ -9,3 +9,6 @@ app/src/main/cpp/llama.cpp/
 
 # file di compilazione nativa (CMake)
 app/.cxx/
+
+# sherpa-onnx (riconoscimento vocale Parakeet): lo scarica il workflow (vedi app/SHERPA_VERSION)
+app/libs/sherpa-onnx.aar

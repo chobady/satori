@@ -2,6 +2,12 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.25.0
+- **Parakeet nell'assistente vocale** (facoltativo): il riconoscimento della voce di NVIDIA (Parakeet TDT 0.6B v3), sul telefono con sherpa-onnx. Capisce molto meglio di Vosk nomi e frasi lunghe, italiano e inglese insieme, con punteggiatura. Ascolta la frase intera e la scrive in un attimo (meno di mezzo secondo per una frase normale).
+  - Si scarica da Impostazioni › Assistente vocale › «Scarica Parakeet» (490 MB da scaricare, 680 MB sul telefono); quando ha finito l'assistente lo usa da solo. Si torna a Vosk con un tocco, e lo si può eliminare.
+  - Il modello resta in memoria solo mentre usi l'assistente, e 5 minuti dopo.
+  - L'app è più grande di circa 30 MB (il motore di sherpa-onnx).
+
 ## 1.24.2
 - **Nomi delle app**: a volte, dopo un riavvio notturno o un aggiornamento, l'elenco mostrava i nomi tecnici («com.tplink.iot», «app.linguanki.app»). Android in quel momento non riusciva a leggere il nome e Satori se lo ricordava così fino al riavvio successivo. Ora prova anche con il nome dell'icona e, se non ci riesce, riprova al prossimo aggiornamento della home invece di ricordarsi il nome sbagliato.
 

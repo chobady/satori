@@ -32,6 +32,8 @@ jobs:
             && curl -fsSL -o app/src/main/assets/fonts/OFL.txt "https://raw.githubusercontent.com/google/fonts/main/ofl/notoemoji/OFL.txt" \
             || echo "Font non scaricato: Satori userà le emoji di sistema"
           ls -la app/src/main/assets/fonts
+      - name: Scarica sherpa-onnx (riconoscimento vocale Parakeet)
+        run: mkdir -p app/libs && curl -sSL --fail -o app/libs/sherpa-onnx.aar "https://github.com/k2-fsa/sherpa-onnx/releases/download/v$(cat app/SHERPA_VERSION | tr -d '[:space:]')/sherpa-onnx-$(cat app/SHERPA_VERSION | tr -d '[:space:]').aar"
       - name: Scarica llama.cpp (intelligenza artificiale sul telefono)
         run: git clone --depth 1 --branch "$(cat app/src/main/cpp/LLAMA_VERSION | tr -d '[:space:]')" https://github.com/ggml-org/llama.cpp app/src/main/cpp/llama.cpp
       - name: Leggi la versione

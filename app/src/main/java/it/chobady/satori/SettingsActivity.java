@@ -283,6 +283,39 @@ public class SettingsActivity extends Base {
 
     // ------------------------------------------------------------------ Assistente
 
+    private static volatile boolean scaricandoParakeet;
+    private static volatile int percentoParakeet;
+    private static TextView bottoneParakeet;
+
+    /** Scarica Parakeet in sottofondo: continua anche se esci dalle impostazioni; quando ha finito, lo attiva. */
+    private void scaricaParakeet(TextView b) {
+        if (scaricandoParakeet) return;
+        scaricandoParakeet = true;
+        percentoParakeet = 0;
+        b.setText("Scarico Parakeet… 0%");
+        final android.content.Context app = getApplicationContext();
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        new Thread(() -> {
+            try {
+                Parakeet.scarica(app, pc -> {
+                    percentoParakeet = pc;
+                    h.post(() -> { if (bottoneParakeet != null) bottoneParakeet.setText(pc >= 99 ? "Ultimo passo…" : "Scarico Parakeet… " + pc + "%"); });
+                });
+                Parakeet.setAttivo(app, true);
+                h.post(() -> {
+                    scaricandoParakeet = false;
+                    android.widget.Toast.makeText(app, "Parakeet pronto: l'assistente ora usa lui", android.widget.Toast.LENGTH_LONG).show();
+                    if (bottoneParakeet != null) bottoneParakeet.setText("Parakeet pronto ✓");
+                });
+            } catch (Exception e) {
+                h.post(() -> {
+                    scaricandoParakeet = false;
+                    if (bottoneParakeet != null) bottoneParakeet.setText("Non scaricato (" + e.getMessage() + "): tocca per riprovare");
+                });
+            }
+        }, "parakeet-scarica").start();
+    }
+
     private void assistente(LinearLayout col) {
         titolo(col, "Assistente vocale");
         gruppo(col, "come si apre");
@@ -317,6 +350,29 @@ public class SettingsActivity extends Base {
             Cuffie.setLeggi(this, !Cuffie.leggi(this));
             recreate();
         }));
+
+        gruppo(col, "riconoscimento della voce");
+        if (Parakeet.pronto(this)) {
+            col.addView(button("Riconoscimento: " + (Parakeet.attivo(this) ? "Parakeet (preciso)" : "Vosk (veloce, in diretta)") + "  ⇄", v -> {
+                Parakeet.setAttivo(this, !Parakeet.attivo(this));
+                recreate();
+            }));
+            TextView via = button("Elimina Parakeet (libera " + Parakeet.MB_SPAZIO + " MB)", v -> {
+                Parakeet.setAttivo(this, false);
+                Parakeet.elimina(this);
+                recreate();
+            });
+            via.setTextColor(Prefs.DIM);
+            col.addView(via);
+        } else {
+            final TextView scarica = button(scaricandoParakeet ? "Scarico Parakeet… " + percentoParakeet + "%"
+                    : "Scarica Parakeet (" + Parakeet.MB_DOWNLOAD + " MB)  ›", null);
+            scarica.setOnClickListener(v -> scaricaParakeet(scarica));
+            bottoneParakeet = scarica;
+            col.addView(scarica);
+        }
+        nota(col, "Vosk scrive mentre parli ed è leggerissimo. Parakeet (NVIDIA) ascolta la frase intera e poi la scrive in un attimo: "
+                + "capisce molto meglio nomi e frasi lunghe, italiano e inglese insieme, ma occupa " + Parakeet.MB_SPAZIO + " MB. Tutto resta sul telefono.");
 
         if (!Cervello.disponibile()) return;
         gruppo(col, "intelligenza artificiale sul telefono");

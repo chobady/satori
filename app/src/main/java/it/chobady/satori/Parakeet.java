@@ -1,0 +1,199 @@
+package it.chobady.satori;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+
+import com.k2fsa.sherpa.onnx.OfflineModelConfig;
+import com.k2fsa.sherpa.onnx.OfflineRecognizer;
+import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig;
+import com.k2fsa.sherpa.onnx.OfflineStream;
+import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig;
+
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
+import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream;
+
+import java.io.BufferedInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.FilterInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+/**
+ * Parakeet TDT 0.6B v3 (NVIDIA): riconoscimento della voce sul telefono, più preciso di Vosk,
+ * 25 lingue europee (italiano e inglese insieme), punteggiatura e maiuscole. Gira con sherpa-onnx.
+ * Non ascolta in diretta: registra la frase intera ({@link AscoltoParakeet}) e la trascrive in un attimo.
+ * Il modello (~490 MB da scaricare, ~670 MB sul telefono) si scarica a parte, da Impostazioni › Assistente vocale.
+ */
+final class Parakeet {
+
+    private Parakeet() { }
+
+    static final String URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2";
+    static final int MB_DOWNLOAD = 490, MB_SPAZIO = 680;
+    private static final String[] FILE = {"encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"};
+
+    interface Progresso { void su(int percento); }
+
+    static File dir(Context c) { return new File(c.getFilesDir(), "parakeet"); }
+
+    static boolean pronto(Context c) { return new File(dir(c), ".ok").exists(); }
+
+    /** Scelto nelle impostazioni (e scaricato): l'assistente usa Parakeet invece di Vosk. */
+    static boolean attivo(Context c) { return Prefs.sp(c).getBoolean("parakeet", false); }
+
+    static void setAttivo(Context c, boolean on) { Prefs.sp(c).edit().putBoolean("parakeet", on).apply(); }
+
+    static boolean usa(Context c) { return attivo(c) && pronto(c); }
+
+    // ------------------------------------------------------------------ scaricare
+
+    /**
+     * Scarica l'archivio e lo estrae mentre arriva (niente file temporaneo da 490 MB):
+     * dal .tar.bz2 tengo solo i quattro file che servono. Da chiamare fuori dal thread principale.
+     */
+    static void scarica(Context c, Progresso p) throws IOException {
+        File out = dir(c);
+        elimina(c);
+        if (!out.mkdirs() && !out.isDirectory()) throw new IOException("cartella");
+        HttpURLConnection conn = null;
+        String url = URL;
+        for (int hop = 0; hop < 6; hop++) { // GitHub rimanda a un altro indirizzo
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(20000);
+            conn.setReadTimeout(60000);
+            conn.setInstanceFollowRedirects(false);
+            int code = conn.getResponseCode();
+            if (code >= 300 && code < 400 && conn.getHeaderField("Location") != null) {
+                url = new URL(new URL(url), conn.getHeaderField("Location")).toString();
+                conn.disconnect();
+                continue;
+            }
+            if (code != 200) throw new IOException("server: " + code);
+            break;
+        }
+        final long total = conn.getContentLengthLong() > 0 ? conn.getContentLengthLong() : MB_DOWNLOAD * 1024L * 1024L;
+        final long[] letti = {0};
+        final int[] ultimo = {-1};
+        InputStream conta = new FilterInputStream(new BufferedInputStream(conn.getInputStream(), 256 * 1024)) {
+            @Override public int read() throws IOException {
+                int b = super.read();
+                if (b >= 0) avanza(1);
+                return b;
+            }
+            @Override public int read(byte[] buf, int off, int len) throws IOException {
+                int n = super.read(buf, off, len);
+                if (n > 0) avanza(n);
+                return n;
+            }
+            private void avanza(int n) {
+                letti[0] += n;
+                int pc = (int) Math.min(99, letti[0] * 100 / total);
+                if (pc != ultimo[0]) { ultimo[0] = pc; if (p != null) p.su(pc); }
+            }
+        };
+        int trovati = 0;
+        try (TarArchiveInputStream tar = new TarArchiveInputStream(new BZip2CompressorInputStream(conta))) {
+            TarArchiveEntry e;
+            byte[] buf = new byte[256 * 1024];
+            while ((e = tar.getNextEntry()) != null) {
+                if (e.isDirectory()) continue;
+                String nome = e.getName();
+                nome = nome.substring(nome.lastIndexOf('/') + 1);
+                boolean serve = false;
+                for (String f : FILE) if (f.equals(nome)) serve = true;
+                if (!serve) continue;
+                File f = new File(out, nome + ".part");
+                try (OutputStream os = new FileOutputStream(f)) {
+                    int n;
+                    while ((n = tar.read(buf)) > 0) os.write(buf, 0, n);
+                }
+                if (!f.renameTo(new File(out, nome))) throw new IOException("salvataggio");
+                trovati++;
+            }
+        } finally {
+            conn.disconnect();
+        }
+        if (trovati < FILE.length) { elimina(c); throw new IOException("modello incompleto"); }
+        //noinspection ResultOfMethodCallIgnored
+        new File(out, ".ok").createNewFile();
+        if (p != null) p.su(100);
+    }
+
+    static synchronized void elimina(Context c) {
+        libera();
+        File d = dir(c);
+        File[] fs = d.listFiles();
+        if (fs != null) for (File f : fs) //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        //noinspection ResultOfMethodCallIgnored
+        d.delete();
+    }
+
+    // ------------------------------------------------------------------ trascrivere
+
+    private static OfflineRecognizer riconoscitore;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final Runnable LIBERA = Parakeet::libera;
+
+    /** Carica il modello (un secondo o due la prima volta). Da chiamare fuori dal thread principale. */
+    static synchronized boolean carica(Context c) {
+        MAIN.removeCallbacks(LIBERA);
+        if (riconoscitore != null) return true;
+        if (!pronto(c)) return false;
+        try {
+            String d = dir(c).getAbsolutePath() + "/";
+            OfflineTransducerModelConfig t = new OfflineTransducerModelConfig();
+            t.setEncoder(d + "encoder.int8.onnx");
+            t.setDecoder(d + "decoder.int8.onnx");
+            t.setJoiner(d + "joiner.int8.onnx");
+            OfflineModelConfig m = new OfflineModelConfig();
+            m.setTransducer(t);
+            m.setTokens(d + "tokens.txt");
+            m.setModelType("nemo_transducer");
+            m.setNumThreads(Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors() / 2)));
+            m.setProvider("cpu");
+            m.setDebug(false);
+            OfflineRecognizerConfig cfg = new OfflineRecognizerConfig();
+            cfg.setModelConfig(m);
+            cfg.setDecodingMethod("greedy_search");
+            riconoscitore = new OfflineRecognizer(null, cfg);
+            return true;
+        } catch (Throwable e) {
+            riconoscitore = null;
+            return false;
+        }
+    }
+
+    /** Il testo detto (audio a 16 kHz, valori da -1 a 1), o "" se non ha capito niente. */
+    static synchronized String trascrivi(float[] audio) {
+        if (riconoscitore == null) return "";
+        OfflineStream s = riconoscitore.createStream();
+        try {
+            s.acceptWaveform(audio, AscoltoParakeet.HZ);
+            riconoscitore.decode(s);
+            String t = riconoscitore.getResult(s).getText();
+            return t == null ? "" : t.trim();
+        } finally {
+            s.release();
+        }
+    }
+
+    /** Il modello occupa molta memoria: dopo un po' che l'assistente è chiuso lo libero. */
+    static void liberaFra(long ms) {
+        MAIN.removeCallbacks(LIBERA);
+        MAIN.postDelayed(LIBERA, ms);
+    }
+
+    static synchronized void libera() {
+        if (riconoscitore != null) {
+            try { riconoscitore.release(); } catch (Throwable ignored) { }
+            riconoscitore = null;
+        }
+    }
+}
