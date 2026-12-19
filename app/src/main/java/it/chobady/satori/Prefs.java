@@ -240,13 +240,27 @@ final class Prefs {
     static String label(Context c, String pkg) {
         String l = labels.get(pkg);
         if (l != null) return l;
+        PackageManager pm = c.getPackageManager();
         try {
-            PackageManager pm = c.getPackageManager();
             ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
             l = pm.getApplicationLabel(ai).toString();
         } catch (Exception e) {
-            l = pkg;
+            l = null;
         }
+        // Subito dopo un riavvio o un aggiornamento Android può non riuscire a leggere il nome
+        // e restituisce il nome tecnico (es. "com.tplink.iot"): allora provo l'icona del launcher
+        // e, se ancora niente, NON lo tengo in memoria, così al prossimo giro riprova.
+        if (l == null || l.trim().isEmpty() || l.equals(pkg)) {
+            try {
+                Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg);
+                java.util.List<android.content.pm.ResolveInfo> r = pm.queryIntentActivities(main, 0);
+                if (!r.isEmpty()) {
+                    CharSequence cs = r.get(0).loadLabel(pm);
+                    if (cs != null && cs.length() > 0 && !cs.toString().equals(pkg)) l = cs.toString();
+                }
+            } catch (Exception ignored) { }
+        }
+        if (l == null || l.trim().isEmpty() || l.equals(pkg)) return pkg;
         labels.put(pkg, l);
         return l;
     }

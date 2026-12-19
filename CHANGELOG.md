@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.24.2
+- **Nomi delle app**: a volte, dopo un riavvio notturno o un aggiornamento, l'elenco mostrava i nomi tecnici («com.tplink.iot», «app.linguanki.app»). Android in quel momento non riusciva a leggere il nome e Satori se lo ricordava così fino al riavvio successivo. Ora prova anche con il nome dell'icona e, se non ci riesce, riprova al prossimo aggiornamento della home invece di ricordarsi il nome sbagliato.
+
 ## 1.24.1
 - Ricerca delle emoji più pulita: niente risultati presi solo perché la parola sta dentro un'altra («mare» in «fumare»), e solo le emoji che il telefono sa disegnare.
 
