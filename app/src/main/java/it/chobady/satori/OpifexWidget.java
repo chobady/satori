@@ -75,6 +75,7 @@ final class OpifexWidget extends LinearLayout {
         if (!attivo(c)) { setVisibility(GONE); return; }
         if (getVisibility() != VISIBLE && !Prefs.sp(c).getString(PREF, "").isEmpty()) mostra(Prefs.sp(c).getString(PREF, ""));
         long t = Prefs.sp(c).getLong(PREF_T, 0);
+        if (!subito) subito = Stats.apertaDopo(c, Prefs.OPIFEX, t); // appena torni da Opifex
         if (inCorso || (!subito && System.currentTimeMillis() - t < OGNI)) return;
         inCorso = true;
         Context app = c.getApplicationContext();

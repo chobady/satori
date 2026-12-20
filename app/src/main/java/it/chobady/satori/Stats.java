@@ -360,4 +360,20 @@ final class Stats {
         if (min < 60) return min + "m";
         return (min / 60) + "h " + (min % 60) + "m";
     }
+
+    /** Vero se l'app [pkg] è stata aperta (in primo piano) dopo il momento [da]. Serve il permesso di utilizzo. */
+    static boolean apertaDopo(Context c, String pkg, long da) {
+        try {
+            UsageStatsManager usm = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
+            long ora = System.currentTimeMillis();
+            UsageEvents ev = usm.queryEvents(Math.max(da, ora - 24 * 3600_000L), ora);
+            UsageEvents.Event e = new UsageEvents.Event();
+            while (ev.hasNextEvent()) {
+                ev.getNextEvent(e);
+                if (pkg.equals(e.getPackageName()) && (e.getEventType() == UsageEvents.Event.ACTIVITY_PAUSED
+                        || e.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED)) return true;
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
 }

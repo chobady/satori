@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.30.6
+- Le scadenze di Dimmispensa accanto all'orologio si aggiornano subito quando torni in home dopo aver aperto Dimmispensa (prima al massimo ogni 15 minuti). Lo stesso per il riquadro di Opifex dopo aver aperto Opifex.
+
 ## 1.30.5
 - Schermata di blocco: orologio pieno come in home (Inter semibold, stessa grandezza).
 

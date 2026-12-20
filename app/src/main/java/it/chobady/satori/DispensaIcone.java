@@ -42,7 +42,9 @@ final class DispensaIcone extends LinearLayout {
         Context c = getContext();
         if (Collegamenti.dimmispensaCodice(c).isEmpty()) { setVisibility(GONE); return; }
         long t = Prefs.sp(c).getLong(PREF_T, 0);
-        if (inCorso || System.currentTimeMillis() - t < OGNI) return;
+        // se nel frattempo hai aperto Dimmispensa, aggiorno subito: forse hai aggiunto o tolto qualcosa
+        boolean subito = Stats.apertaDopo(c, Prefs.DIMMISPENSA, t);
+        if (inCorso || (!subito && System.currentTimeMillis() - t < OGNI)) return;
         inCorso = true;
         Context app = c.getApplicationContext();
         new Thread(() -> {
