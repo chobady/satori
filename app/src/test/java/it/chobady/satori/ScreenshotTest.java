@@ -105,10 +105,10 @@ public class ScreenshotTest {
         conti.add(new Conto("t5", "📚", "Esame", og.minusDays(4), false, true, og.minusDays(60)));
         c.getSharedPreferences("satori", Context.MODE_PRIVATE).edit().putString("conti", Conto.testo(conti)).commit();
         // riquadro di Opifex con dati finti (niente rete: l'ultima risposta è "appena arrivata")
-        String opx = "{\"theme\":\"glaciale\",\"total\":3,\"done\":3,"
+        String opx = "{\"theme\":\"glaciale\",\"total\":3,\"done\":0,"
                 + "\"slots\":[{\"p\":\"critico\",\"ring\":0},{\"p\":\"critico\",\"ring\":0},{\"p\":\"normale\",\"ring\":0}],"
-                + "\"focusX\":[{\"title\":\"ETA\",\"priority\":\"critico\",\"time\":\"09:00\"},{\"title\":\"Recinzione Giove\",\"priority\":\"critico\"}],"
-                + "\"nextX\":[{\"title\":\"Salvare foto in Hard Disk\",\"priority\":\"importante\"},{\"title\":\"Sistemare Dash Cam\",\"priority\":\"normale\"}],"
+                + "\"focus\":[{\"title\":\"ETA\",\"priority\":\"critico\",\"time\":\"09:00\"},{\"title\":\"Recinzione Giove\",\"priority\":\"critico\"}],"
+                + "\"next\":[{\"title\":\"Salvare foto in Hard Disk\",\"priority\":\"importante\"},{\"title\":\"Sistemare Dash Cam\",\"priority\":\"normale\"}],"
                 + "\"habits\":{\"done\":0,\"total\":0}}";
         c.getSharedPreferences("integrations", Context.MODE_PRIVATE).edit().putString("opifexToken", "prova").commit();
         c.getSharedPreferences("satori", Context.MODE_PRIVATE).edit()
