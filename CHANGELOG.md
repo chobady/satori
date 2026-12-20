@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.30.4
+- Home e schermata di blocco: l'ora sta a metà strada fra il bordo sinistro dello schermo e le icone a destra (senza icone, in home parte dove parte la data).
+
 ## 1.30.3
 - Home: orologio più grande e più pieno (Inter semibold), più staccato dalla riga della data; le icone delle scadenze stanno al centro delle cifre.
 - La riga data · batteria · statistiche ora si rimpicciolisce davvero invece di venire tagliata («52 acce…»).

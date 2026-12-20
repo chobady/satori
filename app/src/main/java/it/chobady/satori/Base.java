@@ -181,6 +181,29 @@ abstract class Base extends Activity {
         }
     }
 
+    /**
+     * Mette le cifre dell'ora a metà strada fra il bordo sinistro dello schermo e la griglia di icone a destra.
+     * [margine] è il margine sinistro della pagina (la riga parte lì). Se la griglia non c'è, [senzaGriglia]
+     * dice dove metterle (null = nessuno spostamento).
+     */
+    protected void centraOra(android.widget.TextView clock, View riga, View griglia, int margine, java.util.function.IntSupplier senzaGriglia) {
+        riga.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            CharSequence ora = clock.getText();
+            if (ora == null || ora.length() == 0) return;
+            android.graphics.Rect inchiostro = new android.graphics.Rect();
+            clock.getPaint().getTextBounds(ora.toString(), 0, ora.length(), inchiostro);
+            float sinistra = clock.getLeft() + clock.getPaddingLeft() + inchiostro.left;
+            float x;
+            if (griglia.getVisibility() == View.VISIBLE && griglia.getWidth() > 0) {
+                float voluto = (-margine + griglia.getLeft() - inchiostro.width()) / 2f;
+                x = voluto - sinistra;
+            } else {
+                x = senzaGriglia == null ? 0 : senzaGriglia.getAsInt() - sinistra;
+            }
+            if (Math.abs(clock.getTranslationX() - x) > 0.5f) clock.setTranslationX(x);
+        });
+    }
+
     /** Allinea la griglia al centro delle cifre dell'ora (il testo ha spazio vuoto sopra). */
     protected void alignToDigits(android.widget.TextView clock, View clockBox, View target) {
         clock.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {

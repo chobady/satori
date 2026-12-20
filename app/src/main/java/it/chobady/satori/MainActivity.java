@@ -169,23 +169,16 @@ public class MainActivity extends Base {
         rigaOra.addView(dispensa, dl);
         // la griglia sta al centro delle cifre (il testo ha spazio vuoto sopra e sotto)
         alignToDigits(clock, clockView, dispensa);
+        // l'ora sta a metà fra il bordo dello schermo e le icone; senza icone parte dove parte la data
+        centraOra(clock, rigaOra, dispensa, pad, () -> {
+            if (date.getText() == null || date.getText().length() == 0) return 0;
+            android.graphics.Rect bd = new android.graphics.Rect();
+            date.getPaint().getTextBounds(date.getText().toString(), 0, 1, bd);
+            return bd.left;
+        });
         LinearLayout.LayoutParams rol = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rol.topMargin = dp(14);
         root.addView(rigaOra, rol);
-        // le cifre grandi hanno un po' di spazio vuoto a sinistra: le sposto perché partano dove partono data e statistiche
-        clock.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            CharSequence ora = clock.getText();
-            if (ora == null || ora.length() == 0) return;
-            android.graphics.Rect bordi = new android.graphics.Rect();
-            clock.getPaint().getTextBounds(ora.toString(), 0, 1, bordi);
-            float dataInizio = 0;
-            if (date.getText() != null && date.getText().length() > 0) {
-                android.graphics.Rect bd = new android.graphics.Rect();
-                date.getPaint().getTextBounds(date.getText().toString(), 0, 1, bd);
-                dataInizio = bd.left;
-            }
-            clockView.setTranslationX(dataInizio - bordi.left - clock.getPaddingLeft());
-        });
 
         // tutte le notifiche visibili, una sotto l'altra: se sono tante, la home scorre tutta
         // e le app vengono spinte giù

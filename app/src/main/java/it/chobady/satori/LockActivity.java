@@ -85,6 +85,7 @@ public class LockActivity extends Base {
         dockLp.leftMargin = dp(24);
         dockLp.rightMargin = dp(12);
         top.addView(lockDock, dockLp);
+        centraOra(clock, top, lockDock, pad, null); // a metà fra il bordo dello schermo e le app
         alignToDigits(clock, clockView, lockDock);
         fillDock(lockDock, this::openAfterUnlock, this::shortcutAfterUnlock);
 
