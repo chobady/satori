@@ -23,7 +23,8 @@ import org.json.JSONObject;
  * a sinistra gli anelli a spicchi (esterno = da fare, medio = in corso, interno = fatto) con «fatti/totale»,
  * a destra «OPIFEX» e le prime 4 cose di oggi, col pallino del colore dell'importanza.
  * I dati arrivano da Opifex (api/widget) col codice che Satori ha già; l'ultima risposta resta salvata,
- * così il riquadro compare subito e si aggiorna in silenzio al massimo ogni 5 minuti.
+ * così il riquadro compare subito e si aggiorna in silenzio ogni volta che torni in home
+ * (al massimo ogni 15 secondi), e subito quando torni da Opifex.
  * Si vede solo se oggi c'è almeno un impegno ancora da fare.
  */
 final class OpifexWidget extends LinearLayout {
@@ -34,7 +35,9 @@ final class OpifexWidget extends LinearLayout {
     static final int MUTED = Color.parseColor("#8C97A8");
 
     private static final String PREF = "opifexWidget", PREF_T = "opifexWidgetT";
-    private static final long OGNI = 5 * 60_000L;
+    private static final long OGNI = 15_000L;
+    // aperto Opifex dal riquadro: al ritorno in home si aggiorna subito
+    private static boolean daOpifex;
 
     private final Anelli anelli;
     private final LinearLayout colonna;
@@ -65,8 +68,9 @@ final class OpifexWidget extends LinearLayout {
 
     static boolean attivo(Context c) { return Prefs.opifexHome(c) && !Integrations.opifexToken(c).isEmpty(); }
 
-    /** Da chiamare in onResume: aggiorna se l'ultima risposta ha più di 5 minuti. */
+    /** Da chiamare in onResume: aggiorna se l'ultima risposta ha più di 15 secondi (subito se torni da Opifex). */
     void aggiorna(boolean subito) {
+        if (daOpifex) { subito = true; daOpifex = false; }
         Context c = getContext();
         if (!attivo(c)) { setVisibility(GONE); return; }
         if (getVisibility() != VISIBLE && !Prefs.sp(c).getString(PREF, "").isEmpty()) mostra(Prefs.sp(c).getString(PREF, ""));
@@ -172,6 +176,7 @@ final class OpifexWidget extends LinearLayout {
         Intent i = c.getPackageManager().getLaunchIntentForPackage("app.opifex.life");
         if (i == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://opifex-rho.vercel.app"));
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        daOpifex = true;
         try { c.startActivity(i); } catch (Exception ignored) { }
     }
 

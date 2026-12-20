@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.29.3
+- Il riquadro di Opifex in home si aggiorna ogni volta che torni in home (non più ogni 5 minuti), e subito quando torni da Opifex: quello che segni fatto in Opifex si vede appena rientri. Ora mostra anche gli impegni condivisi del gruppo di famiglia.
+
 ## 1.29.2
 - Schermata di blocco: tolti gli impegni di Opifex (ora sono nel riquadro della home). Restano gli eventi del calendario e i compleanni; anche il calendario «Opifex» abbonato non compare più lì. L'assistente vocale continua a leggere gli impegni di Opifex.
 
