@@ -70,7 +70,9 @@ public class LockActivity extends Base {
 
         TextClock clock = new TextClock(this);
         // ora e, accanto, le 4 app come in home (tocco: sblocca e apri · pressione lunga: scorciatoia)
-        View clockView = bigClock(clock, 88);
+        View clockView = bigClock(clock, 84);
+        clock.setTypeface(Prefs.CLOCK_HOME); // pieno come in home
+        clock.setLetterSpacing(-0.03f);
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
