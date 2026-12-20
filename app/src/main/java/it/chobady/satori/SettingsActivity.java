@@ -453,6 +453,7 @@ public class SettingsActivity extends Base {
         col.addView(button(Integrations.opifexToken(this).isEmpty() ? "Codice di Opifex: da inserire  ›" : "Codice di Opifex ✓",
                 v -> Integrations.askOpifexToken(this, this::recreate)));
         col.addView(button("Impegni di Opifex nel calendario  ›", v -> Integrations.subscribeOpifexCalendar(this)));
+        interruttore(col, "Riquadro di Opifex in home (anelli e cose di oggi)", Prefs.opifexHome(this), (sw, on) -> Prefs.setOpifexHome(this, on));
         nota(col, "Il codice serve per i pensieri veloci, «cose da fare» e «segna come fatto» a voce.");
         gruppo(col, "dimmispensa");
         col.addView(button(Collegamenti.dimmispensaCodice(this).isEmpty() ? "Codice di Dimmispensa: da inserire  ›" : "Codice di Dimmispensa ✓",

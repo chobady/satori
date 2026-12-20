@@ -39,6 +39,7 @@ public class MainActivity extends Base {
 
     private LinearLayout notifBox;
     private LinearLayout appsBox;
+    private OpifexWidget opifex;
     private TextView battView;
     private TextView statsLine;
     private LinearLayout dock;
@@ -70,6 +71,7 @@ public class MainActivity extends Base {
             Prefs.sp(this).edit().remove("iperzen").remove("iperzenDnd").apply();
         }
         NotifService.addListener(refresher);
+        if (opifex != null) opifex.aggiorna(false);
         Intent sticky = registerReceiver(battRx, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (sticky != null) showBattery(sticky);
         if (Prefs.listenerEnabled(this) && !NotifService.connected() && Build.VERSION.SDK_INT >= 24) {
@@ -174,6 +176,13 @@ public class MainActivity extends Base {
         // spazio elastico: con poche notifiche le app restano in fondo allo schermo
         root.addView(new View(this), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+
+        // sopra le app: il riquadro di Opifex (anelli e cose di oggi)
+        opifex = new OpifexWidget(this);
+        LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        op.topMargin = dp(16);
+        op.bottomMargin = dp(10);
+        root.addView(opifex, op);
 
         // in fondo: le icone delle app, 6 sopra e 6 sotto
         appsBox = new LinearLayout(this);

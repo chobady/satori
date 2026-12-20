@@ -1,0 +1,238 @@
+package it.chobady.satori;
+
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * Il riquadro di Opifex in home, come il widget di Scriptable sull'iPhone:
+ * a sinistra gli anelli a spicchi (esterno = da fare, medio = in corso, interno = fatto) con «fatti/totale»,
+ * a destra «OPIFEX» e le prime 4 cose di oggi, col pallino del colore dell'importanza.
+ * I dati arrivano da Opifex (api/widget) col codice che Satori ha già; l'ultima risposta resta salvata,
+ * così il riquadro compare subito e si aggiorna in silenzio al massimo ogni 5 minuti.
+ */
+final class OpifexWidget extends LinearLayout {
+
+    static final int BG = Color.parseColor("#07090D");
+    static final int TRACK = Color.parseColor("#1A212C");
+    static final int TEXT = Color.parseColor("#E8EDF5");
+    static final int MUTED = Color.parseColor("#8C97A8");
+
+    private static final String PREF = "opifexWidget", PREF_T = "opifexWidgetT";
+    private static final long OGNI = 5 * 60_000L;
+
+    private final Anelli anelli;
+    private final LinearLayout colonna;
+    private boolean inCorso;
+
+    OpifexWidget(Context c) {
+        super(c);
+        setOrientation(HORIZONTAL);
+        setGravity(Gravity.CENTER_VERTICAL);
+        int p = dp(14);
+        setPadding(p, p, dp(16), p);
+        GradientDrawable fondo = new GradientDrawable();
+        fondo.setColor(BG);
+        fondo.setCornerRadius(dp(26));
+        fondo.setStroke(Math.max(1, dp(1)), Color.parseColor("#161B24"));
+        setBackground(fondo);
+        anelli = new Anelli(c);
+        addView(anelli, new LayoutParams(dp(96), dp(96)));
+        colonna = new LinearLayout(c);
+        colonna.setOrientation(VERTICAL);
+        LayoutParams lp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+        lp.leftMargin = dp(16);
+        addView(colonna, lp);
+        setOnClickListener(v -> apri(c));
+        setVisibility(GONE);
+        mostra(Prefs.sp(c).getString(PREF, ""));
+    }
+
+    static boolean attivo(Context c) { return Prefs.opifexHome(c) && !Integrations.opifexToken(c).isEmpty(); }
+
+    /** Da chiamare in onResume: aggiorna se l'ultima risposta ha più di 5 minuti. */
+    void aggiorna(boolean subito) {
+        Context c = getContext();
+        if (!attivo(c)) { setVisibility(GONE); return; }
+        if (getVisibility() != VISIBLE && !Prefs.sp(c).getString(PREF, "").isEmpty()) mostra(Prefs.sp(c).getString(PREF, ""));
+        long t = Prefs.sp(c).getLong(PREF_T, 0);
+        if (inCorso || (!subito && System.currentTimeMillis() - t < OGNI)) return;
+        inCorso = true;
+        Context app = c.getApplicationContext();
+        new Thread(() -> {
+            Collegamenti.Risposta r = Collegamenti.http("GET", Integrations.OPIFEX_CAPTURE.replace("/capture", "/widget"), null, null,
+                    "x-opifex-token", Integrations.opifexToken(app));
+            post(() -> {
+                inCorso = false;
+                if (r.codice == 200 && r.testo.startsWith("{")) {
+                    Prefs.sp(app).edit().putString(PREF, r.testo).putLong(PREF_T, System.currentTimeMillis()).apply();
+                    mostra(r.testo);
+                }
+            });
+        }).start();
+    }
+
+    private void mostra(String json) {
+        if (json == null || json.isEmpty() || !attivo(getContext())) { setVisibility(GONE); return; }
+        JSONObject d;
+        try { d = new JSONObject(json); } catch (Exception e) { setVisibility(GONE); return; }
+        String tema = d.optString("theme", "neon");
+        anelli.dati(d, tema);
+        colonna.removeAllViews();
+        TextView head = testo("OPIFEX", 12, colore("normale", tema), Prefs.BOLD);
+        head.setLetterSpacing(0.06f);
+        colonna.addView(head);
+        JSONArray focus = d.optJSONArray("focus"), next = d.optJSONArray("next");
+        int n = 0;
+        for (JSONArray a : new JSONArray[]{focus, next}) {
+            if (a == null) continue;
+            for (int i = 0; i < a.length() && n < 4; i++, n++) colonna.addView(riga(a.optJSONObject(i), tema));
+        }
+        if (n == 0) {
+            TextView t = testo("Giornata libera", 15, MUTED, Prefs.MEDIUM);
+            t.setPadding(0, dp(5), 0, 0);
+            colonna.addView(t);
+        }
+        JSONObject h = d.optJSONObject("habits");
+        if (h != null && h.optInt("total") > 0) {
+            TextView t = testo("Abitudini " + h.optInt("done") + "/" + h.optInt("total"), 12, MUTED, Prefs.REGULAR);
+            t.setPadding(0, dp(4), 0, 0);
+            colonna.addView(t);
+        }
+        setVisibility(VISIBLE);
+    }
+
+    private View riga(JSONObject it, String tema) {
+        LinearLayout r = new LinearLayout(getContext());
+        r.setOrientation(HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(0, dp(5), 0, 0);
+        if (it == null) return r;
+        View pallino = new View(getContext());
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(colore(it.optString("priority", "normale"), tema));
+        pallino.setBackground(g);
+        LayoutParams pl = new LayoutParams(dp(9), dp(9));
+        pl.rightMargin = dp(9);
+        r.addView(pallino, pl);
+        TextView t = testo(it.optString("title", ""), 15, it.optBoolean("late") ? colore("critico", tema) : TEXT, Prefs.BOLD);
+        r.addView(t, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        String ora = it.optString("time", "");
+        if (!ora.isEmpty() && !"null".equals(ora)) {
+            TextView o = testo(ora, 14, MUTED, Prefs.MEDIUM);
+            o.setPadding(dp(7), 0, 0, 0);
+            r.addView(o);
+            // il titolo lascia spazio all'ora
+            t.setMaxWidth(dp(190));
+        }
+        return r;
+    }
+
+    private TextView testo(String s, float sp, int col, android.graphics.Typeface tf) {
+        TextView t = new TextView(getContext());
+        t.setText(s);
+        t.setTextColor(col);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, Prefs.sz(sp));
+        t.setTypeface(tf);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setIncludeFontPadding(false);
+        return t;
+    }
+
+    static int colore(String prio, String tema) {
+        switch (prio == null ? "" : prio) {
+            case "critico": return Color.parseColor("#FF3DA5");
+            case "importante": return Color.parseColor("solare".equals(tema) ? "#FF7A3D" : "#FFB020");
+            default:
+                switch (tema == null ? "" : tema) {
+                    case "terminale": return Color.parseColor("#39FF88");
+                    case "glaciale": return Color.parseColor("#8AB4FF");
+                    case "aurora": return Color.parseColor("#2FF5D8");
+                    case "solare": return Color.parseColor("#FFD84D");
+                    default: return Color.parseColor("#3DD6FF");
+                }
+        }
+    }
+
+    private static void apri(Context c) {
+        Intent i = c.getPackageManager().getLaunchIntentForPackage("app.opifex.life");
+        if (i == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://opifex-rho.vercel.app"));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { c.startActivity(i); } catch (Exception ignored) { }
+    }
+
+    private int dp(float v) { return Prefs.dp(getContext(), v); }
+
+    /** Gli anelli a spicchi, disegnati come nel widget di Scriptable. */
+    static final class Anelli extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private JSONObject d;
+        private String tema = "neon";
+
+        Anelli(Context c) { super(c); }
+
+        void dati(JSONObject d, String tema) { this.d = d; this.tema = tema; invalidate(); }
+
+        @Override protected void onDraw(Canvas c) {
+            if (d == null) return;
+            float size = Math.min(getWidth(), getHeight());
+            float cx = getWidth() / 2f, cy = getHeight() / 2f;
+            float w = size * 0.075f;
+            float[] raggi = {size * 0.44f, size * 0.33f, size * 0.22f};
+            int total = Math.max(0, d.optInt("total"));
+            int fette = Math.max(1, total);
+            JSONArray slots = d.optJSONArray("slots");
+            JSONArray rings = d.optJSONArray("rings");
+            float gap = total > 1 ? Math.min(7f, (360f / fette) * 0.3f) : 0f;
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(w);
+            p.setStrokeCap(Paint.Cap.BUTT);
+            for (int ring = 0; ring < 3; ring++) {
+                float rr = raggi[ring];
+                r.set(cx - rr, cy - rr, cx + rr, cy + rr);
+                JSONArray lista = rings == null ? null : rings.optJSONArray(ring);
+                for (int i = 0; i < fette; i++) {
+                    float a0 = -90f + i * 360f / fette + gap / 2f;
+                    float sweep = 360f / fette - gap;
+                    boolean on;
+                    String prio;
+                    if (slots != null) {
+                        JSONObject s = slots.optJSONObject(i);
+                        on = s != null && s.optInt("ring", -1) == ring;
+                        prio = s == null ? "normale" : s.optString("p", "normale");
+                    } else {
+                        on = lista != null && i < lista.length();
+                        prio = lista == null ? "normale" : lista.optString(i, "normale");
+                    }
+                    p.setColor(on && total > 0 ? colore(prio, tema) : TRACK);
+                    c.drawArc(r, a0, sweep, false, p);
+                }
+            }
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(TEXT);
+            p.setTypeface(Prefs.BOLD);
+            p.setTextSize(size * 0.15f);
+            p.setTextAlign(Paint.Align.CENTER);
+            String label = total > 0 ? d.optInt("done") + "/" + total : "—";
+            Paint.FontMetrics fm = p.getFontMetrics();
+            c.drawText(label, cx, cy - (fm.ascent + fm.descent) / 2f, p);
+        }
+    }
+}

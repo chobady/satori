@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.29.0
+- **Riquadro di Opifex in home**, subito sopra le 12 app, come il widget di Scriptable sull'iPhone: anelli a spicchi (da fare, in corso, fatto) con «fatti/totale» e le prime 4 cose di oggi col pallino del colore dell'importanza e l'orario. Usa il codice di Opifex già inserito in Satori, si aggiorna da solo ogni 5 minuti quando torni in home, e toccandolo apre Opifex. Si spegne in Impostazioni › Le tue app.
+
 ## 1.28.2
 - Home: data, batteria e statistiche ora stanno sulla stessa riga («sabato 19 dicembre · 86% · 23m · 64 accensioni»); se lo spazio non basta, le statistiche si rimpiccioliscono un po'.
 

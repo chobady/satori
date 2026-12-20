@@ -49,6 +49,7 @@ final class Prefs {
     static Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     /** Carattere dell'orologio grande. */
     static Typeface CLOCK = THIN;
+    static Typeface BOLD = Typeface.create("sans-serif", Typeface.BOLD);
 
     /** Icone della home a colori (sì) o bianche su nero. */
     static boolean iconeColori(Context c) { return sp(c).getBoolean("iconeColori", true); }
@@ -57,6 +58,11 @@ final class Prefs {
     /** App della home in ordine di colore (sì) o di nome. */
     static boolean ordineColori(Context c) { return sp(c).getBoolean("ordineColori", true); }
     static void setOrdineColori(Context c, boolean on) { sp(c).edit().putBoolean("ordineColori", on).apply(); }
+
+    /** Il riquadro di Opifex in home (anelli + cose di oggi), se c'è il codice di Opifex. */
+    static boolean opifexHome(Context c) { return sp(c).getBoolean("opifexHome", true); }
+
+    static void setOpifexHome(Context c, boolean on) { sp(c).edit().putBoolean("opifexHome", on).apply(); }
 
     static boolean inter(Context c) { return sp(c).getBoolean("inter", true); }
 
@@ -85,6 +91,9 @@ final class Prefs {
             k = t;
         }
         THIN = t; LIGHT = l; REGULAR = r; MEDIUM = m; CLOCK = k;
+        Typeface b = null;
+        if (inter(c)) { try { b = inter(c, 700, 14); } catch (Throwable ignored) { } }
+        BOLD = b != null ? b : Typeface.create("sans-serif", Typeface.BOLD);
     }
 
     private static Typeface inter(Context c, int peso, int dimensione) {
