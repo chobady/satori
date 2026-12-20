@@ -2,6 +2,10 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.30.0
+- **Scadenze di Dimmispensa accanto all'orologio**: a destra dell'orologio, fino a 4 cose che stanno per scadere (scadute, oggi o entro 3 giorni), in una griglia 2×2 con le icone pixel di Dimmispensa. Bordo rosso se è scaduto o scade oggi, arancione se scade domani. Un tocco dice cos'è e quando scade, tenuto premuto apre Dimmispensa. Usa il codice di Dimmispensa già inserito in Satori.
+- Le icone delle notifiche in home ora sono a colori, come quelle delle app in fondo.
+
 ## 1.29.3
 - Il riquadro di Opifex in home si aggiorna ogni volta che torni in home (non più ogni 5 minuti), e subito quando torni da Opifex: quello che segni fatto in Opifex si vede appena rientri. Ora mostra anche gli impegni condivisi del gruppo di famiglia.
 

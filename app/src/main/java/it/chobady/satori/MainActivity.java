@@ -40,6 +40,7 @@ public class MainActivity extends Base {
     private LinearLayout notifBox;
     private LinearLayout appsBox;
     private OpifexWidget opifex;
+    private DispensaIcone dispensa;
     private TextView battView;
     private TextView statsLine;
     private LinearLayout dock;
@@ -72,6 +73,7 @@ public class MainActivity extends Base {
         }
         NotifService.addListener(refresher);
         if (opifex != null) opifex.aggiorna(false);
+        if (dispensa != null) dispensa.aggiorna();
         Intent sticky = registerReceiver(battRx, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (sticky != null) showBattery(sticky);
         if (Prefs.listenerEnabled(this) && !NotifService.connected() && Build.VERSION.SDK_INT >= 24) {
@@ -151,7 +153,19 @@ public class MainActivity extends Base {
         sub.addView(statsLine, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(sub);
 
-        root.addView(clockView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // orologio a sinistra; a destra, staccate dal bordo, fino a 4 cose che scadono in Dimmispensa (2×2)
+        LinearLayout rigaOra = new LinearLayout(this);
+        rigaOra.setOrientation(LinearLayout.HORIZONTAL);
+        rigaOra.setGravity(Gravity.CENTER_VERTICAL);
+        rigaOra.addView(clockView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        rigaOra.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        dispensa = new DispensaIcone(this);
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dl.leftMargin = dp(24);
+        dl.rightMargin = dp(12);
+        dl.topMargin = dp(8);
+        rigaOra.addView(dispensa, dl);
+        root.addView(rigaOra, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         // le cifre grandi hanno un po' di spazio vuoto a sinistra: le sposto perché partano dove partono data e statistiche
         clock.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             CharSequence ora = clock.getText();
@@ -460,20 +474,17 @@ public class MainActivity extends Base {
             });
             main.setClipToOutline(true);
             f.addView(main, new android.widget.FrameLayout.LayoutParams(dp(44), dp(44)));
-            android.graphics.drawable.Drawable badge = Icons.onBlack(this, s.getPackageName(), dp(18));
+            android.graphics.drawable.Drawable badge = Icons.tonda(this, s.getPackageName(), dp(18), true);
             if (badge != null) {
                 android.widget.ImageView b = new android.widget.ImageView(this);
                 b.setImageDrawable(badge);
                 f.addView(b, new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.END | Gravity.BOTTOM));
             }
         } else {
-            android.graphics.drawable.Drawable app = Icons.onBlack(this, s.getPackageName(), dp(44));
+            android.graphics.drawable.Drawable app = Icons.tonda(this, s.getPackageName(), dp(44), true);
             if (app != null) {
                 main.setImageDrawable(app);
-                // icona dell'app in bianco e nero, dentro un cerchio con un bordo sottile
-                android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
-                cm.setSaturation(0);
-                main.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
+                // icona dell'app a colori, come quelle in fondo alla home, dentro un cerchio con un bordo sottile
                 android.graphics.drawable.GradientDrawable anello = new android.graphics.drawable.GradientDrawable();
                 anello.setShape(android.graphics.drawable.GradientDrawable.OVAL);
                 anello.setStroke(Math.max(1, dp(1)), 0xFF2E2E2E);
