@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.29.2
+- Schermata di blocco: tolti gli impegni di Opifex (ora sono nel riquadro della home). Restano gli eventi del calendario e i compleanni; anche il calendario «Opifex» abbonato non compare più lì. L'assistente vocale continua a leggere gli impegni di Opifex.
+
 ## 1.29.1
 - Il riquadro di Opifex in home compare solo se oggi c'è almeno un impegno ancora da fare: senza impegni di oggi, o quando li hai completati tutti, sparisce.
 

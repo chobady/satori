@@ -310,9 +310,10 @@ final class Glance {
     /**
      * Per la schermata di blocco: TUTTI gli impegni di oggi ancora da fare (quanti sono, fino a "max").
      * Se oggi non c'è niente, il primo che arriva nei prossimi giorni.
+     * Solo calendario: gli impegni di Opifex sono nel riquadro della home, non qui.
      */
     static java.util.List<String> todayEvents(Context c, int max) {
-        java.util.List<String> all = nextEvents(c, 30);
+        java.util.List<String> all = nextEvents(c, 30, false);
         java.util.List<String> out = new java.util.ArrayList<>();
         for (String e : all) if (e.startsWith("oggi") && out.size() < max) out.add(e);
         if (out.isEmpty() && !all.isEmpty()) out.add(all.get(0));
@@ -320,12 +321,14 @@ final class Glance {
     }
 
     /** I prossimi "n" impegni, calendario e Opifex insieme, in ordine di tempo. */
-    static java.util.List<String> nextEvents(Context c, int n) {
+    static java.util.List<String> nextEvents(Context c, int n) { return nextEvents(c, n, true); }
+
+    static java.util.List<String> nextEvents(Context c, int n, boolean conOpifex) {
         java.util.List<String> out = new java.util.ArrayList<>();
         if (!eventOn(c)) return out;
         java.util.List<Cand> all = new java.util.ArrayList<>();
-        all.addAll(calendarNext(c, n));
-        all.addAll(opifexNext(c, n));
+        all.addAll(calendarNext(c, n, !conOpifex));
+        if (conOpifex) all.addAll(opifexNext(c, n));
         java.util.Collections.sort(all, (a, b) -> Long.compare(a.begin, b.begin));
         for (Cand x : all) {
             if (out.size() >= n) break;
@@ -334,7 +337,7 @@ final class Glance {
         return out;
     }
 
-    private static java.util.List<Cand> calendarNext(Context c, int n) {
+    private static java.util.List<Cand> calendarNext(Context c, int n, boolean senzaOpifex) {
         java.util.List<Cand> out = new java.util.ArrayList<>();
         if (!calendarGranted(c)) return out;
         long now = System.currentTimeMillis();
@@ -348,7 +351,7 @@ final class Glance {
             if (cur == null) return out;
             while (cur.moveToNext() && out.size() < n) {
                 String calName = cur.getString(4);
-                if (calName != null && calName.trim().equalsIgnoreCase("Opifex") && !opifexCache(c).isEmpty()) continue;
+                if (calName != null && calName.trim().equalsIgnoreCase("Opifex") && (senzaOpifex || !opifexCache(c).isEmpty())) continue;
                 String title = cur.getString(0);
                 long begin = cur.getLong(1), end = cur.getLong(2);
                 boolean allDay = cur.getInt(3) == 1;

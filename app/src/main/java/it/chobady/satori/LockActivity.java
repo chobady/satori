@@ -233,10 +233,6 @@ public class LockActivity extends Base {
             }).start();
         }
         showEvent();
-        // Opifex: chiedo subito il prossimo impegno, così la schermata di blocco è sempre aggiornata
-        new Thread(() -> {
-            if (Glance.refreshOpifex(this)) runOnUiThread(this::showEvent);
-        }).start();
     }
 
     private void showSun() {
