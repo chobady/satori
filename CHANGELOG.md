@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.29.1
+- Il riquadro di Opifex in home compare solo se oggi c'è almeno un impegno ancora da fare: senza impegni di oggi, o quando li hai completati tutti, sparisce.
+
 ## 1.29.0
 - **Riquadro di Opifex in home**, subito sopra le 12 app, come il widget di Scriptable sull'iPhone: anelli a spicchi (da fare, in corso, fatto) con «fatti/totale» e le prime 4 cose di oggi col pallino del colore dell'importanza e l'orario. Usa il codice di Opifex già inserito in Satori, si aggiorna da solo ogni 5 minuti quando torni in home, e toccandolo apre Opifex. Si spegne in Impostazioni › Le tue app.
 

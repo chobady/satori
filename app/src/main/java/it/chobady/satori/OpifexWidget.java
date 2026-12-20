@@ -24,6 +24,7 @@ import org.json.JSONObject;
  * a destra «OPIFEX» e le prime 4 cose di oggi, col pallino del colore dell'importanza.
  * I dati arrivano da Opifex (api/widget) col codice che Satori ha già; l'ultima risposta resta salvata,
  * così il riquadro compare subito e si aggiorna in silenzio al massimo ogni 5 minuti.
+ * Si vede solo se oggi c'è almeno un impegno ancora da fare.
  */
 final class OpifexWidget extends LinearLayout {
 
@@ -102,11 +103,8 @@ final class OpifexWidget extends LinearLayout {
             if (a == null) continue;
             for (int i = 0; i < a.length() && n < 4; i++, n++) colonna.addView(riga(a.optJSONObject(i), tema));
         }
-        if (n == 0) {
-            TextView t = testo("Giornata libera", 15, MUTED, Prefs.MEDIUM);
-            t.setPadding(0, dp(5), 0, 0);
-            colonna.addView(t);
-        }
+        // niente da fare oggi, o tutto fatto: il riquadro sparisce
+        if (n == 0) { setVisibility(GONE); return; }
         JSONObject h = d.optJSONObject("habits");
         if (h != null && h.optInt("total") > 0) {
             TextView t = testo("Abitudini " + h.optInt("done") + "/" + h.optInt("total"), 12, MUTED, Prefs.REGULAR);
