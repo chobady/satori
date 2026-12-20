@@ -2,6 +2,10 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.30.2
+- Schermata di blocco: le app accanto all'orologio ora sono disposte come le scadenze in home (2×2, cerchi da 42dp, a destra, staccate da orologio e bordo), a colori e con un bordo sottile, così si vedono anche le icone con lo sfondo nero. Margini laterali uguali alla home.
+- Scadenze accanto all'orologio: mostra le 4 più vicine entro una settimana (prima solo entro 3 giorni); se manca l'icona pixel usa l'emoji del prodotto.
+
 ## 1.30.1
 - Le icone delle scadenze accanto all'orologio non vengono più tagliate in basso e stanno centrate rispetto alle cifre.
 

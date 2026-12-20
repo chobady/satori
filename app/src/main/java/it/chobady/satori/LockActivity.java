@@ -63,7 +63,7 @@ public class LockActivity extends Base {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Prefs.BG);
-        int pad = dp(28);
+        int pad = dp(24); // come in home
         root.setPadding(pad, dp(90), pad, dp(36));
         root.setClipToPadding(false); // il lettore sporge un po' oltre i margini
         root.setClipChildren(false);
@@ -78,7 +78,13 @@ public class LockActivity extends Base {
         lockDock = new LinearLayout(this);
         lockDock.setOrientation(LinearLayout.VERTICAL);
         lockDock.setGravity(Gravity.CENTER);
-        top.addView(lockDock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        top.setBaselineAligned(false);
+        // le app a destra, staccate dall'orologio e dal bordo, come le scadenze in home
+        top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        LinearLayout.LayoutParams dockLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dockLp.leftMargin = dp(24);
+        dockLp.rightMargin = dp(12);
+        top.addView(lockDock, dockLp);
         alignToDigits(clock, clockView, lockDock);
         fillDock(lockDock, this::openAfterUnlock, this::shortcutAfterUnlock);
 
@@ -104,7 +110,7 @@ public class LockActivity extends Base {
         sub.addView(lineaSole, slp);
         sub.setPadding(0, 0, 0, dp(2));
         root.addView(sub, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(top);
+        root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         // sotto l'orologio, piccoli: i conti alla rovescia (emoji nel suo anello e "7g"; tocco: nome e data · pressione lunga: modifica)
         contiBox = new LinearLayout(this);
         contiBox.setOrientation(LinearLayout.VERTICAL);

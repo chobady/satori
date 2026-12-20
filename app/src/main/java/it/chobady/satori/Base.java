@@ -144,16 +144,23 @@ abstract class Base extends Activity {
 
     /** Griglia 2×2 delle app fondamentali (home e schermata di blocco), icone su base nera. */
     protected void fillDock(LinearLayout dock, PkgAction tap, PkgAction longPress) {
+        // come le scadenze accanto all'orologio in home: cerchi da 42dp, 12dp fra l'uno e l'altro, a colori con un bordo sottile
         dock.removeAllViews();
-        int size = dp(37);
+        int size = dp(42), gap = dp(12);
+        boolean colori = Prefs.iconeColori(this);
         LinearLayout row = null;
         int inRow = 0;
         for (String pkg : Prefs.pinned(this)) {
             if (!Prefs.launchable(this, pkg)) continue;
-            android.graphics.drawable.Drawable d = Icons.onBlack(this, pkg, size);
+            android.graphics.drawable.Drawable d = Icons.tonda(this, pkg, size, colori);
             if (d == null) continue;
             android.widget.ImageView iv = new android.widget.ImageView(this);
             iv.setImageDrawable(d);
+            // un anello sottile, così anche le icone con lo sfondo nero si staccano dal nero dello schermo
+            GradientDrawable anello = new GradientDrawable();
+            anello.setShape(GradientDrawable.OVAL);
+            anello.setStroke(Math.max(1, dp(1)), 0xFF2E2E2E);
+            iv.setForeground(anello);
             iv.setContentDescription(Prefs.label(this, pkg));
             iv.setOnClickListener(v -> tap.run(pkg));
             if (Integrations.hasShortcut(pkg)) {
@@ -162,16 +169,13 @@ abstract class Base extends Activity {
             if (row == null || inRow == 2) {
                 row = new LinearLayout(this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(android.view.Gravity.CENTER);
                 LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
-                if (dock.getChildCount() > 0) rp.topMargin = dp(8);
+                if (dock.getChildCount() > 0) rp.topMargin = gap;
                 dock.addView(row, rp);
                 inRow = 0;
             }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
-            lp.leftMargin = dp(4);
-            lp.rightMargin = dp(4);
+            if (inRow == 1) lp.leftMargin = gap;
             row.addView(iv, lp);
             inRow++;
         }

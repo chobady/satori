@@ -26,7 +26,7 @@ final class DispensaIcone extends LinearLayout {
 
     private static final String PREF = "dispensaIcone", PREF_T = "dispensaIconeT";
     private static final long OGNI = 15 * 60_000L;
-    static final int GIORNI = 3; // scaduti, oggi e fino a 3 giorni
+    static final int GIORNI = 7; // scaduti, oggi e fino a una settimana (le 4 più vicine)
 
     private boolean inCorso;
 
@@ -66,7 +66,7 @@ final class DispensaIcone extends LinearLayout {
         java.util.List<JSONObject> scelti = new java.util.ArrayList<>();
         for (int i = 0; a != null && i < a.length() && scelti.size() < 4; i++) {
             JSONObject o = a.optJSONObject(i);
-            if (o == null || o.optInt("days", 99) > GIORNI || o.optString("img", "").isEmpty()) continue;
+            if (o == null || o.optInt("days", 99) > GIORNI || o.optString("name", "").trim().isEmpty()) continue;
             scelti.add(o);
         }
         if (scelti.isEmpty()) { setVisibility(GONE); return; }
@@ -96,8 +96,19 @@ final class DispensaIcone extends LinearLayout {
         g.setColor(0xFF161616);
         g.setStroke(Math.max(1, dp(1.5f)), giorni <= 0 ? 0xFFFF5A5A : giorni == 1 ? 0xFFFFB020 : 0xFF2E2E2E);
         f.setBackground(g);
+        if (o.optString("img", "").isEmpty()) {
+            // Dimmispensa non ha mandato l'icona pixel: l'emoji del prodotto, o la sua iniziale
+            android.widget.TextView t = new android.widget.TextView(c);
+            String em = emoji(o.optString("icon", ""));
+            String nm = o.optString("name", "?").trim();
+            t.setText(em != null ? em : nm.substring(0, 1).toUpperCase());
+            t.setTextColor(Prefs.FG);
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, lato * (em != null ? 0.42f : 0.38f));
+            t.setGravity(Gravity.CENTER);
+            f.addView(t, new FrameLayout.LayoutParams(lato, lato, Gravity.CENTER));
+        }
         ImageView iv = new ImageView(c);
-        try {
+        if (!o.optString("img", "").isEmpty()) try {
             String img = o.optString("img");
             byte[] b = Base64.decode(img.substring(img.indexOf(',') + 1), Base64.DEFAULT);
             Bitmap px = BitmapFactory.decodeByteArray(b, 0, b.length);
@@ -122,6 +133,16 @@ final class DispensaIcone extends LinearLayout {
             return true;
         });
         return f;
+    }
+
+    /** "1f34c" → 🍌 (anche "1f9c8-fe0f"). */
+    static String emoji(String code) {
+        if (code == null || code.isEmpty()) return null;
+        try {
+            StringBuilder b = new StringBuilder();
+            for (String p : code.split("-")) b.appendCodePoint(Integer.parseInt(p, 16));
+            return b.toString();
+        } catch (Exception e) { return null; }
     }
 
     static String quando(int g) {
