@@ -110,7 +110,8 @@ public class ScreenshotTest {
                 + "\"focus\":[{\"title\":\"ETA\",\"priority\":\"critico\",\"time\":\"09:00\"},{\"title\":\"Recinzione Giove\",\"priority\":\"critico\"}],"
                 + "\"next\":[{\"title\":\"Salvare foto in Hard Disk\",\"priority\":\"importante\"},{\"title\":\"Sistemare Dash Cam\",\"priority\":\"normale\"}],"
                 + "\"habits\":{\"done\":0,\"total\":0}}";
-        c.getSharedPreferences("satori", Context.MODE_PRIVATE).edit().putString("opifexToken", "prova")
+        c.getSharedPreferences("integrations", Context.MODE_PRIVATE).edit().putString("opifexToken", "prova").commit();
+        c.getSharedPreferences("satori", Context.MODE_PRIVATE).edit()
                 .putString("opifexWidget", opx).putLong("opifexWidgetT", System.currentTimeMillis()).commit();
         Prefs.applyTheme(c);
     }
