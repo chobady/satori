@@ -25,7 +25,7 @@ import org.json.JSONObject;
  * I dati arrivano da Opifex (api/widget) col codice che Satori ha già; l'ultima risposta resta salvata,
  * così il riquadro compare subito e si aggiorna in silenzio ogni volta che torni in home
  * (al massimo ogni 15 secondi), e subito quando torni da Opifex.
- * Si vede solo se oggi c'è almeno un impegno ancora da fare.
+ * Si vede se oggi c'è almeno un impegno da fare; quando li hai fatti tutti diventa d'oro (giornata completa).
  */
 final class OpifexWidget extends LinearLayout {
 
@@ -33,6 +33,7 @@ final class OpifexWidget extends LinearLayout {
     static final int TRACK = Color.parseColor("#1A212C");
     static final int TEXT = Color.parseColor("#E8EDF5");
     static final int MUTED = Color.parseColor("#8C97A8");
+    static final int ORO = Color.parseColor("#FFD34D");
 
     private static final String PREF = "opifexWidget", PREF_T = "opifexWidgetT";
     private static final long OGNI = 15_000L;
@@ -108,8 +109,22 @@ final class OpifexWidget extends LinearLayout {
             if (a == null) continue;
             for (int i = 0; i < a.length() && n < 4; i++, n++) colonna.addView(riga(a.optJSONObject(i), tema));
         }
-        // niente da fare oggi, o tutto fatto: il riquadro sparisce
-        if (n == 0) { setVisibility(GONE); return; }
+        // giornata completa (tutti gli impegni di oggi fatti): anelli d'oro, come in Opifex
+        int tot = d.optInt("total"), fatti = d.optInt("done");
+        boolean oro = tot > 0 && fatti >= tot && n == 0;
+        anelli.oro = oro;
+        anelli.invalidate();
+        if (oro) {
+            head.setTextColor(ORO);
+            TextView t = testo("Giornata completa", 15, TEXT, Prefs.BOLD);
+            t.setPadding(0, dp(6), 0, 0);
+            colonna.addView(t);
+            TextView f = testo(tot == 1 ? "1 impegno fatto" : tot + " impegni fatti", 13, ORO, Prefs.MEDIUM);
+            f.setPadding(0, dp(4), 0, 0);
+            colonna.addView(f);
+        }
+        // niente da fare oggi: il riquadro sparisce
+        if (n == 0 && !oro) { setVisibility(GONE); return; }
         JSONObject h = d.optJSONObject("habits");
         if (h != null && h.optInt("total") > 0) {
             TextView t = testo("Abitudini " + h.optInt("done") + "/" + h.optInt("total"), 12, MUTED, Prefs.REGULAR);
@@ -189,8 +204,16 @@ final class OpifexWidget extends LinearLayout {
         private final RectF r = new RectF();
         private JSONObject d;
         private String tema = "neon";
+        boolean oro; // giornata completa
 
         Anelli(Context c) { super(c); }
+
+        /** Il gradiente d'oro di Opifex, in diagonale sul riquadro degli anelli. */
+        private android.graphics.Shader oro(float size) {
+            return new android.graphics.LinearGradient(0, 0, size, size,
+                    new int[]{0xFFFFF3B0, 0xFFFFD34D, 0xFFE9A300, 0xFFFFF0A0}, new float[]{0f, 0.35f, 0.65f, 1f},
+                    android.graphics.Shader.TileMode.CLAMP);
+        }
 
         void dati(JSONObject d, String tema) { this.d = d; this.tema = tema; invalidate(); }
 
@@ -225,18 +248,21 @@ final class OpifexWidget extends LinearLayout {
                         on = lista != null && i < lista.length();
                         prio = lista == null ? "normale" : lista.optString(i, "normale");
                     }
-                    p.setColor(on && total > 0 ? colore(prio, tema) : TRACK);
+                    if (oro) { p.setShader(oro(size)); p.setColor(0xFFFFFFFF); }
+                    else { p.setShader(null); p.setColor(on && total > 0 ? colore(prio, tema) : TRACK); }
                     c.drawArc(r, a0, sweep, false, p);
                 }
             }
             p.setStyle(Paint.Style.FILL);
-            p.setColor(TEXT);
+            p.setShader(oro ? oro(size) : null);
+            p.setColor(oro ? 0xFFFFFFFF : TEXT);
             p.setTypeface(Prefs.BOLD);
             p.setTextSize(size * 0.15f);
             p.setTextAlign(Paint.Align.CENTER);
             String label = total > 0 ? d.optInt("done") + "/" + total : "—";
             Paint.FontMetrics fm = p.getFontMetrics();
             c.drawText(label, cx, cy - (fm.ascent + fm.descent) / 2f, p);
+            p.setShader(null);
         }
     }
 }

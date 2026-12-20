@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.31.0
+- **Giornata completa in home**: quando hai fatto tutti gli impegni di oggi, il riquadro di Opifex non sparisce più ma diventa d'oro come in Opifex: anelli col gradiente dorato, «4/4» d'oro, «Giornata completa» e quanti impegni hai fatto. Senza impegni di oggi il riquadro resta nascosto.
+
 ## 1.30.6
 - Le scadenze di Dimmispensa accanto all'orologio si aggiornano subito quando torni in home dopo aver aperto Dimmispensa (prima al massimo ogni 15 minuti). Lo stesso per il riquadro di Opifex dopo aver aperto Opifex.
 
