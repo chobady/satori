@@ -157,13 +157,13 @@ public class MainActivity extends Base {
         LinearLayout rigaOra = new LinearLayout(this);
         rigaOra.setOrientation(LinearLayout.HORIZONTAL);
         rigaOra.setGravity(Gravity.CENTER_VERTICAL);
+        rigaOra.setBaselineAligned(false); // altrimenti le icone si allineano alla base delle cifre e vengono tagliate
         rigaOra.addView(clockView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         rigaOra.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         dispensa = new DispensaIcone(this);
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         dl.leftMargin = dp(24);
         dl.rightMargin = dp(12);
-        dl.topMargin = dp(8);
         rigaOra.addView(dispensa, dl);
         root.addView(rigaOra, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         // le cifre grandi hanno un po' di spazio vuoto a sinistra: le sposto perché partano dove partono data e statistiche

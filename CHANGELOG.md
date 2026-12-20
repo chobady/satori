@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.30.1
+- Le icone delle scadenze accanto all'orologio non vengono più tagliate in basso e stanno centrate rispetto alle cifre.
+
 ## 1.30.0
 - **Scadenze di Dimmispensa accanto all'orologio**: a destra dell'orologio, fino a 4 cose che stanno per scadere (scadute, oggi o entro 3 giorni), in una griglia 2×2 con le icone pixel di Dimmispensa. Bordo rosso se è scaduto o scade oggi, arancione se scade domani. Un tocco dice cos'è e quando scade, tenuto premuto apre Dimmispensa. Usa il codice di Dimmispensa già inserito in Satori.
 - Le icone delle notifiche in home ora sono a colori, come quelle delle app in fondo.
