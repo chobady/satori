@@ -50,6 +50,7 @@ final class Prefs {
     /** Carattere dell'orologio grande. */
     static Typeface CLOCK = THIN;
     static Typeface BOLD = Typeface.create("sans-serif", Typeface.BOLD);
+    static Typeface CLOCK_HOME = Typeface.create("sans-serif-medium", Typeface.NORMAL); // orologio della home, più pieno
 
     /** Icone della home a colori (sì) o bianche su nero. */
     static boolean iconeColori(Context c) { return sp(c).getBoolean("iconeColori", true); }
@@ -94,6 +95,9 @@ final class Prefs {
         Typeface b = null;
         if (inter(c)) { try { b = inter(c, 700, 14); } catch (Throwable ignored) { } }
         BOLD = b != null ? b : Typeface.create("sans-serif", Typeface.BOLD);
+        Typeface ch = null;
+        if (inter(c)) { try { ch = inter(c, 600, 32); } catch (Throwable ignored) { } }
+        CLOCK_HOME = ch != null ? ch : Typeface.create("sans-serif-medium", Typeface.NORMAL);
     }
 
     private static Typeface inter(Context c, int peso, int dimensione) {

@@ -116,7 +116,9 @@ public class MainActivity extends Base {
         root.setPadding(pad, Prefs.dp(this, 36), pad, Prefs.dp(this, 20));
 
         TextClock clock = new TextClock(this);
-        View clockView = bigClock(clock, 72);
+        View clockView = bigClock(clock, 84);
+        clock.setTypeface(Prefs.CLOCK_HOME); // più pieno, come il widget di Opifex
+        clock.setLetterSpacing(-0.03f);
         // un tocco: calendario · due tocchi: l'app scelta (es. VaultX) · tenuto premuto: impostazioni
         android.view.GestureDetector clockGestures = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(android.view.MotionEvent e) { return true; }
@@ -143,7 +145,7 @@ public class MainActivity extends Base {
         // statistiche sulla stessa riga della data; se lo spazio non basta, il testo si rimpicciolisce un po'
         statsLine = new TextView(this);
         styleSmall(statsLine, 15);
-        statsLine.setSingleLine(true);
+        statsLine.setMaxLines(1); // con setSingleLine il testo non si rimpicciolisce e viene tagliato
         statsLine.setVisibility(View.GONE);
         statsLine.setOnClickListener(v -> startActivity(new Intent(this, StatsActivity.class)));
         if (Build.VERSION.SDK_INT >= 26) {
@@ -165,7 +167,11 @@ public class MainActivity extends Base {
         dl.leftMargin = dp(24);
         dl.rightMargin = dp(12);
         rigaOra.addView(dispensa, dl);
-        root.addView(rigaOra, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // la griglia sta al centro delle cifre (il testo ha spazio vuoto sopra e sotto)
+        alignToDigits(clock, clockView, dispensa);
+        LinearLayout.LayoutParams rol = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rol.topMargin = dp(14);
+        root.addView(rigaOra, rol);
         // le cifre grandi hanno un po' di spazio vuoto a sinistra: le sposto perché partano dove partono data e statistiche
         clock.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             CharSequence ora = clock.getText();
