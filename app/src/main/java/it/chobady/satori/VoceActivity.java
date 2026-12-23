@@ -145,6 +145,10 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
         for (String p : new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE}) {
             if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) mancano.add(p);
         }
+        if (!mancano.isEmpty() && bloccato()) {
+            stato.setText("Prima volta: sblocca il telefono e aprimi, devo chiederti i permessi.");
+            return;
+        }
         if (!mancano.isEmpty()) {
             stato.setText("Satori ha bisogno del microfono (e dei contatti per chiamare e scrivere)");
             requestPermissions(mancano.toArray(new String[0]), REQ_PERMESSI);
@@ -532,7 +536,52 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
 
     // ------------------------------------------------------------------ azioni
 
+    private boolean bloccato() {
+        android.app.KeyguardManager km = getSystemService(android.app.KeyguardManager.class);
+        return km != null && km.isKeyguardLocked();
+    }
+
+    /** Vero mentre rispondo all'orecchio a telefono bloccato: il testo non va scritto sullo schermo. */
+    private boolean soloVoce;
+    private boolean appenaSbloccato;
+
+    /** Chiede lo sblocco (impronta o PIN) e poi fa [poi]. */
+    private void dopoSblocco(Runnable poi) {
+        fermaAscolto();
+        azione.setText("Sblocca il telefono e lo faccio.");
+        android.app.KeyguardManager km = getSystemService(android.app.KeyguardManager.class);
+        km.requestDismissKeyguard(this, new android.app.KeyguardManager.KeyguardDismissCallback() {
+            @Override public void onDismissSucceeded() {
+                if (isFinishing()) return;
+                azione.setText("");
+                appenaSbloccato = true; // Android può dire "bloccato" ancora per un istante
+                poi.run();
+            }
+            @Override public void onDismissCancelled() { azione.setText("Per questo serve il telefono sbloccato."); }
+            @Override public void onDismissError() { azione.setText("Per questo serve il telefono sbloccato."); }
+        });
+    }
+
     private void esegui(Voce.Comando c) {
+        soloVoce = false;
+        boolean libero = appenaSbloccato;
+        appenaSbloccato = false;
+        if (!libero && bloccato()) {
+            VoceBlocco.Permesso p = VoceBlocco.di(c.tipo);
+            boolean orecchio = p == VoceBlocco.Permesso.CUFFIE && Prefs.voceBloccoCuffie(this) && Parla.attiva(this) && Cuffie.bluetooth(this);
+            if (p != VoceBlocco.Permesso.LIBERO && !orecchio) {
+                // «ferma il timer»: se è quello di Satori non serve sbloccare
+                if (c.tipo == Voce.Tipo.FERMA_TIMER && TimerSatori.ferma(this)) { di("Timer fermato."); chiudiTra(1500); return; }
+                dopoSblocco(() -> esegui(c));
+                return;
+            }
+            soloVoce = orecchio;
+            if (c.tipo == Voce.Tipo.TIMER) {
+                if (TimerSatori.avvia(this, c.secondi)) { di("Timer di " + durataTesto(c.secondi) + " avviato."); chiudiTra(2200); }
+                else dopoSblocco(() -> esegui(c));
+                return;
+            }
+        }
         if (c.tipo == Voce.Tipo.METEO || c.tipo == Voce.Tipo.IMPEGNI || c.tipo == Voce.Tipo.CONVERTI) {
             ultimo = c;
             ultimoAlle = System.currentTimeMillis();
@@ -877,7 +926,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
 
     /** Mostra la risposta e la dice a voce. */
     private void di(String s) {
-        azione.setText(s);
+        azione.setText(soloVoce && bloccato() ? "te lo dico in cuffia" : s);
         Parla.di(this, s);
     }
 
@@ -895,7 +944,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
 
     /** Se manca un motore vocale, lo dico (una volta per apertura) sotto la risposta. */
     private void avvisaVoce() {
-        if (!Parla.attiva(this) || !Parla.manca()) return;
+        if (!Parla.attiva(this) || !Parla.manca() || bloccato()) return;
         scelte.removeAllViews();
         scelte.addView(text("Per sentirmi parlare installa SherpaTTS da F-Droid con una voce italiana "
                 + "e sceglila in Impostazioni › Sistema › Lingue › Output sintesi vocale.", 13, Prefs.DIM, Prefs.LIGHT));
@@ -1006,6 +1055,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
             android.app.AlarmManager.AlarmClockInfo n = am == null ? null : am.getNextAlarmClock();
             if (n == null) return "Non hai sveglie impostate.";
             long t = n.getTriggerTime();
+            if (Math.abs(t - TimerSatori.fine(this)) < 1000) return ""; // è il timer di Satori, non una sveglia
             if (t - System.currentTimeMillis() > 36 * 3600_000L) return "Domani non suona nessuna sveglia.";
             java.util.Calendar cal = java.util.Calendar.getInstance();
             cal.setTimeInMillis(t);
@@ -1450,6 +1500,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
     }
 
     private void fermaOrologio(boolean timer) {
+        if (timer && TimerSatori.ferma(this)) { di("Timer fermato."); chiudiTra(1500); return; }
         try {
             if (timer) {
                 if (android.os.Build.VERSION.SDK_INT < 28) { di("Su questo telefono il timer va fermato dall'orologio."); return; }

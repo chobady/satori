@@ -45,6 +45,7 @@ public class SettingsActivity extends Base {
     @Override
     protected void onPause() {
         super.onPause();
+        if (ripristinato) return; // le scelte buone sono quelle del backup
         Prefs.setHomeApps(this, home);
         Prefs.setNotifApps(this, notif);
     }
@@ -215,6 +216,15 @@ public class SettingsActivity extends Base {
         });
         nota(col, "Un'immagine diversa per ogni persona, sempre la stessa: le forme geometriche di Satori, o un'icona a caso del pacchetto di icone scelto. Le salvo come foto dei contatti, così le vedi anche nell'app Telefono; chi ha già una foto non lo tocco. Spegnendo, tolgo solo le mie.");
 
+        gruppo(col, "backup");
+        col.addView(button("Salva un backup  ›", v -> chiediPassword(true)));
+        col.addView(button("Ripristina da un backup  ›", v -> {
+            try {
+                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQ_APRI);
+            } catch (Exception e) { toast("Non trovo un'app per scegliere i file"); }
+        }));
+        nota(col, "App scelte, conti alla rovescia, codici delle tue app, preferenze e statistiche in un file cifrato con la tua password. La password non è salvata da nessuna parte: se la perdi, il backup non si apre più. I modelli vocali e l'IA si riscaricano.");
+
         gruppo(col, "aggiornamenti");
         TextView update = button("Cerca aggiornamenti  (versione " + Updater.currentName(this) + ")", null);
         update.setOnClickListener(v -> {
@@ -229,6 +239,111 @@ public class SettingsActivity extends Base {
             });
         });
         col.addView(update);
+    }
+
+    // --- backup ---
+
+    private static final int REQ_SALVA = 21, REQ_APRI = 22;
+    private static final int PASSWORD_MINIMA = 8;
+    private boolean ripristinato;
+    private char[] passwordBackup;
+    private android.net.Uri fileBackup;
+
+    /** [salva]: scegli una password nuova (due volte) e poi dove metterlo; altrimenti la password del file scelto. */
+    private void chiediPassword(boolean salva) {
+        LinearLayout l = Integrations.box(this);
+        int tipo = android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD;
+        android.widget.EditText p = Integrations.field(this, "password", tipo), p2 = Integrations.field(this, "ripeti la password", tipo);
+        l.addView(p);
+        if (salva) l.addView(p2);
+        android.app.AlertDialog d = Integrations.dialog(this).setTitle(salva ? "Password del backup" : "Ripristina il backup")
+                .setMessage(salva ? "Almeno " + PASSWORD_MINIMA + " caratteri. Segnatela: senza, il backup non si apre."
+                        : "Le impostazioni di adesso vengono sostituite da quelle del backup, e Satori si riavvia.")
+                .setView(l)
+                .setPositiveButton(salva ? "Continua" : "Ripristina", null)
+                .setNegativeButton("Annulla", null)
+                .create();
+        // il pulsante non chiude la finestra se la password non va bene
+        d.setOnShowListener(x -> d.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String s = p.getText().toString();
+            if (salva && s.length() < PASSWORD_MINIMA) { p.setError("almeno " + PASSWORD_MINIMA + " caratteri"); return; }
+            if (salva && !s.equals(p2.getText().toString())) { p2.setError("non è uguale"); return; }
+            if (s.isEmpty()) { p.setError("scrivi la password"); return; }
+            if (!salva) { ripristina(fileBackup, s.toCharArray(), d, p); return; }
+            d.dismiss();
+            passwordBackup = s.toCharArray();
+            String nome = "Satori " + new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new java.util.Date()) + ".satori";
+            try {
+                startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, nome), REQ_SALVA);
+            } catch (Exception e) { toast("Non trovo un'app per salvare i file"); }
+        }));
+        d.show();
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_SALVA && req != REQ_APRI) return;
+        if (res != RESULT_OK || data == null || data.getData() == null) { passwordBackup = null; return; }
+        if (req == REQ_APRI) { fileBackup = data.getData(); chiediPassword(false); return; }
+        final char[] pw = passwordBackup;
+        final android.net.Uri dove = data.getData();
+        passwordBackup = null;
+        if (pw == null) { toast("Backup non salvato: riprova"); return; }
+        // le scelte fatte in questa pagina sono già salvate da onPause
+        new Thread(() -> {
+            String esito;
+            try {
+                byte[] f = Backup.file(this, pw);
+                try (java.io.OutputStream o = getContentResolver().openOutputStream(dove, "wt")) { o.write(f); }
+                // lo rileggo: un backup che non si apre è peggio di nessun backup
+                Backup.leggi(leggiTutto(dove), pw);
+                esito = "Backup salvato";
+            } catch (Exception e) {
+                esito = "Backup non riuscito: " + e.getMessage();
+            }
+            final String t = esito;
+            runOnUiThread(() -> toast(t));
+        }, "backup").start();
+    }
+
+    private byte[] leggiTutto(android.net.Uri u) throws Exception {
+        try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[16384];
+            int n;
+            while ((n = in.read(b)) > 0) {
+                out.write(b, 0, n);
+                if (out.size() > 20_000_000) throw new Cassaforte.Errore("Questo non è un backup di Satori.");
+            }
+            return out.toByteArray();
+        }
+    }
+
+    private void ripristina(android.net.Uri file, char[] pw, android.app.AlertDialog d, android.widget.EditText campo) {
+        if (file == null) { d.dismiss(); return; }
+        d.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+        new Thread(() -> {
+            try {
+                org.json.JSONObject j = Backup.leggi(leggiTutto(file), pw);
+                ripristinato = true;
+                Backup.ripristina(this, j);
+                runOnUiThread(() -> {
+                    d.dismiss();
+                    // riparto da zero, così niente resta in memoria com'era prima
+                    startActivity(Intent.makeRestartActivityTask(new android.content.ComponentName(this, MainActivity.class)));
+                    Runtime.getRuntime().exit(0);
+                });
+            } catch (Exception e) {
+                ripristinato = false;
+                runOnUiThread(() -> {
+                    if (isFinishing() || !d.isShowing()) return;
+                    d.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                    campo.setError(e instanceof Cassaforte.Errore ? e.getMessage() : "Non riesco a leggere questo file.");
+                });
+            }
+        }, "ripristino").start();
     }
 
     private Switch voltiSwitch;
@@ -367,6 +482,11 @@ public class SettingsActivity extends Base {
         }
         nota(col, "Si apre tenendo premuto il tasto di accensione (in Impostazioni › Sistema › Gesti scegli l'assistente digitale invece del menu di spegnimento), col tasto delle cuffie o con due tocchi su volume giù.");
 
+        gruppo(col, "a telefono bloccato");
+        interruttore(col, "Usa l'assistente senza sbloccare", Prefs.voceBlocco(this), (sw, on) -> Prefs.setVoceBlocco(this, on));
+        interruttore(col, "Con le cuffie Bluetooth leggi anche messaggi e impegni", Prefs.voceBloccoCuffie(this), (sw, on) -> Prefs.setVoceBloccoCuffie(this, on));
+        nota(col, "Senza sbloccare: timer, torcia, meteo, ora, calcoli, conversioni, musica, note per Opifex, scadenze. Per chiamare, scrivere, aprire app o vedere cose tue chiede l'impronta e poi lo fa. Con le cuffie Bluetooth il testo non compare sullo schermo.");
+
         gruppo(col, "voce");
         col.addView(button("Risposte a voce: " + (Parla.attiva(this) ? "sì" : "no") + "  ⇄", v -> {
             Parla.setAttiva(this, !Parla.attiva(this));
@@ -454,10 +574,11 @@ public class SettingsActivity extends Base {
                 v -> Integrations.askOpifexToken(this, this::recreate)));
         col.addView(button("Impegni di Opifex nel calendario  ›", v -> Integrations.subscribeOpifexCalendar(this)));
         interruttore(col, "Riquadro di Opifex in home (anelli e cose di oggi)", Prefs.opifexHome(this), (sw, on) -> Prefs.setOpifexHome(this, on));
-        nota(col, "Il codice serve per i pensieri veloci, «cose da fare» e «segna come fatto» a voce.");
+        nota(col, "Il codice serve per i pensieri veloci, «cose da fare» e «segna come fatto» a voce. Nel riquadro in home tieni premuto un impegno per segnarlo fatto.");
         gruppo(col, "dimmispensa");
         col.addView(button(Collegamenti.dimmispensaCodice(this).isEmpty() ? "Codice di Dimmispensa: da inserire  ›" : "Codice di Dimmispensa ✓",
                 v -> Integrations.askDimmispensaKey(this, this::recreate)));
+        nota(col, "In home, tieni premuta un'icona accanto all'orologio per dire «finito» o «uno in meno».");
         gruppo(col, "salvadanaio");
         col.addView(button(Collegamenti.salvadanaioCollegato(this) ? "Salvadanaio collegato ✓" : "Collega Salvadanaio  ›",
                 v -> Integrations.askSalvadanaio(this, this::recreate)));

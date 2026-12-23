@@ -54,11 +54,11 @@ final class Integrations {
 
     // ---------- finestre ----------
 
-    private static AlertDialog.Builder dialog(Activity a) {
+    static AlertDialog.Builder dialog(Activity a) {
         return new AlertDialog.Builder(a, android.R.style.Theme_Material_Dialog_Alert);
     }
 
-    private static EditText field(Activity a, String hint, int type) {
+    static EditText field(Activity a, String hint, int type) {
         EditText e = new EditText(a);
         e.setHint(hint);
         e.setInputType(type);
@@ -68,7 +68,7 @@ final class Integrations {
         return e;
     }
 
-    private static LinearLayout box(Activity a) {
+    static LinearLayout box(Activity a) {
         LinearLayout l = new LinearLayout(a);
         l.setOrientation(LinearLayout.VERTICAL);
         int p = Prefs.dp(a, 20);

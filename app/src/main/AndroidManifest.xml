@@ -178,6 +178,19 @@
             android:taskAffinity="it.chobady.satori.voce"
             android:screenOrientation="portrait" />
 
+        <!-- l'assistente sopra la schermata di blocco -->
+        <activity
+            android:name=".VoceBloccoActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:taskAffinity="it.chobady.satori.voceblocco"
+            android:screenOrientation="portrait" />
+
+        <receiver android:name=".TimerSatori" android:exported="false" />
+
         <activity
             android:name=".BloccoActivity"
             android:exported="false"
@@ -206,6 +219,8 @@
         <activity
             android:name=".Assist"
             android:exported="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:taskAffinity=""
@@ -214,6 +229,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
                 <action android:name="android.intent.action.VOICE_COMMAND" />
+                <!-- tasto delle cuffie a telefono bloccato -->
+                <action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

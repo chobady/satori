@@ -72,7 +72,11 @@ public class Assist extends Activity {
     static void open(Context c) {
         String t = target(c);
         if (T_VOCE.equals(t)) {
-            c.startActivity(new Intent(c, VoceActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            android.app.KeyguardManager km = c.getSystemService(android.app.KeyguardManager.class);
+            boolean sopra = km != null && km.isKeyguardLocked() && Prefs.voceBlocco(c);
+            c.startActivity(sopra
+                    ? new Intent(c, VoceBloccoActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    : new Intent(c, VoceActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return;
         }
         if (T_DICIO.equals(t)) {

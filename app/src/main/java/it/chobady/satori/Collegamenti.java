@@ -148,7 +148,32 @@ final class Collegamenti {
         }
     }
 
+    /** Segna fatto proprio quell'impegno (dal riquadro in home). */
+    static Risposta opifexFattoId(Context ctx, String id) {
+        try {
+            Risposta r = http("POST", opifexApi("done"), new JSONObject().put("id", id).toString(), "application/json; charset=utf-8",
+                    "x-opifex-token", Integrations.opifexToken(ctx));
+            return r.codice == 200 || r.codice == 404 ? r : new Risposta(r.codice, erroreDi(r, "Opifex"));
+        } catch (Exception e) {
+            return new Risposta(-1, "Non sono riuscito a parlare con Opifex.");
+        }
+    }
+
     // ------------------------------------------------------------------ Dimmispensa
+
+    /** Dalle icone in home: [azione] = "finito" (via dalla dispensa) o "uno" (uno in meno). */
+    static Risposta dimmispensaAzione(Context ctx, String azione, String id) {
+        try {
+            Risposta r = http("POST", Integrations.DIMMISPENSA_URL + "api/notify?satori=1",
+                    new JSONObject().put("azione", azione).put("id", id).toString(), "application/json; charset=utf-8",
+                    "x-satori-key", dimmispensaCodice(ctx));
+            JSONObject j = r.testo.startsWith("{") ? new JSONObject(r.testo) : new JSONObject();
+            if (r.codice == 200 && j.optBoolean("ok")) return new Risposta(200, j.optString("text"));
+            return new Risposta(r.codice == 200 ? -1 : r.codice, j.optString("error", "Dimmispensa non ha risposto: controlla la rete."));
+        } catch (Exception e) {
+            return new Risposta(-1, "Non sono riuscito a parlare con Dimmispensa.");
+        }
+    }
 
     static String dimmispensaCodice(Context c) { return sp(c).getString("dimmiKey", ""); }
 

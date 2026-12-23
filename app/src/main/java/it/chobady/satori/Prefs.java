@@ -65,6 +65,16 @@ final class Prefs {
 
     static void setOpifexHome(Context c, boolean on) { sp(c).edit().putBoolean("opifexHome", on).apply(); }
 
+    /** L'assistente vocale funziona anche a telefono bloccato (solo i comandi che non toccano niente di tuo). */
+    static boolean voceBlocco(Context c) { return sp(c).getBoolean("voceBlocco", true); }
+
+    static void setVoceBlocco(Context c, boolean on) { sp(c).edit().putBoolean("voceBlocco", on).apply(); }
+
+    /** A telefono bloccato, con le cuffie Bluetooth: legge messaggi e impegni all'orecchio, senza scriverli. */
+    static boolean voceBloccoCuffie(Context c) { return sp(c).getBoolean("voceBloccoCuffie", false); }
+
+    static void setVoceBloccoCuffie(Context c, boolean on) { sp(c).edit().putBoolean("voceBloccoCuffie", on).apply(); }
+
     static boolean inter(Context c) { return sp(c).getBoolean("inter", true); }
 
     static void setInter(Context c, boolean on) { sp(c).edit().putBoolean("inter", on).apply(); caratteri(c); }

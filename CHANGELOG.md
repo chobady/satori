@@ -2,6 +2,12 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.32.0
+- **Backup**: Impostazioni › Telefono › backup. App scelte, conti alla rovescia, codici delle tue app, preferenze e statistiche in un file cifrato con la tua password (AES-256), da ripristinare quando vuoi. Senza password non si apre.
+- **Riquadri che agiscono**: in home tieni premuto un impegno di Opifex per segnarlo fatto, o un'icona di Dimmispensa per «finito» o «uno in meno», senza aprire le app.
+- **Assistente a telefono bloccato**: timer, torcia, meteo, ora, calcoli, conversioni, musica, note per Opifex e scadenze funzionano senza sbloccare. Per chiamare, scrivere, aprire app o vedere cose tue chiede lo sblocco e poi lo fa. Facoltativo (spento all'inizio): con le cuffie Bluetooth legge messaggi e impegni all'orecchio, senza scriverli. Impostazioni › Assistente vocale › a telefono bloccato.
+- Il timer avviato a telefono bloccato lo fa Satori: conto alla rovescia nelle notifiche, poi suona come una sveglia finché non lo fermi (5 minuti al massimo).
+
 ## 1.31.0
 - **Giornata completa in home**: quando hai fatto tutti gli impegni di oggi, il riquadro di Opifex non sparisce più ma diventa d'oro come in Opifex: anelli col gradiente dorato, «4/4» d'oro, «Giornata completa» e quanti impegni hai fatto. Senza impegni di oggi il riquadro resta nascosto.
 

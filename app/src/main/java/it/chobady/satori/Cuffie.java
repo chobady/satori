@@ -68,6 +68,16 @@ final class Cuffie {
         } catch (Exception ignored) { }
     }
 
+    /** Solo cuffie Bluetooth (già abbinate da te): quelle col filo potrebbe attaccarle chiunque. */
+    static boolean bluetooth(Context c) {
+        AudioManager am = c.getSystemService(AudioManager.class);
+        if (am == null) return false;
+        for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            if (d.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || d.getType() == AudioDeviceInfo.TYPE_BLE_HEADSET) return true;
+        }
+        return false;
+    }
+
     static boolean cuffie(AudioManager am) {
         for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
             switch (d.getType()) {

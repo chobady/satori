@@ -19,7 +19,7 @@ import org.json.JSONObject;
 /**
  * Accanto all'orologio, a destra: fino a 4 cose che stanno per scadere in Dimmispensa, in una griglia 2×2,
  * con le icone pixel di Dimmispensa (banana → la banana di Dimmispensa).
- * Un tocco dice cos'è e quando scade, tenuto premuto apre Dimmispensa.
+ * Un tocco dice cos'è e quando scade; tenuto premuto: finito, uno in meno, o apri Dimmispensa.
  * L'ultima risposta resta salvata; si aggiorna in silenzio al massimo ogni 15 minuti.
  */
 final class DispensaIcone extends LinearLayout {
@@ -127,14 +127,51 @@ final class DispensaIcone extends LinearLayout {
         String nome = o.optString("name", "");
         f.setContentDescription(nome);
         f.setOnClickListener(v -> Toast.makeText(c, nome + " · " + quando(giorni), Toast.LENGTH_SHORT).show());
-        f.setOnLongClickListener(v -> {
-            Intent i = c.getPackageManager().getLaunchIntentForPackage(Prefs.DIMMISPENSA);
-            if (i == null) i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Integrations.DIMMISPENSA_URL));
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            try { c.startActivity(i); } catch (Exception ignored) { }
-            return true;
-        });
+        f.setOnLongClickListener(v -> { menu(f, o); return true; });
         return f;
+    }
+
+    private void menu(FrameLayout f, JSONObject o) {
+        Context c = getContext();
+        String id = o.optString("id", "");
+        if (id.isEmpty() || !(c instanceof android.app.Activity)) { apri(c); return; }
+        int qty = (int) o.optDouble("qty", 0);
+        java.util.List<String> voci = new java.util.ArrayList<>();
+        java.util.List<Runnable> azioni = new java.util.ArrayList<>();
+        if ("pz".equals(o.optString("unit")) && qty > 1) {
+            voci.add("Uno in meno (ne hai " + qty + ")");
+            azioni.add(() -> manda(f, "uno", id));
+        }
+        voci.add(voci.isEmpty() ? "Finito" : "Finiti tutti");
+        azioni.add(() -> manda(f, "finito", id));
+        voci.add("Apri Dimmispensa");
+        azioni.add(() -> apri(c));
+        Integrations.dialog((android.app.Activity) c)
+                .setTitle(o.optString("name", "") + " · " + quando(o.optInt("days")))
+                .setItems(voci.toArray(new String[0]), (d, w) -> azioni.get(w).run())
+                .setNegativeButton("Annulla", null)
+                .show();
+    }
+
+    private void manda(FrameLayout f, String azione, String id) {
+        f.setAlpha(0.35f);
+        Context app = getContext().getApplicationContext();
+        new Thread(() -> {
+            Collegamenti.Risposta r = Collegamenti.dimmispensaAzione(app, azione, id);
+            post(() -> {
+                f.setAlpha(1f);
+                Toast.makeText(app, r.testo, Toast.LENGTH_SHORT).show();
+                Prefs.sp(app).edit().putLong(PREF_T, 0).apply(); // rileggo subito
+                aggiorna();
+            });
+        }).start();
+    }
+
+    private static void apri(Context c) {
+        Intent i = c.getPackageManager().getLaunchIntentForPackage(Prefs.DIMMISPENSA);
+        if (i == null) i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Integrations.DIMMISPENSA_URL));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { c.startActivity(i); } catch (Exception ignored) { }
     }
 
     /** "1f34c" → 🍌 (anche "1f9c8-fe0f"). */

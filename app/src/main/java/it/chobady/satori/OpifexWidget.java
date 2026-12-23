@@ -140,6 +140,9 @@ final class OpifexWidget extends LinearLayout {
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(0, dp(5), 0, 0);
         if (it == null) return r;
+        // un tocco apre Opifex come il resto del riquadro; tenendo premuto lo segni fatto
+        r.setOnClickListener(v -> performClick());
+        r.setOnLongClickListener(v -> { chiediFatto(r, it); return true; });
         View pallino = new View(getContext());
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
@@ -186,6 +189,30 @@ final class OpifexWidget extends LinearLayout {
                     default: return Color.parseColor("#3DD6FF");
                 }
         }
+    }
+
+    private void chiediFatto(View riga, JSONObject it) {
+        Context c = getContext();
+        String id = it.optString("id", ""), titolo = it.optString("title", "");
+        if (!(c instanceof android.app.Activity)) return;
+        if (id.isEmpty()) { aggiorna(true); android.widget.Toast.makeText(c, "Un attimo, aggiorno Opifex: riprova", android.widget.Toast.LENGTH_SHORT).show(); return; }
+        Integrations.dialog((android.app.Activity) c).setTitle(titolo)
+                .setPositiveButton("Segna fatto", (d, w) -> {
+                    riga.setAlpha(0.35f);
+                    Context app = c.getApplicationContext();
+                    new Thread(() -> {
+                        Collegamenti.Risposta r = Collegamenti.opifexFattoId(app, id);
+                        post(() -> {
+                            riga.setAlpha(1f);
+                            android.widget.Toast.makeText(app, r.testo.isEmpty() ? "Opifex non ha risposto" : r.testo, android.widget.Toast.LENGTH_SHORT).show();
+                            Prefs.sp(app).edit().putLong(PREF_T, 0).apply();
+                            aggiorna(true);
+                        });
+                    }).start();
+                })
+                .setNeutralButton("Apri Opifex", (d, w) -> apri(c))
+                .setNegativeButton("Annulla", null)
+                .show();
     }
 
     private static void apri(Context c) {
