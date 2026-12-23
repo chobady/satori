@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.34.1
+- Schermata di blocco riportata com'era prima della 1.34.0. Le notifiche a ondate restano.
+
 ## 1.34.0
 - **Notifiche a ondate** (Impostazioni › Concentrazione): scegli gli orari in cui arrivano le notifiche; fuori da quelli aspettano in silenzio e poi compaiono tutte insieme con un solo avviso. Persone dalla rubrica, gruppi e app che scegli passano sempre, le chiamate a scelta da tutti o solo dalla rubrica. In home «3 in attesa · alle 19:00»: un tocco le mostra subito. Niente viene cancellato: restano nella tendina di Android.
 - **Schermata di blocco rifatta come la home**: data e ora nello stesso punto e con gli stessi caratteri, notifiche con foto o icona, nome in evidenza e linee sottili (sempre senza il testo dei messaggi), meteo e sole in una scheda in basso, lontano dalle notifiche.
