@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.34.2
+- Sicurezza: Satori non è più pubblicata in versione «di prova», quindi col debug USB o con Shizuku non si possono più leggere i suoi dati. Tolto il vecchio sistema delle scorciatoie (Android 7), che permetteva ad altre app di aggiungere icone in home; le scorciatoie normali restano.
+
 ## 1.34.1
 - Schermata di blocco riportata com'era prima della 1.34.0. Le notifiche a ondate restano.
 

@@ -43,7 +43,8 @@ android {
     }
 
     buildTypes {
-        debug { signingConfig signingConfigs.fixed }
+        // non debuggable: altrimenti col debug USB (o Shizuku) si leggerebbero i dati di Satori
+        debug { signingConfig signingConfigs.fixed; debuggable false }
         release {
             minifyEnabled false
             signingConfig signingConfigs.fixed
