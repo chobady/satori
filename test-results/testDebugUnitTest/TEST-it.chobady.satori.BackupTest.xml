@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="it.chobady.satori.BackupTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-23T13:38:14" hostname="ip-10-0-138-4" time="2.376">
+  <properties/>
+  <testcase name="giroCompleto" classname="it.chobady.satori.BackupTest" time="2.376"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="it.chobady.satori.ScreenshotTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-23T13:38:21" hostname="ip-10-0-138-4" time="4.456">
+  <properties/>
+  <testcase name="musicaClassico" classname="it.chobady.satori.ScreenshotTest" time="1.253"/>
+  <testcase name="contiNuovo" classname="it.chobady.satori.ScreenshotTest" time="0.892"/>
+  <testcase name="classico" classname="it.chobady.satori.ScreenshotTest" time="2.105"/>
+  <testcase name="disegni" classname="it.chobady.satori.ScreenshotTest" time="0.206"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="it.chobady.satori.VoceTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-23T13:38:26" hostname="ip-10-0-138-4" time="0.038">
+  <properties/>
+  <testcase name="sveglie" classname="it.chobady.satori.VoceTest" time="0.002"/>
+  <testcase name="lingue" classname="it.chobady.satori.VoceTest" time="0.0"/>
+  <testcase name="risposte" classname="it.chobady.satori.VoceTest" time="0.002"/>
+  <testcase name="mieApp" classname="it.chobady.satori.VoceTest" time="0.003"/>
+  <testcase name="musica" classname="it.chobady.satori.VoceTest" time="0.002"/>
+  <testcase name="numeri" classname="it.chobady.satori.VoceTest" time="0.0"/>
+  <testcase name="nomiEWhatsapp" classname="it.chobady.satori.VoceTest" time="0.0"/>
+  <testcase name="quizESoldi" classname="it.chobady.satori.VoceTest" time="0.003"/>
+  <testcase name="messaggi" classname="it.chobady.satori.VoceTest" time="0.001"/>
+  <testcase name="testoDiWhisper" classname="it.chobady.satori.VoceTest" time="0.003"/>
+  <testcase name="app" classname="it.chobady.satori.VoceTest" time="0.001"/>
+  <testcase name="nomi" classname="it.chobady.satori.VoceTest" time="0.0"/>
+  <testcase name="sole" classname="it.chobady.satori.VoceTest" time="0.005"/>
+  <testcase name="timer" classname="it.chobady.satori.VoceTest" time="0.004"/>
+  <testcase name="chiamate" classname="it.chobady.satori.VoceTest" time="0.003"/>
+  <testcase name="domande" classname="it.chobady.satori.VoceTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,5 @@
+total 342460
+drwxr-xr-x  2 runner runner      4096 Dec 23 13:38 .
+drwxr-xr-x 10 runner runner      4096 Dec 23 13:38 ..
+-rw-r--r--  1 runner runner 151142227 Dec 23 13:38 android-all-instrumented-14-robolectric-10818077-i7.jar
+-rw-r--r--  1 runner runner 199527464 Dec 23 13:38 android-all-instrumented-15-robolectric-12650502-i7.jar

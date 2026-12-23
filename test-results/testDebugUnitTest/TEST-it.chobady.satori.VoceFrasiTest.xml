@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="it.chobady.satori.VoceFrasiTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-23T13:38:26" hostname="ip-10-0-138-4" time="0.254">
+  <properties/>
+  <testcase name="milleFrasi" classname="it.chobady.satori.VoceFrasiTest" time="0.25"/>
+  <testcase name="conversioni" classname="it.chobady.satori.VoceFrasiTest" time="0.002"/>
+  <testcase name="dettagliItaliano" classname="it.chobady.satori.VoceFrasiTest" time="0.001"/>
+  <testcase name="dettagliInglese" classname="it.chobady.satori.VoceFrasiTest" time="0.001"/>
+  <system-out><![CDATA[frasi provate: 2046, sbagliate: 0
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
