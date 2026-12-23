@@ -5,6 +5,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -138,6 +139,61 @@ abstract class Base extends Activity {
         CharSequence artist = md.getText(android.media.MediaMetadata.METADATA_KEY_ARTIST);
         if (android.text.TextUtils.isEmpty(title)) return null;
         return new GlassPlayer(this, mc, after, onInfo);
+    }
+
+    /**
+     * Foto della persona (es. il contatto WhatsApp che ti scrive) con la piccola icona dell'app
+     * nell'angolo; se la notifica non ha una foto, l'icona dell'app su base nera.
+     */
+    protected View avatar(android.service.notification.StatusBarNotification s) {
+        android.widget.FrameLayout f = new android.widget.FrameLayout(this);
+        android.graphics.drawable.Drawable photo = null;
+        try {
+            android.graphics.drawable.Icon li = s.getNotification().getLargeIcon();
+            if (li != null) photo = li.loadDrawable(this);
+        } catch (Exception ignored) { }
+        android.widget.ImageView main = new android.widget.ImageView(this);
+        main.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        if (photo != null) {
+            main.setImageDrawable(photo);
+            main.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(View v, android.graphics.Outline o) {
+                    o.setOval(0, 0, v.getWidth(), v.getHeight());
+                }
+            });
+            main.setClipToOutline(true);
+            f.addView(main, new android.widget.FrameLayout.LayoutParams(dp(44), dp(44)));
+            android.graphics.drawable.Drawable badge = Icons.tonda(this, s.getPackageName(), dp(18), true);
+            if (badge != null) {
+                android.widget.ImageView b = new android.widget.ImageView(this);
+                b.setImageDrawable(badge);
+                f.addView(b, new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.END | Gravity.BOTTOM));
+            }
+        } else {
+            android.graphics.drawable.Drawable app = Icons.tonda(this, s.getPackageName(), dp(44), true);
+            if (app != null) {
+                main.setImageDrawable(app);
+                // icona dell'app a colori, come quelle in fondo alla home, dentro un cerchio con un bordo sottile
+                android.graphics.drawable.GradientDrawable anello = new android.graphics.drawable.GradientDrawable();
+                anello.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                anello.setStroke(Math.max(1, dp(1)), 0xFF2E2E2E);
+                f.setForeground(anello);
+            } else {
+                // niente icona: un cerchio con l'iniziale dell'app
+                String l = Prefs.label(this, s.getPackageName());
+                TextView ini = text(l.isEmpty() ? "·" : l.substring(0, 1).toUpperCase(java.util.Locale.getDefault()), 18, Prefs.FG, Prefs.LIGHT);
+                ini.setGravity(Gravity.CENTER);
+                android.graphics.drawable.GradientDrawable c = new android.graphics.drawable.GradientDrawable();
+                c.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                c.setColor(0xFF1E1E1E);
+                c.setStroke(Math.max(1, dp(1)), 0xFF2E2E2E);
+                ini.setBackground(c);
+                f.addView(ini, new android.widget.FrameLayout.LayoutParams(dp(44), dp(44)));
+                return f;
+            }
+            f.addView(main, new android.widget.FrameLayout.LayoutParams(dp(44), dp(44)));
+        }
+        return f;
     }
 
     interface PkgAction { void run(String pkg); }

@@ -24,7 +24,15 @@ final class Notifs {
         return Prefs.WHATSAPP.equals(p) || Prefs.WHATSAPP_BIZ.equals(p);
     }
 
+    /** Quelle da mostrare adesso: senza quelle che aspettano la prossima ondata. */
     static List<StatusBarNotification> visible(Context c) {
+        List<StatusBarNotification> l = tutte(c);
+        long g = Ondate.soglia(c);
+        if (g != Long.MAX_VALUE) l.removeIf(s -> s.getPostTime() > g && !Ondate.passa(c, s));
+        return l;
+    }
+
+    static List<StatusBarNotification> tutte(Context c) {
         List<StatusBarNotification> out = new ArrayList<>();
         if (!NotifService.connected()) return out;
         Set<String> allowed = Prefs.notifApps(c);

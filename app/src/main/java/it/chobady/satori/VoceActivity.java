@@ -1571,7 +1571,7 @@ public class VoceActivity extends Base implements Ascolto.Ascoltatore {
 
     private void leggiMessaggi() {
         if (!NotifService.connected()) { di("Per leggere i messaggi serve l'accesso alle notifiche di Satori."); return; }
-        List<android.service.notification.StatusBarNotification> l = Notifs.visible(this);
+        List<android.service.notification.StatusBarNotification> l = Notifs.tutte(this);
         if (l.isEmpty()) { di("Nessun messaggio nuovo."); return; }
         StringBuilder b = new StringBuilder();
         int n = 0;

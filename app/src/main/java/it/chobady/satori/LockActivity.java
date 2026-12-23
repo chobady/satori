@@ -28,6 +28,8 @@ public class LockActivity extends Base {
     private TextView battView;
     private TextView weatherView, eventView;
     private LinearLayout weatherRow;
+    private TextView gradi;
+    private final TextView[] prossimiNomi = new TextView[3];
     private Disegni.Meteo meteoIcona;
     private final Disegni.Meteo[] prossimiIcone = new Disegni.Meteo[3]; // domani, dopodomani, il giorno dopo
     private Disegni.LineaSole lineaSole;
@@ -64,7 +66,7 @@ public class LockActivity extends Base {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Prefs.BG);
         int pad = dp(24); // come in home
-        root.setPadding(pad, dp(90), pad, dp(36));
+        root.setPadding(pad, dp(36), pad, dp(24)); // data e ora nello stesso punto della home
         root.setClipToPadding(false); // il lettore sporge un po' oltre i margini
         root.setClipChildren(false);
 
@@ -87,65 +89,43 @@ public class LockActivity extends Base {
         dockLp.leftMargin = dp(24);
         dockLp.rightMargin = dp(12);
         top.addView(lockDock, dockLp);
-        centraOra(clock, top, lockDock, pad, null); // a metà fra il bordo dello schermo e le app
+        // a metà fra il bordo dello schermo e le app; senza app parte dove parte la data (come in home)
+        TextClock date = new TextClock(this);
+        centraOra(clock, top, lockDock, pad, () -> {
+            if (date.getText() == null || date.getText().length() == 0) return 0;
+            android.graphics.Rect bd = new android.graphics.Rect();
+            date.getPaint().getTextBounds(date.getText().toString(), 0, 1, bd);
+            return bd.left;
+        });
         alignToDigits(clock, clockView, lockDock);
         fillDock(lockDock, this::openAfterUnlock, this::shortcutAfterUnlock);
 
         // la data (e la batteria) sopra l'orologio
         LinearLayout sub = new LinearLayout(this);
         sub.setOrientation(LinearLayout.HORIZONTAL);
-        TextClock date = new TextClock(this);
         String df = "EEEE d MMMM";
         date.setFormat24Hour(df);
         date.setFormat12Hour(df);
         glow(date);
-        date.setTextSize(Prefs.ts(16));
+        date.setTextSize(Prefs.sz(15));
         date.setTypeface(Prefs.LIGHT);
         date.setTextColor(Prefs.DIM);
         sub.addView(date);
-        battView = text("", 16, Prefs.DIM, Prefs.LIGHT);
+        battView = text("", 15, Prefs.DIM, Prefs.LIGHT);
         sub.addView(battView);
         sub.setGravity(Gravity.CENTER_VERTICAL);
-        // accanto alla data, a destra: la giornata del sole (chiaro · alba · tramonto · buio)
-        lineaSole = new Disegni.LineaSole(this);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        slp.leftMargin = dp(18);
-        sub.addView(lineaSole, slp);
-        sub.setPadding(0, 0, 0, dp(2));
         root.addView(sub, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.topMargin = dp(14);
+        root.addView(top, tlp);
         // sotto l'orologio, piccoli: i conti alla rovescia (emoji nel suo anello e "7g"; tocco: nome e data · pressione lunga: modifica)
         contiBox = new LinearLayout(this);
         contiBox.setOrientation(LinearLayout.VERTICAL);
-        contiBox.setPadding(dp(2), dp(4), 0, dp(2));
+        contiBox.setPadding(dp(2), dp(16), 0, 0);
         root.addView(contiBox);
 
-        // meteo con un piccolo disegno: adesso, domani, e l'arco del sole (alba → tramonto)
-        weatherRow = new LinearLayout(this);
-        weatherRow.setOrientation(LinearLayout.HORIZONTAL);
-        weatherRow.setGravity(Gravity.CENTER_VERTICAL);
-        weatherRow.setPadding(0, dp(14), 0, 0);
-        meteoIcona = new Disegni.Meteo(this, Prefs.FG);
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(30), dp(30));
-        ilp.rightMargin = dp(12);
-        weatherRow.addView(meteoIcona, ilp);
-        weatherView = text("", 16, Prefs.FG, Prefs.LIGHT);
-        weatherRow.addView(weatherView);
-        // i prossimi tre giorni: solo le icone, accanto al meteo di oggi
-        for (int i = 0; i < prossimiIcone.length; i++) {
-            prossimiIcone[i] = new Disegni.Meteo(this, Prefs.DIM);
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(22), dp(22));
-            dlp.leftMargin = dp(i == 0 ? 16 : 8);
-            weatherRow.addView(prossimiIcone[i], dlp);
-        }
-        // tocca il meteo: la settimana, senza sbloccare
-        weatherRow.setOnClickListener(v -> WeatherActivity.open(this, true));
-        root.addView(weatherRow);
-
-
-
         eventView = text("", 15, Prefs.FG, Prefs.LIGHT);
-        eventView.setPadding(0, dp(4), 0, 0);
+        eventView.setPadding(0, dp(16), 0, 0);
         eventView.setMaxLines(8);
         eventView.setLineSpacing(dp(4), 1f);
         eventView.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -153,8 +133,59 @@ public class LockActivity extends Base {
 
         notifBox = new LinearLayout(this);
         notifBox.setOrientation(LinearLayout.VERTICAL);
-        notifBox.setPadding(0, dp(32), 0, 0);
+        notifBox.setPadding(0, dp(28), 0, dp(12));
+        // quando cambia lo spazio (musica, pomodoro…) ricalcolo quante notifiche ci stanno
+        notifBox.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> { if (bt - t != ob - ot) notifBox.post(this::renderNotifiche); });
         root.addView(notifBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // il meteo: una scheda in basso, come il riquadro di Opifex in home
+        weatherRow = new LinearLayout(this);
+        weatherRow.setOrientation(LinearLayout.VERTICAL);
+        android.graphics.drawable.GradientDrawable fondo = new android.graphics.drawable.GradientDrawable();
+        fondo.setColor(OpifexWidget.BG);
+        fondo.setCornerRadius(dp(26));
+        fondo.setStroke(Math.max(1, dp(1)), 0xFF161B24);
+        weatherRow.setBackground(fondo);
+        weatherRow.setPadding(dp(18), dp(14), dp(18), dp(8));
+        LinearLayout su = new LinearLayout(this);
+        su.setGravity(Gravity.CENTER_VERTICAL);
+        meteoIcona = new Disegni.Meteo(this, Prefs.FG);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(36), dp(36));
+        ilp.rightMargin = dp(12);
+        su.addView(meteoIcona, ilp);
+        gradi = text("", 28, Prefs.FG, Prefs.BOLD);
+        su.addView(gradi);
+        weatherView = text("", 13, Prefs.DIM, Prefs.REGULAR);
+        weatherView.setPadding(dp(12), 0, dp(8), 0);
+        weatherView.setLineSpacing(dp(2), 1f);
+        weatherView.setMaxLines(2);
+        su.addView(weatherView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // i prossimi tre giorni: disegno e, sotto, il giorno
+        for (int i = 0; i < prossimiIcone.length; i++) {
+            LinearLayout g = new LinearLayout(this);
+            g.setOrientation(LinearLayout.VERTICAL);
+            g.setGravity(Gravity.CENTER_HORIZONTAL);
+            prossimiIcone[i] = new Disegni.Meteo(this, 0xFFB4B4B4);
+            g.addView(prossimiIcone[i], new LinearLayout.LayoutParams(dp(24), dp(24)));
+            prossimiNomi[i] = text("", 10.5f, Prefs.DIM, Prefs.REGULAR);
+            prossimiNomi[i].setPadding(0, dp(3), 0, 0);
+            g.addView(prossimiNomi[i]);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            dlp.leftMargin = dp(12);
+            su.addView(g, dlp);
+        }
+        weatherRow.addView(su, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // e la giornata del sole (chiaro · alba · tramonto · buio)
+        lineaSole = new Disegni.LineaSole(this);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = dp(10);
+        slp.leftMargin = slp.rightMargin = -dp(5); // la linea lascia già un piccolo margine
+        weatherRow.addView(lineaSole, slp);
+        // tocca il meteo: la settimana, senza sbloccare
+        weatherRow.setOnClickListener(v -> WeatherActivity.open(this, true));
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wlp.bottomMargin = dp(14);
+        root.addView(weatherRow, wlp);
 
         // timer pomodoro: durante il pomodoro "Non disturbare"
         pomoBox = new LinearLayout(this);
@@ -228,15 +259,13 @@ public class LockActivity extends Base {
     /** Meteo e prossimo impegno sotto la data. */
     private void renderGlance() {
         String w = Glance.cachedWeather(this);
-        weatherView.setText(w);
-        weatherRow.setVisibility(w.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+        mostraMeteo(w);
         showSun();
         if (Glance.weatherStale(this)) {
             new Thread(() -> {
                 String fresh = Glance.refreshWeather(this);
                 runOnUiThread(() -> {
-                    weatherView.setText(fresh);
-                    weatherRow.setVisibility(fresh.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+                    mostraMeteo(fresh);
                     showSun();
                 });
             }).start();
@@ -244,11 +273,20 @@ public class LockActivity extends Base {
         showEvent();
     }
 
+    /** "8° · poco nuvoloso · ↑11° ↓3°": i gradi grandi, il resto accanto su due righe. */
+    private void mostraMeteo(String w) {
+        String[] x = w.split(" · ", 2);
+        gradi.setText(x[0]);
+        weatherView.setText(x.length > 1 ? x[1].replace(" · ", "\n") : "");
+        weatherRow.setVisibility(w.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
     private void showSun() {
         meteoIcona.setTipo(Disegni.tipo(Glance.cachedCode(this), Glance.notte(this)));
         for (int i = 0; i < prossimiIcone.length; i++) {
             org.json.JSONObject g = Glance.giorno(this, i + 1);
-            prossimiIcone[i].setVisibility(g == null ? View.GONE : View.VISIBLE);
+            ((View) prossimiIcone[i].getParent()).setVisibility(g == null ? View.GONE : View.VISIBLE);
+            prossimiNomi[i].setText(java.time.LocalDate.now().plusDays(i + 1).getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ITALIAN));
             if (g != null) prossimiIcone[i].setTipo(Disegni.tipo(g.optInt("code", -1), false));
         }
         mostraSole();
@@ -435,47 +473,66 @@ public class LockActivity extends Base {
         renderMusic();
         renderAirPods();
         renderPomodoro();
+        renderNotifiche();
+    }
+
+    /**
+     * Le notifiche come in home: titoletto, righe con foto o icona e una linea sottile. Chi scrive e da quale app,
+     * mai il testo: qui può leggere chiunque. Ne mostro quante ce ne stanno intere.
+     */
+    private void renderNotifiche() {
         notifBox.removeAllViews();
-        List<StatusBarNotification> list = Notifs.visible(this);
-        int shown = 0;
-        for (StatusBarNotification s : list) {
-            String who = Notifs.who(s);
-            if (TextUtils.isEmpty(who)) continue;
-            int n = Notifs.count(s);
-            LinearLayout r = new LinearLayout(this);
-            r.setOrientation(LinearLayout.HORIZONTAL);
-            r.setPadding(0, dp(6), 0, dp(6));
-            TextView name = text(who, 19, Prefs.FG, Prefs.LIGHT);
-            name.setSingleLine(true);
-            name.setEllipsize(TextUtils.TruncateAt.END);
-            r.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            if (n > 1) {
-                TextView cnt = text(String.valueOf(n), 14, Prefs.DIM, Prefs.LIGHT);
-                cnt.setPadding(dp(8), 0, dp(10), 0);
-                r.addView(cnt);
-            }
-            // icona dell'app in bianco e nero, al posto del nome
-            android.graphics.drawable.Drawable ic = Icons.onBlack(this, s.getPackageName(), dp(22));
-            if (ic != null) {
-                ic = ic.mutate();
-                android.graphics.ColorMatrix gray = new android.graphics.ColorMatrix();
-                gray.setSaturation(0);
-                ic.setColorFilter(new android.graphics.ColorMatrixColorFilter(gray));
-                android.widget.ImageView iv = new android.widget.ImageView(this);
-                iv.setImageDrawable(ic);
-                iv.setAlpha(0.8f);
-                iv.setContentDescription(Prefs.label(this, s.getPackageName()));
-                r.addView(iv, new LinearLayout.LayoutParams(dp(22), dp(22)));
-            } else {
-                r.addView(text(Prefs.label(this, s.getPackageName()).toLowerCase(), 14, Prefs.DIM, Prefs.LIGHT));
-            }
-            notifBox.addView(r);
-            if (++shown >= 6) break;
+        List<StatusBarNotification> list = new java.util.ArrayList<>();
+        for (StatusBarNotification s : Notifs.visible(this)) if (!TextUtils.isEmpty(Notifs.who(s))) list.add(s);
+        if (list.isEmpty()) return;
+        TextView ht = text("NOTIFICHE  ·  " + list.size(), 11, Prefs.DIM, Prefs.MEDIUM);
+        ht.setLetterSpacing(0.14f);
+        ht.setPadding(0, 0, 0, dp(6));
+        notifBox.addView(ht);
+        // altezze fisse: titoletto 22, riga 64, "e altre" 28
+        int libero = notifBox.getHeight() - notifBox.getPaddingTop() - notifBox.getPaddingBottom() - dp(24);
+        int posto = notifBox.getHeight() == 0 ? 5 : Math.max(0, libero / dp(65));
+        int quante = Math.min(list.size(), posto);
+        if (quante < list.size()) quante = Math.min(quante, Math.max(0, (libero - dp(28)) / dp(65)));
+        for (int i = 0; i < quante; i++) {
+            linea();
+            notifBox.addView(rigaNotifica(list.get(i)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
         }
-        if (list.size() > shown) {
-            notifBox.addView(text("e altre " + (list.size() - shown), 14, Prefs.DIM, Prefs.LIGHT));
+        linea();
+        if (list.size() > quante && quante > 0) {
+            TextView altre = text(list.size() - quante == 1 ? "e un'altra" : "e altre " + (list.size() - quante), 12, 0xFF6E6E6E, Prefs.LIGHT);
+            altre.setPadding(0, dp(8), 0, 0);
+            notifBox.addView(altre);
         }
+    }
+
+    private void linea() {
+        View l = new View(this);
+        l.setBackgroundColor(0xFF2A2A2A);
+        notifBox.addView(l, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2 + 1)));
+    }
+
+    private View rigaNotifica(StatusBarNotification s) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.addView(avatar(s), new LinearLayout.LayoutParams(dp(44), dp(44)));
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(14), 0, dp(8), 0);
+        TextView chi = text(Notifs.who(s), 16, Prefs.FG, Prefs.MEDIUM);
+        chi.setSingleLine(true);
+        chi.setEllipsize(TextUtils.TruncateAt.END);
+        c.addView(chi);
+        int n = Notifs.count(s);
+        TextView app = text(Prefs.label(this, s.getPackageName()) + (n > 1 ? "  ·  " + n + " messaggi" : ""), 13, 0xFF8F8F8F, Prefs.LIGHT);
+        app.setSingleLine(true);
+        app.setPadding(0, dp(2), 0, 0);
+        c.addView(app);
+        r.addView(c, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView quando = text(new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(new java.util.Date(s.getPostTime())), 12, 0xFF6E6E6E, Prefs.LIGHT);
+        r.addView(quando);
+        return r;
     }
 
     @Override

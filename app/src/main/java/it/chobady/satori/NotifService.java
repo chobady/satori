@@ -19,8 +19,9 @@ public class NotifService extends NotificationListenerService {
         @Override public void onReceive(Context c, Intent i) {
             String a = i.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(a)) { LockActivity.maybeShow(c); Stats.snapshot(c); }
-            else if (Intent.ACTION_SCREEN_ON.equals(a)) Stats.countScreenOn(c);
+            else if (Intent.ACTION_SCREEN_ON.equals(a)) { Stats.countScreenOn(c); Ondate.applica(c); }
             else if (Intent.ACTION_USER_PRESENT.equals(a)) { Stats.countUnlock(c); Pomodoro.onUnlock(c); }
+            else Ondate.cambiato(c); // ora o fuso orario cambiati
         }
     };
     private static final Handler main = new Handler(Looper.getMainLooper());
@@ -86,6 +87,20 @@ public class NotifService extends NotificationListenerService {
         try { s.requestInterruptionFilter(f); return true; } catch (Exception e) { return false; }
     }
 
+    /** Le regole sono cambiate: home e schermata di blocco si ridisegnano. */
+    static void avvisa() { changed(); }
+
+    /** Fuori dal Non disturbare questa notifica farebbe rumore? (e non è già passata da sola) */
+    static boolean suonerebbe(String key) {
+        NotifService s = instance;
+        if (s == null) return false;
+        try {
+            Ranking r = new Ranking();
+            if (!s.getCurrentRanking().getRanking(key, r)) return true;
+            return r.getImportance() >= android.app.NotificationManager.IMPORTANCE_DEFAULT && !r.matchesInterruptionFilter();
+        } catch (Exception e) { return true; }
+    }
+
     private static void changed() {
         main.removeCallbacksAndMessages(null);
         // piccolo ritardo: WhatsApp spesso pubblica più notifiche di fila
@@ -98,8 +113,12 @@ public class NotifService extends NotificationListenerService {
             try { IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
                 f.addAction(Intent.ACTION_SCREEN_ON);
                 f.addAction(Intent.ACTION_USER_PRESENT);
+                f.addAction(Intent.ACTION_TIME_CHANGED);
+                f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
                 registerReceiver(screenRx, f); screenRxOn = true; } catch (Exception ignored) { }
         }
+        Ondate.applica(this);
+        Ondate.programma(this);
         changed();
     }
 
@@ -113,13 +132,14 @@ public class NotifService extends NotificationListenerService {
 
     @Override public void onNotificationPosted(StatusBarNotification sbn) {
         Curve.capture(this, sbn); // pagamenti Curve Pay → coda per Salvadanaio
-        Cuffie.forse(this, sbn);   // messaggi letti ad alta voce con le cuffie
+        Ondate.arrivata(this, sbn);
+        if (!Ondate.aspetta(this, sbn)) Cuffie.forse(this, sbn);   // messaggi letti ad alta voce con le cuffie
         changed();
     }
 
     @Override public void onNotificationRemoved(StatusBarNotification sbn) { changed(); }
 
-    @Override public void onInterruptionFilterChanged(int f) { changed(); }
+    @Override public void onInterruptionFilterChanged(int f) { Ondate.applica(this); changed(); }
 
     @Override public void onDestroy() { instance = null; stopScreenRx(); super.onDestroy(); }
 }

@@ -45,7 +45,8 @@ final class Cuffie {
             if ((n.flags & (Notification.FLAG_GROUP_SUMMARY | Notification.FLAG_ONGOING_EVENT)) != 0) return;
             if (!Prefs.notifApps(c).contains(pkg)) return; // solo le app che hai scelto di vedere in Satori
             NotificationManager nm = c.getSystemService(NotificationManager.class);
-            if (nm != null && nm.getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL) return;
+            // il silenzio delle ondate non conta: qui arriva solo chi passa sempre
+            if (nm != null && nm.getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL && !Ondate.nostro(c)) return;
             AudioManager am = c.getSystemService(AudioManager.class);
             if (am == null || am.getMode() != AudioManager.MODE_NORMAL || !cuffie(am)) return;
 

@@ -448,6 +448,9 @@ public class SettingsActivity extends Base {
 
     private void concentrazione(LinearLayout col) {
         titolo(col, "Concentrazione");
+        gruppo(col, "notifiche");
+        col.addView(button("Notifiche a ondate: " + (Ondate.accese(this) ? "accese" : "spente") + "  ›", v -> startActivity(new Intent(this, OndateActivity.class))));
+        nota(col, "Scegli a che ora arrivano le notifiche, e quali persone, gruppi e app passano sempre.");
         gruppo(col, "pomodoro");
         col.addView(button("Durata: " + Pomodoro.minutes(this) + " minuti  ⇄", v -> {
             int[] durate = {15, 20, 25, 30, 45, 50, 60, 90};

@@ -68,6 +68,7 @@ public class ScreenshotTest {
         SharedPreferences p = c.getSharedPreferences("satori", Context.MODE_PRIVATE);
         p.edit().clear()
                 .putBoolean("init", true).putBoolean("pinnedInit", true).putBoolean("dimmiNotif", true)
+                .putStringSet("ondateChi", new HashSet<>(Arrays.asList("Mamma", "Giulia"))).putStringSet("ondateGruppi", new HashSet<>(Arrays.asList("Famiglia")))
                 .putStringSet("home", new HashSet<>(Arrays.asList("com.whatsapp", "com.android.dialer", "com.android.messaging", "app.grapheneos.camera", "com.brave.browser")))
                 .putStringSet("notif", new HashSet<>(Arrays.asList("com.whatsapp", Prefs.OPIFEX, Prefs.DIMMISPENSA)))
                 .putString("pinned", Prefs.OPIFEX + "," + Prefs.DIMMISPENSA + "," + Prefs.SALVADANAIO)
@@ -84,7 +85,8 @@ public class ScreenshotTest {
                 .putString("weather", "8° · poco nuvoloso · ↑11° ↓3°").putInt("weatherCode", 2)
                 .putLong("weatherAt", System.currentTimeMillis())
                 .putString("week", "[{\"date\":\"" + oggi + "\",\"code\":2,\"max\":11,\"min\":3,\"sunrise\":\"07:52\",\"sunset\":\"16:42\"},"
-                        + "{\"date\":\"" + domani + "\",\"code\":61,\"max\":9,\"min\":4,\"prob\":70,\"sunrise\":\"07:53\",\"sunset\":\"16:42\"}]")
+                        + "{\"date\":\"" + domani + "\",\"code\":61,\"max\":9,\"min\":4,\"prob\":70,\"sunrise\":\"07:53\",\"sunset\":\"16:42\"},"
+                        + "{\"date\":\"" + java.time.LocalDate.now().plusDays(2) + "\",\"code\":3,\"max\":9,\"min\":4},{\"date\":\"" + java.time.LocalDate.now().plusDays(3) + "\",\"code\":0,\"max\":9,\"min\":4}]")
                 .commit();
         Settings.Secure.putString(c.getContentResolver(), "enabled_notification_listeners",
                 new ComponentName(c, NotifService.class).flattenToString());
@@ -158,7 +160,7 @@ public class ScreenshotTest {
 
     private void all(String theme) throws Exception {
         prepare(theme);
-        Class<?>[] screens = {MainActivity.class, LockActivity.class, SettingsActivity.class, ToolsActivity.class, QuickAskActivity.class, ContiActivity.class};
+        Class<?>[] screens = {MainActivity.class, LockActivity.class, SettingsActivity.class, ToolsActivity.class, QuickAskActivity.class, ContiActivity.class, OndateActivity.class};
         for (Class<?> k : screens) {
             try {
                 @SuppressWarnings("unchecked")

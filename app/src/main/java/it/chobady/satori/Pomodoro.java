@@ -117,6 +117,8 @@ final class Pomodoro {
             e.putString("day", today).putInt("count", n + 1).putLong("finishedAt", System.currentTimeMillis());
         }
         e.apply();
+        // un attimo dopo, quando Android ha davvero cambiato stato, le ondate riprendono il loro silenzio
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> Ondate.applica(c.getApplicationContext()), 1500);
         cancelAlarm(c);
         if (natural) {
             buzz(c);
