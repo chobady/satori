@@ -100,6 +100,8 @@ final class Conti {
             setContentDescription(conto == null ? "" : conto.frase(LocalDate.now()));
         }
 
+        private static void emoji(Paint p) { if (EmojiFont.typeface() != null) p.setTypeface(EmojiFont.typeface()); }
+
         void cambia(Conto x) { conto = x; invalidate(); }
 
         @Override protected void onDraw(Canvas c) {
@@ -129,11 +131,14 @@ final class Conti {
             if (soloEmoji) {
                 p.setTextSize(s * (vetro ? 0.54f : 0.4f));
                 Paint.FontMetrics fm = p.getFontMetrics();
+                emoji(p);
                 c.drawText(conto.emoji, cx, cy - (fm.ascent + fm.descent) / 2, p);
                 return;
             }
             p.setTextSize(s * 0.27f);
+            emoji(p);
             c.drawText(conto.emoji, cx, cy - s * 0.02f, p);
+            p.setTypeface(Prefs.LIGHT);
             String num;
             float ts;
             if (g == 0) { num = "oggi"; ts = 0.2f; }

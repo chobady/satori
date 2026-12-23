@@ -27,6 +27,7 @@ final class Backup {
     private static final Set<String> FUORI = new HashSet<>(Arrays.asList(
             "satori/opifexWidget", "satori/opifexWidgetT", "satori/dispensaIcone", "satori/dispensaIconeT",
             "satori/voltiMessi", "satori/voltiUltimo", "satori/aiDownload", "satori/netBlocked", "satori/timer",
+            "satori/emojiFont", "satori/emojiFontNome", "satori/emojiFontAvvii",
             "glance/opifexNext", "glance/weather", "glance/weatherAt", "glance/week",
             "pomodoro/endsAt", "pomodoro/break", "pomodoro/dndByUs", "pomodoro/nero", "pomodoro/startedAt", "pomodoro/finishedAt",
             "localsend/fingerprint"));

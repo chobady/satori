@@ -282,6 +282,7 @@ public class ContiActivity extends Base {
                 } else {
                     // solo quelle che il telefono sa disegnare
                     android.graphics.Paint prova = new android.graphics.Paint();
+                    if (EmojiFont.typeface() != null) prova.setTypeface(EmojiFont.typeface());
                     trovate = new java.util.ArrayList<>();
                     for (String x : EmojiCerca.cerca(dati(), q, 60)) {
                         if (trovate.size() >= 42) break;

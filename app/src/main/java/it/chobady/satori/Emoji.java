@@ -19,7 +19,10 @@ final class Emoji {
 
     private Emoji() { }
 
+    /** Le emoji scelte da te vincono su quelle monocromatiche; null = quelle di sistema. */
     private static Typeface font(Context c) {
+        if (EmojiFont.typeface() != null) return EmojiFont.typeface();
+        if (!Prefs.monoEmoji(c)) return null;
         if (!tried) {
             tried = true;
             try { font = Typeface.createFromAsset(c.getAssets(), "fonts/NotoEmoji.ttf"); }
@@ -37,7 +40,7 @@ final class Emoji {
     }
 
     static CharSequence apply(Context c, CharSequence s) {
-        if (s == null || s.length() == 0 || !Prefs.monoEmoji(c)) return s;
+        if (s == null || s.length() == 0) return s;
         Typeface tf = font(c);
         if (tf == null || !hasEmoji(s)) return s;
         Spannable out = s instanceof Spannable ? (Spannable) s : new SpannableString(s);
@@ -48,7 +51,6 @@ final class Emoji {
     /** Ricalcola gli span su un testo modificabile (es. il campo di risposta). */
     static void refresh(Context c, Spannable s) {
         for (Span sp : s.getSpans(0, s.length(), Span.class)) s.removeSpan(sp);
-        if (!Prefs.monoEmoji(c)) return;
         Typeface tf = font(c);
         if (tf != null) mark(s, tf);
     }

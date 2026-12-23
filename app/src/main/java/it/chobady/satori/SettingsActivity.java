@@ -169,6 +169,17 @@ public class SettingsActivity extends Base {
         gruppo(col, "aspetto");
         interruttore(col, "Nascondi le barre di sistema", Prefs.hideBars(this), (sw, on) -> { Prefs.setHideBars(this, on); applyImmersive(); });
         interruttore(col, "Emoji monocromatiche", Prefs.monoEmoji(this), (sw, on) -> Prefs.setMonoEmoji(this, on));
+        boolean mie = EmojiFont.attivo(this);
+        col.addView(button(mie ? "Emoji dal tuo font: " + EmojiFont.nome(this) + "  ›" : "Usa le emoji di un altro font  ›", v -> {
+            if (!mie) { scegliEmoji(); return; }
+            Integrations.dialog(this).setTitle("Emoji").setItems(new String[]{"Scegli un altro font", "Torna alle emoji di prima"}, (d, w) -> {
+                if (w == 0) { scegliEmoji(); return; }
+                EmojiFont.togli(this);
+                Prefs.caratteri(this);
+                recreate();
+            }).show();
+        }));
+        nota(col, "Scegli un file .ttc o .ttf con emoji a colori, per esempio «Apple Color Emoji.ttc» copiato dal tuo Mac. Vale solo dentro Satori, al posto delle emoji monocromatiche.");
         interruttore(col, "Carattere Inter (come l'iPhone)", Prefs.inter(this), (sw, on) -> {
             Prefs.setInter(this, on);
             recreate();
@@ -241,6 +252,38 @@ public class SettingsActivity extends Base {
         col.addView(update);
     }
 
+    // --- emoji da un font tuo ---
+
+    private static final int REQ_EMOJI = 23;
+
+    private void scegliEmoji() {
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQ_EMOJI);
+        } catch (Exception e) { toast("Non trovo un'app per scegliere i file"); }
+    }
+
+    private void importaEmoji(android.net.Uri u) {
+        String n = "";
+        try (android.database.Cursor k = getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (k != null && k.moveToFirst() && k.getString(0) != null) n = k.getString(0);
+        } catch (Exception ignored) { }
+        final String nome = n.replaceAll("\\.[A-Za-z0-9]+$", "");
+        toast("Copio e provo il font…");
+        new Thread(() -> {
+            String errore = null;
+            try { EmojiFont.importa(getApplicationContext(), u, nome); }
+            catch (EmojiFont.Errore e) { errore = e.getMessage(); }
+            catch (Exception e) { errore = "Non riesco a leggere questo file."; }
+            final String err = errore;
+            runOnUiThread(() -> {
+                toast(err == null ? "Emoji cambiate 🎉" : err);
+                if (err != null) return;
+                Prefs.caratteri(this);
+                if (!isFinishing()) recreate();
+            });
+        }, "emoji").start();
+    }
+
     // --- backup ---
 
     private static final int REQ_SALVA = 21, REQ_APRI = 22;
@@ -284,6 +327,10 @@ public class SettingsActivity extends Base {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_EMOJI) {
+            if (res == RESULT_OK && data != null && data.getData() != null) importaEmoji(data.getData());
+            return;
+        }
         if (req != REQ_SALVA && req != REQ_APRI) return;
         if (res != RESULT_OK || data == null || data.getData() == null) { passwordBackup = null; return; }
         if (req == REQ_APRI) { fileBackup = data.getData(); chiediPassword(false); return; }

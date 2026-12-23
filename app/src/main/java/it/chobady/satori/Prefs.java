@@ -111,6 +111,16 @@ final class Prefs {
     }
 
     private static Typeface inter(Context c, int peso, int dimensione) {
+        android.graphics.fonts.FontFamily emoji = EmojiFont.famiglia();
+        if (emoji != null && android.os.Build.VERSION.SDK_INT >= 29) {
+            // Inter, poi le emoji scelte da te, poi i caratteri di sistema
+            try {
+                android.graphics.fonts.Font f = new android.graphics.fonts.Font.Builder(c.getAssets(), "fonts/InterVariable.ttf")
+                        .setFontVariationSettings("'wght' " + peso + ", 'opsz' " + dimensione).build();
+                return new Typeface.CustomFallbackBuilder(new android.graphics.fonts.FontFamily.Builder(f).build())
+                        .addCustomFallback(emoji).setSystemFallback("sans-serif").build();
+            } catch (Exception ignored) { }
+        }
         return new Typeface.Builder(c.getAssets(), "fonts/InterVariable.ttf")
                 .setFontVariationSettings("'wght' " + peso + ", 'opsz' " + dimensione)
                 .build();

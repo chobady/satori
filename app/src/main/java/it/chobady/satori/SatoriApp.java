@@ -7,6 +7,7 @@ public class SatoriApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        EmojiFont.avvio(this);
         Prefs.caratteri(this);
     }
 }

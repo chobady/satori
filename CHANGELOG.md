@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.33.0
+- **Emoji di un altro font**: Impostazioni › Telefono › aspetto › «Usa le emoji di un altro font». Scegli un file .ttc o .ttf con emoji a colori (per esempio «Apple Color Emoji.ttc» copiato dal tuo Mac) e Satori lo usa in home, notifiche, risposte e conti alla rovescia. Il file resta solo sul telefono. Prima di accettarlo Satori lo prova, e se desse problemi all'avvio lo spegne da solo.
+
 ## 1.32.0
 - **Backup**: Impostazioni › Telefono › backup. App scelte, conti alla rovescia, codici delle tue app, preferenze e statistiche in un file cifrato con la tua password (AES-256), da ripristinare quando vuoi. Senza password non si apre.
 - **Riquadri che agiscono**: in home tieni premuto un impegno di Opifex per segnarlo fatto, o un'icona di Dimmispensa per «finito» o «uno in meno», senza aprire le app.
