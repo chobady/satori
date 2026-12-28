@@ -1,5 +1,7 @@
 # Satori
 
+> Per tenerla in vita (backup, aggiornamenti, guasti): **[MANUTENZIONE.md](MANUTENZIONE.md)**.
+
 Launcher Android minimale per un telefono "detox": ora, data, batteria, i messaggi (soprattutto WhatsApp) e massimo 8 app, solo testo, bianco su nero.
 
 ## Come ottenere l'APK (senza installare niente sul PC)
