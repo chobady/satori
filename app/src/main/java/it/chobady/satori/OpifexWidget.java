@@ -71,7 +71,11 @@ final class OpifexWidget extends LinearLayout {
 
     /** Da chiamare in onResume: aggiorna se l'ultima risposta ha più di 15 secondi (subito se torni da Opifex). */
     void aggiorna(boolean subito) {
-        if (daOpifex) { subito = true; daOpifex = false; }
+        if (daOpifex) {
+            subito = true;
+            daOpifex = false;
+            postDelayed(() -> aggiorna(true), 5000); // l'ultima spunta può arrivare al server un attimo dopo
+        }
         Context c = getContext();
         if (!attivo(c)) { setVisibility(GONE); return; }
         if (getVisibility() != VISIBLE && !Prefs.sp(c).getString(PREF, "").isEmpty()) mostra(Prefs.sp(c).getString(PREF, ""));
@@ -93,6 +97,12 @@ final class OpifexWidget extends LinearLayout {
         }).start();
     }
 
+    /** Tutti gli impegni degli anelli sono fatti? Vale solo per oggi: di prima mattina la risposta salvata è quella di ieri. */
+    static boolean completa(JSONObject d, String oggi) {
+        int tot = d.optInt("total");
+        return tot > 0 && d.optInt("done") >= tot && oggi.equals(d.optString("today", oggi));
+    }
+
     private void mostra(String json) {
         if (json == null || json.isEmpty() || !attivo(getContext())) { setVisibility(GONE); return; }
         JSONObject d;
@@ -104,17 +114,13 @@ final class OpifexWidget extends LinearLayout {
         head.setLetterSpacing(0.06f);
         colonna.addView(head);
         JSONArray focus = d.optJSONArray("focus"), next = d.optJSONArray("next");
-        int n = 0;
-        for (JSONArray a : new JSONArray[]{focus, next}) {
-            if (a == null) continue;
-            for (int i = 0; i < a.length() && n < 4; i++, n++) colonna.addView(riga(a.optJSONObject(i), tema));
-        }
-        // giornata completa (tutti gli impegni di oggi fatti): anelli d'oro, come in Opifex
-        int tot = d.optInt("total"), fatti = d.optInt("done");
-        boolean oro = tot > 0 && fatti >= tot && n == 0;
+        // giornata completa: anelli d'oro. La regola è quella di Opifex (fatti = totale): i "prima possibile"
+        // non contano negli anelli, quindi possono restare in elenco anche a giornata finita
+        boolean oro = completa(d, java.time.LocalDate.now().toString());
         anelli.oro = oro;
         anelli.invalidate();
         if (oro) {
+            int tot = d.optInt("total");
             head.setTextColor(ORO);
             TextView t = testo("Giornata completa", 15, TEXT, Prefs.BOLD);
             t.setPadding(0, dp(6), 0, 0);
@@ -122,6 +128,11 @@ final class OpifexWidget extends LinearLayout {
             TextView f = testo(tot == 1 ? "1 impegno fatto" : tot + " impegni fatti", 13, ORO, Prefs.MEDIUM);
             f.setPadding(0, dp(4), 0, 0);
             colonna.addView(f);
+        }
+        int n = 0, max = oro ? 2 : 4;
+        for (JSONArray a : new JSONArray[]{focus, next}) {
+            if (a == null) continue;
+            for (int i = 0; i < a.length() && n < max; i++, n++) colonna.addView(riga(a.optJSONObject(i), tema));
         }
         // niente da fare oggi: il riquadro sparisce
         if (n == 0 && !oro) { setVisibility(GONE); return; }

@@ -2,6 +2,10 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.38.3
+- Home: il riquadro di Opifex diventa d'oro a giornata completa anche se restano impegni «prima possibile» (in Opifex non contano per gli anelli); quelli rimasti si vedono sotto.
+- Tornando da Opifex il riquadro si aggiorna una seconda volta dopo qualche secondo, per prendere anche l'ultima spunta.
+
 ## 1.38.2
 - Orologio: il meteo si aggiorna ogni mezz'ora circa anche con il telefono in tasca (prima solo guardando la schermata di blocco), e se un invio non riesce viene ripetuto. In Impostazioni › Le tue app si vede l'ora dell'ultimo invio.
 
