@@ -270,6 +270,7 @@ public class LockActivity extends Base {
     private final Runnable ticConti = new Runnable() {
         @Override public void run() {
             if (contiBox != null && contiBox.getVisibility() == View.VISIBLE) renderConti();
+            Salute.aggiorna(LockActivity.this, LockActivity.this::renderAttivita);
             if (root != null) root.postDelayed(this, 60_000);
         }
     };

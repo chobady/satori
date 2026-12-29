@@ -19,7 +19,7 @@ public class NotifService extends NotificationListenerService {
         @Override public void onReceive(Context c, Intent i) {
             String a = i.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(a)) { LockActivity.maybeShow(c); Stats.snapshot(c); }
-            else if (Intent.ACTION_SCREEN_ON.equals(a)) { Stats.countScreenOn(c); Ondate.applica(c); }
+            else if (Intent.ACTION_SCREEN_ON.equals(a)) { Stats.countScreenOn(c); Ondate.applica(c); Polso.schermoAcceso(c); }
             else if (Intent.ACTION_USER_PRESENT.equals(a)) { Stats.countUnlock(c); Pomodoro.onUnlock(c); }
             else Ondate.cambiato(c); // ora o fuso orario cambiati
         }

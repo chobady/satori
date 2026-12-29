@@ -193,6 +193,10 @@ public class ScreenshotTest {
         Activity s = Robolectric.buildActivity(SettingsActivity.class, new Intent(c, SettingsActivity.class).putExtra("sezione", "blocco")).setup().get();
         shot(s, "impostazioni-blocco");
         Salute.prova = false;
+        PackageInfo gb = new PackageInfo();
+        gb.packageName = "nodomain.freeyourgadget.gadgetbridge";
+        shadowOf(c.getPackageManager()).installPackage(gb);
+        shot(Robolectric.buildActivity(SettingsActivity.class, new Intent(c, SettingsActivity.class).putExtra("sezione", "collegamenti")).setup().get(), "impostazioni-orologio");
     }
 
     /** Tutte le coppie di cifre si vedono intere, nessuna tagliata ai bordi. */

@@ -32,7 +32,7 @@ final class Glance {
 
     private Glance() { }
 
-    private static SharedPreferences sp(Context c) {
+    static SharedPreferences sp(Context c) {
         return c.getSharedPreferences("glance", Context.MODE_PRIVATE);
     }
 
@@ -216,6 +216,8 @@ final class Glance {
             sp(c).edit().putString("weather", s).putInt("weatherCode", cur.optInt("weather_code", -1)).putString("sun", sun).putString("sunDay", today.getString("date"))
                     .putString("week", days.toString()).putInt("weekItalian", itNow ? Math.max(1, italian) : italian)
                     .putLong("weatherAt", System.currentTimeMillis()).apply();
+            Context app = c.getApplicationContext();
+            new Thread(() -> Polso.mandaMeteo(app)).start(); // lo stesso meteo va all'orologio, senza far aspettare lo schermo
             return s;
         } catch (Exception e) {
             return cachedWeather(c);
@@ -267,7 +269,7 @@ final class Glance {
         return "—";
     }
 
-    private static String get(String url) throws Exception {
+    static String get(String url) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(10000);
         c.setReadTimeout(15000);
@@ -352,6 +354,7 @@ final class Glance {
             while (cur.moveToNext() && out.size() < n) {
                 String calName = cur.getString(4);
                 if (calName != null && calName.trim().equalsIgnoreCase("Opifex") && (senzaOpifex || !opifexCache(c).isEmpty())) continue;
+                if (Polso.CALENDARIO.equals(calName)) continue; // lo scrive Satori per l'orologio: qui c'è già tutto
                 String title = cur.getString(0);
                 long begin = cur.getLong(1), end = cur.getLong(2);
                 boolean allDay = cur.getInt(3) == 1;
@@ -380,12 +383,14 @@ final class Glance {
 
     // ---------- Opifex, sempre aggiornato ----------
 
-    private static String opifexCache(Context c) { return sp(c).getString("opifexNext", ""); }
+    static String opifexCache(Context c) { return sp(c).getString("opifexNext", ""); }
 
     /** Chiede a Opifex i prossimi impegni. Da chiamare fuori dal thread UI. true se è arrivato qualcosa. */
-    static boolean refreshOpifex(Context c) {
+    static boolean refreshOpifex(Context c) { return eventOn(c) && scaricaOpifex(c); }
+
+    static boolean scaricaOpifex(Context c) {
         String token = Integrations.opifexToken(c);
-        if (!eventOn(c) || token.isEmpty()) return false;
+        if (token.isEmpty()) return false;
         try {
             String json = get("https://opifex-rho.vercel.app/api/feed?formato=json&k=" + Integrations.opifexFeedKey(token));
             new JSONObject(json); // controllo che sia valido

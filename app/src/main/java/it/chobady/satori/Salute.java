@@ -27,7 +27,7 @@ final class Salute {
     static final String[] PERMESSI = {"android.permission.health.READ_STEPS", "android.permission.health.READ_DISTANCE",
             "android.permission.health.READ_ACTIVE_CALORIES_BURNED", "android.permission.health.READ_EXERCISE"};
 
-    private static final long OGNI = 60_000;
+    private static final long OGNI = 50_000;
     private static volatile long ultima;
 
     // ------------------------------------------------------------------ scelte

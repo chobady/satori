@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- solo il calendario "Satori", quello che Gadgetbridge manda all'orologio -->
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- fine del pomodoro puntuale anche a schermo spento -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
@@ -75,6 +77,9 @@
         <intent>
             <action android:name="app.lawnchair.icons.THEMED_ICON" />
         </intent>
+        <package android:name="nodomain.freeyourgadget.gadgetbridge" />
+        <package android:name="nodomain.freeyourgadget.gadgetbridge.nightly" />
+        <package android:name="nodomain.freeyourgadget.gadgetbridge.nightly_nopebble" />
         <package android:name="app.opifex.life" />
         <package android:name="app.dimmispensa.app" />
         <package android:name="app.salvadanaio.app" />

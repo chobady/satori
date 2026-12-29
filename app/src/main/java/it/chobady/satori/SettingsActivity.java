@@ -413,6 +413,12 @@ public class SettingsActivity extends Base {
             recreate();
             return;
         }
+        if (code == REQ_POLSO) {
+            if (Polso.permesso(this)) Polso.setCalendario(this, true);
+            else toast("Senza il permesso del calendario non posso scriverli");
+            recreate();
+            return;
+        }
         if (code == 9) {
             boolean ok = Volti.permesso(this);
             Volti.setAttivo(this, ok);
@@ -748,8 +754,34 @@ public class SettingsActivity extends Base {
 
     // ------------------------------------------------------------------ Le tue app
 
+    private static final int REQ_POLSO = 15;
+
+    /** L'orologio, tramite Gadgetbridge. */
+    private void orologio(LinearLayout col) {
+        if (Polso.gadgetbridge(this) == null) return;
+        gruppo(col, "orologio");
+        interruttore(col, "Aggiorna i dati da solo", Polso.sync(this), (sw, on) -> Polso.setSync(this, on));
+        nota(col, "Quando accendi lo schermo, al massimo ogni 15 minuti. In Gadgetbridge serve una volta sola: Impostazioni › Opzioni sviluppatore › API Intenti › «Consenti sincronizzazione attività».");
+        interruttore(col, "Meteo sull'orologio", Polso.meteo(this), (sw, on) -> {
+            Polso.setMeteo(this, on);
+            if (on) new Thread(() -> Polso.mandaMeteo(getApplicationContext())).start();
+        });
+        nota(col, Glance.city(this).isEmpty() ? "Prima scegli la città, in Schermata di blocco." : "Le previsioni di " + Glance.city(this) + ", aggiornate insieme a quelle di Satori.");
+        interruttore(col, "Conti e impegni sull'orologio", Polso.calendario(this), (sw, on) -> {
+            if (on && !Polso.permesso(this)) requestPermissions(Polso.PERMESSI, REQ_POLSO);
+            else Polso.setCalendario(this, on);
+        });
+        nota(col, "Satori scrive conti alla rovescia e impegni di Opifex in un calendario «Satori» del telefono. In Gadgetbridge apri le impostazioni dell'orologio e accendi «Sincronizza gli eventi del calendario».");
+        col.addView(button("Manda tutto adesso  ›", v -> new Thread(() -> {
+            android.content.Context app = getApplicationContext();
+            boolean s = Polso.sync(app) && Polso.sincronizza(app, true), m = Polso.mandaMeteo(app), k = Polso.scrivi(app, true);
+            runOnUiThread(() -> toast((s ? "Dati richiesti" : "Dati no") + " · " + (m ? "meteo mandato" : "meteo no") + " · " + (k ? "calendario scritto" : "calendario no")));
+        }).start()));
+    }
+
     private void collegamenti(LinearLayout col) {
         titolo(col, "Le tue app");
+        orologio(col);
         gruppo(col, "opifex");
         col.addView(button(Integrations.opifexToken(this).isEmpty() ? "Codice di Opifex: da inserire  ›" : "Codice di Opifex ✓",
                 v -> Integrations.askOpifexToken(this, this::recreate)));

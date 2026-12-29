@@ -48,7 +48,10 @@ final class Conti {
         return out;
     }
 
-    static void salva(Context c, List<Conto> l) { Prefs.sp(c).edit().putString(CHIAVE, Conto.testo(l)).apply(); }
+    static void salva(Context c, List<Conto> l) {
+        Prefs.sp(c).edit().putString(CHIAVE, Conto.testo(l)).apply();
+        Polso.contiCambiati(c);
+    }
 
     /** Aggiunge o sostituisce (stesso id). */
     static void metti(Context c, Conto x) {

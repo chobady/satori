@@ -2,6 +2,13 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.38.0
+- Orologio (con Gadgetbridge), in Impostazioni › Le tue app:
+  - i dati dell'orologio si aggiornano da soli quando accendi lo schermo, al massimo ogni 15 minuti;
+  - il meteo di Satori arriva anche sull'orologio;
+  - conti alla rovescia e impegni di Opifex in un calendario «Satori», che Gadgetbridge manda all'orologio.
+- Le linee intorno all'ora si aggiornano anche mentre guardi la schermata di blocco.
+
 ## 1.37.1
 - Schermata di blocco: i conti alla rovescia sono cerchi grandi come le app, senza l'anello che avanzava; quanto manca sta in una targhetta sotto l'emoji, bianca nelle ultime 24 ore.
 
