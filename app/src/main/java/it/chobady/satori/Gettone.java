@@ -36,7 +36,7 @@ final class Gettone extends View {
         // l'emoji riempie la stessa larghezza di un'app, qualunque sia il carattere
         p.setTextSize(s);
         float larghezza = p.measureText(conto.emoji);
-        if (larghezza > 0) p.setTextSize(s * s / larghezza);
+        if (larghezza > 0) p.setTextSize(s * s / larghezza * 1.18f); // il disegno ha un margine vuoto intorno
         Paint.FontMetrics f = p.getFontMetrics();
         c.drawText(conto.emoji, m, m - (f.ascent + f.descent) / 2, p);
 
