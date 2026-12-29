@@ -51,8 +51,10 @@ final class Salute {
 
     // ------------------------------------------------------------------ permessi
 
+    static boolean prova; // solo per i test: l'archivio di Android lì non c'è
+
     static boolean disponibile(Context c) {
-        return Build.VERSION.SDK_INT >= 34 && c.getSystemService("healthconnect") != null;
+        return prova || Build.VERSION.SDK_INT >= 34 && c.getSystemService("healthconnect") != null;
     }
 
     /** Quanti dei quattro permessi ci sono. */
@@ -109,7 +111,7 @@ final class Salute {
 
     /** Rilegge i dati (al massimo una volta al minuto) e poi chiama [poi] sul thread principale se è cambiato qualcosa. */
     static void aggiorna(Activity a, Runnable poi) {
-        if (!attivo(a) || !disponibile(a) || permessi(a) == 0) return;
+        if (prova || !attivo(a) || !disponibile(a) || permessi(a) == 0) return;
         long ora = System.currentTimeMillis();
         if (ora - ultima < OGNI) return;
         ultima = ora;

@@ -189,8 +189,10 @@ public class ScreenshotTest {
                 .putExtra(android.os.BatteryManager.EXTRA_SCALE, 100)
                 .putExtra(android.os.BatteryManager.EXTRA_STATUS, android.os.BatteryManager.BATTERY_STATUS_CHARGING));
         shot(Robolectric.buildActivity(LockActivity.class).setup().get(), "blocco-attivita");
+        Salute.prova = true;
         Activity s = Robolectric.buildActivity(SettingsActivity.class, new Intent(c, SettingsActivity.class).putExtra("sezione", "blocco")).setup().get();
         shot(s, "impostazioni-blocco");
+        Salute.prova = false;
     }
 
     /** Il riquadro musica da solo, con una copertina finta. */
