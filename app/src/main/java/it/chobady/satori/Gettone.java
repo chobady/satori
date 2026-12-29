@@ -41,9 +41,9 @@ final class Gettone extends View {
         p.setTextAlign(Paint.Align.CENTER);
         p.setColor(Prefs.FG);
         p.setTypeface(EmojiFont.typeface() != null ? EmojiFont.typeface() : Prefs.LIGHT);
-        p.setTextSize(s * 0.5f);
+        p.setTextSize(s * 0.44f);
         Paint.FontMetrics f = p.getFontMetrics();
-        c.drawText(conto.emoji, m, m - s * 0.05f - (f.ascent + f.descent) / 2, p);
+        c.drawText(conto.emoji, m, m - s * 0.115f - (f.ascent + f.descent) / 2, p);
 
         java.time.LocalDateTime adesso = java.time.LocalDateTime.now();
         String t = conto.breve(adesso);
