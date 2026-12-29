@@ -466,7 +466,7 @@ public class SettingsActivity extends Base {
             if (on && Salute.permessi(this) < 4) requestPermissions(Salute.PERMESSI, REQ_SALUTE);
             else recreate();
         });
-        nota(col, "Quattro linee colorate: passi, distanza, calorie attive e sonno, da fuori a dentro. I dati arrivano da Connessione Salute: in Gadgetbridge accendi Impostazioni › Integrazioni esterne › Health Connect.");
+        nota(col, "Quattro linee colorate: passi, distanza, calorie attive e minuti di allenamento, da fuori a dentro. Le passeggiate di almeno 10 minuti contano da sole, senza avviarle sull'orologio. I dati arrivano da Connessione Salute: in Gadgetbridge accendi Impostazioni › Integrazioni esterne › Health Connect.");
         if (!Salute.attivo(this)) return;
         Salute.aggiorna(this, this::recreate);
         int ok = Salute.permessi(this);

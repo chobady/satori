@@ -184,7 +184,7 @@ public class ScreenshotTest {
         prepare("classico");
         Context c = RuntimeEnvironment.getApplication();
         Salute.setAttivo(c, true);
-        Salute.provaDati(c, 6240, 4.8f, 310, 7.17f);
+        Salute.provaDati(c, 6240, 4.8f, 310, 42);
         c.sendStickyBroadcast(new Intent(Intent.ACTION_BATTERY_CHANGED).putExtra(android.os.BatteryManager.EXTRA_LEVEL, 92)
                 .putExtra(android.os.BatteryManager.EXTRA_SCALE, 100)
                 .putExtra(android.os.BatteryManager.EXTRA_STATUS, android.os.BatteryManager.BATTERY_STATUS_CHARGING));

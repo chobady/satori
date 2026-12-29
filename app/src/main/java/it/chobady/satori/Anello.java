@@ -7,7 +7,7 @@ import android.graphics.Path;
 import android.graphics.PathMeasure;
 import android.view.View;
 
-/** Quattro linee colorate, una dentro l'altra, intorno all'ora: quanto manca agli obiettivi di oggi (dall'esterno: passi, distanza, calorie, sonno). */
+/** Quattro linee colorate, una dentro l'altra, intorno all'ora: quanto manca agli obiettivi di oggi (dall'esterno: passi, distanza, calorie, allenamento). */
 final class Anello extends View {
     static final int LARGO = 223, ALTO = 309; // dp
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
