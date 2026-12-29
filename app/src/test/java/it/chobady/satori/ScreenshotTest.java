@@ -64,6 +64,10 @@ public class ScreenshotTest {
             f.addCategory(Intent.CATEGORY_LAUNCHER);
             f.addCategory(Intent.CATEGORY_DEFAULT);
             try { spm.addIntentFilterForActivity(cn, f); } catch (Exception ignored) { }
+            // un'icona finta a tinta unita, per vedere dove stanno le app
+            android.graphics.drawable.Drawable ic = new android.graphics.drawable.ColorDrawable(0xFF000000 | (a[1].hashCode() & 0x7F7F7F) + 0x303030);
+            spm.setApplicationIcon(a[0], ic);
+            spm.addActivityIcon(cn, ic);
         }
         SharedPreferences p = c.getSharedPreferences("satori", Context.MODE_PRIVATE);
         p.edit().clear()
@@ -71,7 +75,7 @@ public class ScreenshotTest {
                 .putStringSet("ondateChi", new HashSet<>(Arrays.asList("Mamma", "Giulia"))).putStringSet("ondateGruppi", new HashSet<>(Arrays.asList("Famiglia")))
                 .putStringSet("home", new HashSet<>(Arrays.asList("com.whatsapp", "com.android.dialer", "com.android.messaging", "app.grapheneos.camera", "com.brave.browser")))
                 .putStringSet("notif", new HashSet<>(Arrays.asList("com.whatsapp", Prefs.OPIFEX, Prefs.DIMMISPENSA)))
-                .putString("pinned", Prefs.OPIFEX + "," + Prefs.DIMMISPENSA + "," + Prefs.SALVADANAIO)
+                .putString("pinned", "com.whatsapp," + Prefs.OPIFEX + "," + Prefs.DIMMISPENSA + "," + Prefs.SALVADANAIO)
                 .putString("theme", theme)
                 .commit();
         // meteo finto per la schermata di blocco (icona, domani, arco del sole)

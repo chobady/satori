@@ -200,9 +200,14 @@ abstract class Base extends Activity {
 
     /** Griglia 2×2 delle app fondamentali (home e schermata di blocco), icone su base nera. */
     protected void fillDock(LinearLayout dock, PkgAction tap, PkgAction longPress) {
+        fillDock(dock, tap, longPress, 2, dp(12), Integer.MAX_VALUE);
+    }
+
+    /** Le app scelte in righe da [perRiga] (1 = in colonna), staccate di [gap], al massimo [max]. */
+    protected void fillDock(LinearLayout dock, PkgAction tap, PkgAction longPress, int perRiga, int gap, int max) {
         // come le scadenze accanto all'orologio in home: cerchi da 42dp, 12dp fra l'uno e l'altro, a colori con un bordo sottile
         dock.removeAllViews();
-        int size = dp(42), gap = dp(12);
+        int size = dp(42), messe = 0;
         boolean colori = Prefs.iconeColori(this);
         LinearLayout row = null;
         int inRow = 0;
@@ -222,7 +227,7 @@ abstract class Base extends Activity {
             if (Integrations.hasShortcut(pkg)) {
                 iv.setOnLongClickListener(v -> { longPress.run(pkg); return true; });
             }
-            if (row == null || inRow == 2) {
+            if (row == null || inRow == perRiga) {
                 row = new LinearLayout(this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -231,9 +236,10 @@ abstract class Base extends Activity {
                 inRow = 0;
             }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
-            if (inRow == 1) lp.leftMargin = gap;
+            if (inRow > 0) lp.leftMargin = gap;
             row.addView(iv, lp);
             inRow++;
+            if (++messe >= max) break;
         }
     }
 

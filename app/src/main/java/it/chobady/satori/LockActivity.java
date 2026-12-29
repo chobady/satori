@@ -33,9 +33,40 @@ public class LockActivity extends Base {
     private Disegni.LineaSole lineaSole;
     private LinearLayout contiBox, root;
     private TextView contoInfo;
+    private int maxNotifiche = 6;
     private LinearLayout musicBox, airBox, pomoBox, tomato, lockDock;
     private float downY = -1;
     private final Runnable refresher = this::render;
+    private static final int ORA_DP = 166;  // corpo dell'ora
+    private static final int PASSO_DP = 68; // distanza fra un conto (o un'app) e il successivo
+
+    /** "mar 29 dic" → "Mar 29 dic". */
+    private static final android.text.method.TransformationMethod INIZIALE_GRANDE = new android.text.method.TransformationMethod() {
+        @Override public CharSequence getTransformation(CharSequence s, View v) {
+            return s == null || s.length() == 0 ? s : s.toString().substring(0, 1).toUpperCase() + s.toString().substring(1);
+        }
+        @Override public void onFocusChanged(View v, CharSequence s, boolean f, int d, android.graphics.Rect r) { }
+    };
+
+    /** Le ore o i minuti, grandi e un po' strette. In dp: non cambiano con la dimensione dei caratteri scelta in Android. */
+    private TextClock cifre(String formato, int corpo) {
+        TextClock c = new TextClock(this);
+        c.setFormat24Hour(formato);
+        c.setFormat12Hour(formato);
+        c.setTypeface(Prefs.CLOCK_HOME);
+        c.setTextColor(Prefs.FG);
+        c.setIncludeFontPadding(false);
+        c.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, corpo);
+        c.setTextScaleX(0.84f);
+        c.setLetterSpacing(-0.035f);
+        return c;
+    }
+
+    /** Il meteo senza la descrizione, che la dice già il disegno: "8° · poco nuvoloso · ↑11° ↓3°" → "8°  ↑11° ↓3°". */
+    static String corto(String meteo) {
+        String[] p = meteo.split(" · ");
+        return p.length == 3 ? p[0] + "  " + p[2] : meteo;
+    }
 
     /** Chiamato da NotifService quando lo schermo si spegne. */
     static void maybeShow(Context c) {
@@ -64,83 +95,88 @@ public class LockActivity extends Base {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Prefs.BG);
         int pad = dp(24); // come in home
-        root.setPadding(pad, dp(90), pad, dp(36));
+        root.setPadding(pad, dp(62), pad, dp(36));
         root.setClipToPadding(false); // il lettore sporge un po' oltre i margini
         root.setClipChildren(false);
 
-        TextClock clock = new TextClock(this);
-        // ora e, accanto, le 4 app come in home (tocco: sblocca e apri · pressione lunga: scorciatoia)
-        View clockView = bigClock(clock, 84);
-        clock.setTypeface(Prefs.CLOCK_HOME); // pieno come in home
-        clock.setLetterSpacing(-0.03f);
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(clockView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        lockDock = new LinearLayout(this);
-        lockDock.setOrientation(LinearLayout.VERTICAL);
-        lockDock.setGravity(Gravity.CENTER);
-        top.setBaselineAligned(false);
-        // le app a destra, staccate dall'orologio e dal bordo, come le scadenze in home
-        top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        LinearLayout.LayoutParams dockLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dockLp.leftMargin = dp(24);
-        dockLp.rightMargin = dp(12);
-        top.addView(lockDock, dockLp);
-        centraOra(clock, top, lockDock, pad, null); // a metà fra il bordo dello schermo e le app
-        alignToDigits(clock, clockView, lockDock);
-        fillDock(lockDock, this::openAfterUnlock, this::shortcutAfterUnlock);
-
-        // la data (e la batteria) sopra l'orologio
-        LinearLayout sub = new LinearLayout(this);
-        sub.setOrientation(LinearLayout.HORIZONTAL);
-        TextClock date = new TextClock(this);
-        String df = "EEEE d MMMM";
-        date.setFormat24Hour(df);
-        date.setFormat12Hour(df);
-        glow(date);
-        date.setTextSize(Prefs.ts(16));
-        date.setTypeface(Prefs.LIGHT);
-        date.setTextColor(Prefs.DIM);
-        sub.addView(date);
-        battView = text("", 16, Prefs.DIM, Prefs.LIGHT);
-        sub.addView(battView);
-        sub.setGravity(Gravity.CENTER_VERTICAL);
-        // accanto alla data, a destra: la giornata del sole (chiaro · alba · tramonto · buio)
+        // in alto, al centro: la giornata del sole (chiaro · alba · tramonto · buio)
         lineaSole = new Disegni.LineaSole(this);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        slp.leftMargin = dp(18);
-        sub.addView(lineaSole, slp);
-        sub.setPadding(0, 0, 0, dp(2));
-        root.addView(sub, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        // sotto l'orologio, piccoli: i conti alla rovescia (emoji nel suo anello e "7g"; tocco: nome e data · pressione lunga: modifica)
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(230), ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.gravity = Gravity.CENTER_HORIZONTAL;
+        root.addView(lineaSole, slp);
+
+        // l'ora su due righe al centro; a sinistra i conti alla rovescia, a destra le app (tocco: sblocca e apri · pressione lunga: scorciatoia)
+        android.widget.FrameLayout zona = new android.widget.FrameLayout(this);
+        zona.setClipChildren(false);
+        int corpo = dp(ORA_DP);
+        LinearLayout ora = new LinearLayout(this);
+        ora.setOrientation(LinearLayout.VERTICAL);
+        ora.setGravity(Gravity.CENTER_HORIZONTAL);
+        ora.setClipChildren(false);
+        LinearLayout.LayoutParams minuti = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        minuti.topMargin = -Math.round(corpo * 0.37f); // le due righe vicine: il carattere ha molto vuoto sopra e sotto
+        ora.addView(cifre("HH", corpo));
+        ora.addView(cifre("mm", corpo), minuti);
+        zona.addView(ora, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        // i conti: emoji nel suo anello e "7g" (tocco: nome e data · pressione lunga: modifica)
         contiBox = new LinearLayout(this);
         contiBox.setOrientation(LinearLayout.VERTICAL);
-        contiBox.setPadding(dp(2), dp(4), 0, dp(2));
-        root.addView(contiBox);
+        zona.addView(contiBox, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL));
+        lockDock = new LinearLayout(this);
+        lockDock.setOrientation(LinearLayout.VERTICAL);
+        zona.addView(lockDock, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.CENTER_VERTICAL));
+        fillDock(lockDock, this::openAfterUnlock, this::shortcutAfterUnlock, 1, dp(PASSO_DP - 42), 4);
+        LinearLayout.LayoutParams zlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        zlp.topMargin = dp(14) - Math.round(corpo * 0.24f); // si conta dalle cifre, non dal riquadro del testo
+        zlp.bottomMargin = dp(16) - Math.round(corpo * 0.24f);
+        root.addView(zona, zlp);
 
-        // meteo con un piccolo disegno: adesso, domani, e l'arco del sole (alba → tramonto)
+        // sotto l'ora: la data e la batteria
+        TextClock date = new TextClock(this);
+        String df = "EEE d MMM";
+        date.setFormat24Hour(df);
+        date.setFormat12Hour(df);
+        date.setTransformationMethod(INIZIALE_GRANDE);
+        glow(date);
+        date.setTextSize(Prefs.ts(18));
+        date.setTypeface(Prefs.MEDIUM);
+        date.setTextColor(Prefs.FG);
+        LinearLayout sub = new LinearLayout(this);
+        sub.setOrientation(LinearLayout.HORIZONTAL);
+        sub.setGravity(Gravity.CENTER);
+        sub.addView(date);
+        battView = text("", 18, Prefs.DIM, Prefs.LIGHT); // la barra di stato è nascosta: la batteria si legge qui
+        sub.addView(battView);
+        root.addView(sub, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        contoInfo = text("", 13, Prefs.DIM, Prefs.LIGHT);
+        contoInfo.setGravity(Gravity.CENTER);
+        contoInfo.setPadding(0, dp(4), 0, 0);
+        contoInfo.setVisibility(View.GONE);
+        root.addView(contoInfo, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // meteo con un piccolo disegno: adesso, e i prossimi tre giorni
         weatherRow = new LinearLayout(this);
         weatherRow.setOrientation(LinearLayout.HORIZONTAL);
-        weatherRow.setGravity(Gravity.CENTER_VERTICAL);
-        weatherRow.setPadding(0, dp(14), 0, 0);
+        weatherRow.setGravity(Gravity.CENTER);
+        weatherRow.setPadding(0, dp(10), 0, 0);
         meteoIcona = new Disegni.Meteo(this, Prefs.FG);
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(30), dp(30));
-        ilp.rightMargin = dp(12);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(26), dp(26));
+        ilp.rightMargin = dp(10);
         weatherRow.addView(meteoIcona, ilp);
         weatherView = text("", 16, Prefs.FG, Prefs.LIGHT);
         weatherRow.addView(weatherView);
-        // i prossimi tre giorni: solo le icone, accanto al meteo di oggi
         for (int i = 0; i < prossimiIcone.length; i++) {
             prossimiIcone[i] = new Disegni.Meteo(this, Prefs.DIM);
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(22), dp(22));
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(20), dp(20));
             dlp.leftMargin = dp(i == 0 ? 16 : 8);
             weatherRow.addView(prossimiIcone[i], dlp);
         }
         // tocca il meteo: la settimana, senza sbloccare
         weatherRow.setOnClickListener(v -> WeatherActivity.open(this, true));
-        root.addView(weatherRow);
+        root.addView(weatherRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
 
 
@@ -149,11 +185,17 @@ public class LockActivity extends Base {
         eventView.setMaxLines(8);
         eventView.setLineSpacing(dp(4), 1f);
         eventView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        root.addView(eventView);
+        eventView.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.addView(eventView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         notifBox = new LinearLayout(this);
         notifBox.setOrientation(LinearLayout.VERTICAL);
-        notifBox.setPadding(0, dp(32), 0, 0);
+        notifBox.setPadding(0, dp(24), 0, 0);
+        // quante ce ne stanno davvero (meno se suona la musica o ci sono le cuffie)
+        notifBox.addOnLayoutChangeListener((v, l, t, r, b2, ol, ot, or, ob) -> {
+            int n = Math.max(1, Math.min(6, (b2 - t - dp(24) - dp(22)) / dp(41)));
+            if (n != maxNotifiche) { maxNotifiche = n; v.post(this::renderNotifiche); }
+        });
         root.addView(notifBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         // timer pomodoro: durante il pomodoro "Non disturbare"
@@ -178,12 +220,8 @@ public class LockActivity extends Base {
         mlp.bottomMargin = dp(12);
         root.addView(musicBox, mlp);
 
-        // in fondo: il pomodoro a sinistra, "scorri in su" al centro, la torcia a destra
+        // in fondo: il pomodoro a sinistra e la torcia a destra (scorri in su per sbloccare)
         android.widget.FrameLayout bottom = new android.widget.FrameLayout(this);
-        TextView hint = text("︿\nscorri in su", 13, Prefs.DIM, Prefs.LIGHT);
-        hint.setGravity(Gravity.CENTER);
-        bottom.addView(hint, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
         tomato = new LinearLayout(this);
         tomato.setOrientation(LinearLayout.VERTICAL);
         tomato.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -228,14 +266,14 @@ public class LockActivity extends Base {
     /** Meteo e prossimo impegno sotto la data. */
     private void renderGlance() {
         String w = Glance.cachedWeather(this);
-        weatherView.setText(w);
+        weatherView.setText(corto(w));
         weatherRow.setVisibility(w.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         showSun();
         if (Glance.weatherStale(this)) {
             new Thread(() -> {
                 String fresh = Glance.refreshWeather(this);
                 runOnUiThread(() -> {
-                    weatherView.setText(fresh);
+                    weatherView.setText(corto(fresh));
                     weatherRow.setVisibility(fresh.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
                     showSun();
                 });
@@ -435,6 +473,10 @@ public class LockActivity extends Base {
         renderMusic();
         renderAirPods();
         renderPomodoro();
+        renderNotifiche();
+    }
+
+    private void renderNotifiche() {
         notifBox.removeAllViews();
         List<StatusBarNotification> list = Notifs.visible(this);
         int shown = 0;
@@ -471,7 +513,7 @@ public class LockActivity extends Base {
                 r.addView(text(Prefs.label(this, s.getPackageName()).toLowerCase(), 14, Prefs.DIM, Prefs.LIGHT));
             }
             notifBox.addView(r);
-            if (++shown >= 6) break;
+            if (++shown >= maxNotifiche) break;
         }
         if (list.size() > shown) {
             notifBox.addView(text("e altre " + (list.size() - shown), 14, Prefs.DIM, Prefs.LIGHT));
@@ -493,7 +535,7 @@ public class LockActivity extends Base {
     }
 
     /**
-     * I conti alla rovescia sotto l'orologio, discreti: per ognuno l'emoji colorata nel suo anello sottile
+     * I conti alla rovescia in colonna a sinistra dell'ora, discreti: per ognuno l'emoji colorata nel suo anello sottile
      * e quanto manca ("7g", nelle ultime 24 ore "8h", "oggi"). Toccandone uno compaiono nome e data.
      */
     private void renderConti() {
@@ -503,19 +545,12 @@ public class LockActivity extends Base {
         if (l.isEmpty()) return;
         java.time.LocalDateTime adesso = java.time.LocalDateTime.now();
 
-        LinearLayout fila = new LinearLayout(this);
-        fila.setOrientation(LinearLayout.HORIZONTAL);
-        fila.setGravity(Gravity.CENTER_VERTICAL);
-        contoInfo = text("", 13, Prefs.DIM, Prefs.LIGHT);
-        contoInfo.setPadding(0, dp(6), 0, 0);
-        contoInfo.setVisibility(View.GONE);
         View.OnLongClickListener modifica = v -> { afterUnlock(() -> ContiActivity.apri(this)); return true; };
         for (int i = 0; i < l.size(); i++) {
             Conto x = l.get(i);
             LinearLayout voce = new LinearLayout(this);
             voce.setOrientation(LinearLayout.HORIZONTAL);
             voce.setGravity(Gravity.CENTER_VERTICAL);
-            voce.setPadding(0, dp(4), 0, dp(4));
             Conti.Cerchio c = new Conti.Cerchio(this, x);
             c.soloEmoji = true;
             c.vetro = true;
@@ -532,12 +567,10 @@ public class LockActivity extends Base {
                 contoInfo.postDelayed(nascondiInfo, 5000);
             });
             voce.setOnLongClickListener(modifica);
-            LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) vlp.leftMargin = dp(16);
-            fila.addView(voce, vlp);
+            LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)); // alta come un'app: le righe si corrispondono
+            if (i > 0) vlp.topMargin = dp(PASSO_DP - 42);
+            contiBox.addView(voce, vlp);
         }
-        contiBox.addView(fila);
-        contiBox.addView(contoInfo);
     }
 
     private final Runnable nascondiInfo = () -> { if (contoInfo != null) contoInfo.setVisibility(View.GONE); };

@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.35.0
+- **Schermata di blocco nuova**: ora grande su due righe al centro, conti alla rovescia in colonna a sinistra e le tue app a destra (massimo 4 e 4). Alba e tramonto in alto, data, batteria e meteo sotto l'ora, così c'è più spazio per le notifiche: se ne vedono quante ce ne stanno, meno quando suona la musica. Via la scritta «scorri in su»: il gesto resta.
+
 ## 1.34.2
 - Sicurezza: Satori non è più pubblicata in versione «di prova», quindi col debug USB o con Shizuku non si possono più leggere i suoi dati. Tolto il vecchio sistema delle scorciatoie (Android 7), che permetteva ad altre app di aggiungere icone in home; le scorciatoie normali restano.
 
