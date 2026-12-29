@@ -2,6 +2,10 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.36.0
+- **Attività intorno all'ora** (Impostazioni › Schermata di blocco): quattro linee colorate per passi, distanza, calorie attive e sonno, con obiettivi e colori scelti da te, e sotto il meteo i numeri (si possono nascondere). I dati arrivano da Connessione Salute, dove li scrive per esempio Gadgetbridge; Satori li legge soltanto, non li invia e non li mette nel backup. All'inizio è spento.
+- Schermata di blocco: il lampo ⚡ accanto alla batteria quando il telefono è in carica.
+
 ## 1.35.0
 - **Schermata di blocco nuova**: ora grande su due righe al centro, conti alla rovescia in colonna a sinistra e le tue app a destra (massimo 4 e 4). Alba e tramonto in alto, data, batteria e meteo sotto l'ora, così c'è più spazio per le notifiche: se ne vedono quante ce ne stanno, meno quando suona la musica. Via la scritta «scorri in su»: il gesto resta.
 

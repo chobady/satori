@@ -25,6 +25,9 @@ import java.util.List;
 public class LockActivity extends Base {
 
     private LinearLayout notifBox;
+    private Anello anello;             // null se le attività sono spente
+    private boolean conAnello;
+    private LinearLayout numeriBox;
     private TextView battView;
     private TextView weatherView, eventView;
     private LinearLayout weatherRow;
@@ -37,7 +40,12 @@ public class LockActivity extends Base {
     private LinearLayout musicBox, airBox, pomoBox, tomato, lockDock;
     private float downY = -1;
     private final Runnable refresher = this::render;
-    private static final int ORA_DP = 166;  // corpo dell'ora
+    /** Caricatore attaccato o staccato: il lampo accanto alla batteria cambia subito. */
+    private final android.content.BroadcastReceiver caricatore = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { root.postDelayed(refresher, 400); }
+    };
+    private boolean ascolta;
+    private static final int ORA_DP = 166, ORA_ANELLO_DP = 143; // corpo dell'ora, senza e con le linee delle attività intorno
     private static final int PASSO_DP = 68; // distanza fra un conto (o un'app) e il successivo
 
     /** "mar 29 dic" → "Mar 29 dic". */
@@ -108,7 +116,12 @@ public class LockActivity extends Base {
         // l'ora su due righe al centro; a sinistra i conti alla rovescia, a destra le app (tocco: sblocca e apri · pressione lunga: scorciatoia)
         android.widget.FrameLayout zona = new android.widget.FrameLayout(this);
         zona.setClipChildren(false);
-        int corpo = dp(ORA_DP);
+        conAnello = Salute.attivo(this);
+        int corpo = dp(conAnello ? ORA_ANELLO_DP : ORA_DP);
+        if (conAnello) {
+            anello = new Anello(this);
+            zona.addView(anello, new android.widget.FrameLayout.LayoutParams(dp(Anello.LARGO), dp(Anello.ALTO), Gravity.CENTER));
+        }
         LinearLayout ora = new LinearLayout(this);
         ora.setOrientation(LinearLayout.VERTICAL);
         ora.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -132,6 +145,11 @@ public class LockActivity extends Base {
         LinearLayout.LayoutParams zlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         zlp.topMargin = dp(14) - Math.round(corpo * 0.24f); // si conta dalle cifre, non dal riquadro del testo
         zlp.bottomMargin = dp(16) - Math.round(corpo * 0.24f);
+        if (conAnello) {
+            zlp.topMargin = zlp.bottomMargin = dp(10);
+            contiBox.setTranslationX(-dp(5)); // un po' d'aria fra le linee e le colonne
+            lockDock.setTranslationX(dp(5));
+        }
         root.addView(zona, zlp);
 
         // sotto l'ora: la data e la batteria
@@ -179,6 +197,14 @@ public class LockActivity extends Base {
         root.addView(weatherRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
 
+
+        if (conAnello) {
+            numeriBox = new LinearLayout(this);
+            numeriBox.setOrientation(LinearLayout.HORIZONTAL);
+            numeriBox.setGravity(Gravity.CENTER);
+            numeriBox.setPadding(0, dp(10), 0, 0);
+            root.addView(numeriBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
 
         eventView = text("", 15, Prefs.FG, Prefs.LIGHT);
         eventView.setPadding(0, dp(4), 0, 0);
@@ -238,7 +264,14 @@ public class LockActivity extends Base {
     @Override
     protected void onResume() {
         super.onResume();
+        if (conAnello != Salute.attivo(this)) { recreate(); return; } // acceso o spento nelle impostazioni
         NotifService.addListener(refresher);
+        if (!ascolta) {
+            android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_POWER_CONNECTED);
+            f.addAction(Intent.ACTION_POWER_DISCONNECTED);
+            registerReceiver(caricatore, f);
+            ascolta = true;
+        }
         render();
         root.removeCallbacks(ticConti);
         root.postDelayed(ticConti, 60_000);
@@ -259,9 +292,36 @@ public class LockActivity extends Base {
         super.onPause();
         if (root != null) root.removeCallbacks(ticConti);
         NotifService.removeListener(refresher);
+        if (ascolta) { unregisterReceiver(caricatore); ascolta = false; }
     }
 
     @Override public void onBackPressed() { /* niente */ }
+
+    /** Le attività di oggi: le linee e, sotto il meteo, i numeri. Prima quelle salvate, poi quelle appena lette. */
+    private void renderAttivita() {
+        if (anello == null) return;
+        anello.aggiorna();
+        numeriBox.removeAllViews();
+        boolean qualcosa = false;
+        for (int i = 0; i < 4; i++) {
+            float v = Salute.valore(this, i);
+            if (v < 0) continue;
+            qualcosa = true;
+            View punto = new View(this);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            g.setColor(Salute.colore(this, i));
+            punto.setBackground(g);
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(6), dp(6));
+            plp.leftMargin = numeriBox.getChildCount() == 0 ? 0 : dp(14);
+            plp.rightMargin = dp(5);
+            numeriBox.addView(punto, plp);
+            TextView t = text(Salute.scrivi(i, v), 13, Prefs.FG, Prefs.LIGHT);
+            t.setMaxLines(1);
+            numeriBox.addView(t);
+        }
+        numeriBox.setVisibility(qualcosa && Salute.numeri(this) ? View.VISIBLE : View.GONE);
+    }
 
     /** Meteo e prossimo impegno sotto la data. */
     private void renderGlance() {
@@ -465,11 +525,15 @@ public class LockActivity extends Base {
         if (batt != null) {
             int level = batt.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
             int scale = batt.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
-            if (level >= 0) battView.setText("  ·  " + Math.round(level * 100f / scale) + "%");
+            int stato = batt.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+            boolean carica = stato == BatteryManager.BATTERY_STATUS_CHARGING || stato == BatteryManager.BATTERY_STATUS_FULL;
+            if (level >= 0) battView.setText(Emoji.apply(this, "  ·  " + Math.round(level * 100f / scale) + "%" + (carica ? " ⚡" : "")));
         }
 
         renderGlance();
         renderConti();
+        renderAttivita();
+        Salute.aggiorna(this, this::renderAttivita);
         renderMusic();
         renderAirPods();
         renderPomodoro();

@@ -26,6 +26,11 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- assistente vocale: il riconoscimento avviene tutto sul telefono -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- attività di oggi intorno all'ora nel blocco: sola lettura, facoltativa -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_DISTANCE" />
+    <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
 
     <!-- Serve per vedere l'elenco delle app installate (Android 11+) -->
     <queries>
@@ -191,6 +196,14 @@
             android:screenOrientation="portrait" />
 
         <receiver android:name=".OndateReceiver" android:exported="false" />
+        <!-- richiesta da Android per poter chiedere i dati di salute -->
+        <activity android:name=".PrivacySaluteActivity" android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity>
         <activity android:name=".OndateActivity" android:exported="false" android:screenOrientation="portrait" />
 
         <receiver android:name=".TimerSatori" android:exported="false" />

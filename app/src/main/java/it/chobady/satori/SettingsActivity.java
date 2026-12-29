@@ -407,6 +407,12 @@ public class SettingsActivity extends Base {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
+        if (code == REQ_SALUTE) {
+            if (Salute.permessi(this) == 0) toast("Senza permesso le linee restano vuote");
+            Salute.rileggi();
+            recreate();
+            return;
+        }
         if (code == 9) {
             boolean ok = Volti.permesso(this);
             Volti.setAttivo(this, ok);
@@ -442,6 +448,131 @@ public class SettingsActivity extends Base {
                 requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR}, 6);
             }
         });
+        attivita(col);
+    }
+
+    // ------------------------------------------------------------------ Attività intorno all'ora
+
+    private static final int REQ_SALUTE = 14;
+
+    private void attivita(LinearLayout col) {
+        gruppo(col, "attività di oggi");
+        if (!Salute.disponibile(this)) {
+            nota(col, "Le attività intorno all'ora richiedono Connessione Salute, che c'è da Android 14 in poi.");
+            return;
+        }
+        interruttore(col, "Attività intorno all'ora", Salute.attivo(this), (sw, on) -> {
+            Salute.setAttivo(this, on);
+            if (on && Salute.permessi(this) < 4) requestPermissions(Salute.PERMESSI, REQ_SALUTE);
+            else recreate();
+        });
+        nota(col, "Quattro linee colorate: passi, distanza, calorie attive e sonno, da fuori a dentro. I dati arrivano da Connessione Salute: in Gadgetbridge accendi Impostazioni › Integrazioni esterne › Health Connect.");
+        if (!Salute.attivo(this)) return;
+        Salute.aggiorna(this, this::recreate);
+        int ok = Salute.permessi(this);
+        if (ok < 4) {
+            col.addView(button("Permessi: " + ok + " su 4  ›", v -> {
+                try {
+                    startActivity(new Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra(Intent.EXTRA_PACKAGE_NAME, getPackageName()));
+                } catch (Exception e) { requestPermissions(Salute.PERMESSI, REQ_SALUTE); }
+            }));
+        }
+        interruttore(col, "Mostra anche i numeri", Salute.numeri(this), (sw, on) -> Salute.setNumeri(this, on));
+        nota(col, "Linee e numeri si vedono anche a telefono bloccato.");
+        for (int i = 0; i < 4; i++) {
+            final int k = i;
+            LinearLayout r = new LinearLayout(this);
+            r.setOrientation(LinearLayout.HORIZONTAL);
+            r.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            r.setPadding(dp(14), dp(4), dp(4), dp(4));
+            View colore = new View(this);
+            colore.setBackground(tondo(Salute.colore(this, k)));
+            colore.setContentDescription("Colore: " + Salute.NOMI[k]);
+            colore.setOnClickListener(v -> scegliColore(k));
+            r.addView(colore, new LinearLayout.LayoutParams(dp(34), dp(34)));
+            TextView t = text(Salute.NOMI[k] + "\nobiettivo " + numero(k) + " " + Salute.UNITA[k] + " · oggi " + Salute.scrivi(k, Salute.valore(this, k)), 15, Prefs.FG, Prefs.LIGHT);
+            t.setPadding(dp(14), dp(8), 0, dp(8));
+            t.setOnClickListener(v -> scegliObiettivo(k));
+            r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            col.addView(r);
+        }
+        nota(col, "Tocca il cerchio per il colore, il testo per l'obiettivo.");
+    }
+
+    private String numero(int k) {
+        float o = Salute.obiettivo(this, k);
+        return o == Math.rint(o) ? String.format(Locale.ITALIAN, "%,d", (int) o) : String.format(Locale.ITALIAN, "%.1f", o);
+    }
+
+    private android.graphics.drawable.GradientDrawable tondo(int colore) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        g.setColor(colore);
+        return g;
+    }
+
+    private android.widget.EditText campo(String valore, int tipo) {
+        android.widget.EditText e = new android.widget.EditText(this);
+        e.setText(valore);
+        e.setInputType(tipo);
+        e.setTextColor(Prefs.FG);
+        e.setHintTextColor(Prefs.DIM);
+        return e;
+    }
+
+    private void scegliObiettivo(int k) {
+        android.widget.EditText e = campo(numero(k), android.text.InputType.TYPE_CLASS_PHONE);
+        LinearLayout box = new LinearLayout(this);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+        box.addView(e, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(Salute.NOMI[k] + ": obiettivo (" + Salute.UNITA[k] + ")")
+                .setView(box)
+                .setPositiveButton("Salva", (d, w) -> {
+                    float v = Salute.leggi(k, e.getText().toString());
+                    if (v == 0) { toast("Scrivi un numero"); return; }
+                    Salute.setObiettivo(this, k, v);
+                    recreate();
+                })
+                .setNegativeButton("Annulla", null).show();
+    }
+
+    private static final int[] TAVOLOZZA = {0xFFFF453A, 0xFFFF9F43, 0xFFFFD60A, 0xFFA3E635, 0xFF2ECC71, 0xFF2DD4BF,
+            0xFF38BDF8, 0xFF3D8BFD, 0xFF6366F1, 0xFFA66BFF, 0xFFFF5CA8, 0xFFECECEC};
+
+    private void scegliColore(int k) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(14), dp(20), 0);
+        android.widget.EditText e = campo(String.format("#%06X", Salute.colore(this, k) & 0xFFFFFF),
+                android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        android.app.AlertDialog[] d = new android.app.AlertDialog[1];
+        for (int y = 0; y < 2; y++) {
+            LinearLayout riga = new LinearLayout(this);
+            for (int x = 0; x < 6; x++) {
+                int col = TAVOLOZZA[y * 6 + x];
+                View v = new View(this);
+                v.setBackground(tondo(col));
+                v.setContentDescription(String.format("#%06X", col & 0xFFFFFF));
+                v.setOnClickListener(q -> { Salute.setColore(this, k, col); d[0].dismiss(); recreate(); });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(34), dp(34));
+                lp.setMargins(0, 0, dp(9), dp(12));
+                riga.addView(v, lp);
+            }
+            box.addView(riga);
+        }
+        box.addView(e);
+        d[0] = new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("Colore: " + Salute.NOMI[k])
+                .setView(box)
+                .setPositiveButton("Usa il codice", (q, w) -> {
+                    String s = e.getText().toString().trim();
+                    if (!s.startsWith("#")) s = "#" + s;
+                    if (!s.matches("#[0-9a-fA-F]{6}")) { toast("Il codice è del tipo #3D8BFD"); return; }
+                    Salute.setColore(this, k, android.graphics.Color.parseColor(s));
+                    recreate();
+                })
+                .setNegativeButton("Annulla", null).show();
     }
 
     // ------------------------------------------------------------------ Concentrazione

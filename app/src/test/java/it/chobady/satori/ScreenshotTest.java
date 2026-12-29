@@ -179,6 +179,20 @@ public class ScreenshotTest {
     }
 
 
+    /** La schermata di blocco con le attività di oggi intorno all'ora, telefono in carica. */
+    @Test public void bloccoConAttivita() throws Exception {
+        prepare("classico");
+        Context c = RuntimeEnvironment.getApplication();
+        Salute.setAttivo(c, true);
+        Salute.provaDati(c, 6240, 4.8f, 310, 7.17f);
+        c.sendStickyBroadcast(new Intent(Intent.ACTION_BATTERY_CHANGED).putExtra(android.os.BatteryManager.EXTRA_LEVEL, 92)
+                .putExtra(android.os.BatteryManager.EXTRA_SCALE, 100)
+                .putExtra(android.os.BatteryManager.EXTRA_STATUS, android.os.BatteryManager.BATTERY_STATUS_CHARGING));
+        shot(Robolectric.buildActivity(LockActivity.class).setup().get(), "blocco-attivita");
+        Activity s = Robolectric.buildActivity(SettingsActivity.class, new Intent(c, SettingsActivity.class).putExtra("sezione", "blocco")).setup().get();
+        shot(s, "impostazioni-blocco");
+    }
+
     /** Il riquadro musica da solo, con una copertina finta. */
     private void music(String theme) throws Exception {
         prepare(theme);
