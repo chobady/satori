@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.37.1
+- Schermata di blocco: i conti alla rovescia sono cerchi grandi come le app, senza l'anello che avanzava; quanto manca sta in una targhetta sotto l'emoji, bianca nelle ultime 24 ore.
+
 ## 1.37.0
 - Attività intorno all'ora: la quarta linea ora sono i **minuti di allenamento** al posto del sonno (obiettivo iniziale 30 minuti). Le passeggiate di almeno 10 minuti vengono riconosciute dai passi, soste comprese, senza avviare niente sull'orologio; si sommano agli allenamenti registrati, senza contare due volte gli stessi minuti. Serve un nuovo permesso (Esercizio): Satori non chiede più quello del sonno.
 

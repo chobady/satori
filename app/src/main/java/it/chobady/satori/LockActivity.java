@@ -118,9 +118,10 @@ public class LockActivity extends Base {
         ora.addView(new Cifre(this, "mm", corpo), minuti);
         zona.addView(ora, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        // i conti: emoji nel suo anello e "7g" (tocco: nome e data · pressione lunga: modifica)
+        // i conti: emoji nel cerchio e "7g" nella targhetta (tocco: nome e data · pressione lunga: modifica)
         contiBox = new LinearLayout(this);
         contiBox.setOrientation(LinearLayout.VERTICAL);
+        contiBox.setClipChildren(false); // la targhetta sporge dal cerchio
         zona.addView(contiBox, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL));
         lockDock = new LinearLayout(this);
@@ -585,29 +586,18 @@ public class LockActivity extends Base {
     }
 
     /**
-     * I conti alla rovescia in colonna a sinistra dell'ora, discreti: per ognuno l'emoji colorata nel suo anello sottile
-     * e quanto manca ("7g", nelle ultime 24 ore "8h", "oggi"). Toccandone uno compaiono nome e data.
+     * I conti alla rovescia in colonna a sinistra dell'ora, discreti: per ognuno l'emoji colorata in un cerchio
+     * grande come le app e, sotto, quanto manca ("7g", nelle ultime 24 ore "8h", "oggi"). Toccandone uno compaiono nome e data.
      */
     private void renderConti() {
         contiBox.removeAllViews();
         java.util.List<Conto> l = Conti.sulBlocco(this);
         contiBox.setVisibility(l.isEmpty() ? View.GONE : View.VISIBLE);
         if (l.isEmpty()) return;
-        java.time.LocalDateTime adesso = java.time.LocalDateTime.now();
-
         View.OnLongClickListener modifica = v -> { afterUnlock(() -> ContiActivity.apri(this)); return true; };
         for (int i = 0; i < l.size(); i++) {
             Conto x = l.get(i);
-            LinearLayout voce = new LinearLayout(this);
-            voce.setOrientation(LinearLayout.HORIZONTAL);
-            voce.setGravity(Gravity.CENTER_VERTICAL);
-            Conti.Cerchio c = new Conti.Cerchio(this, x);
-            c.soloEmoji = true;
-            c.vetro = true;
-            voce.addView(c, new LinearLayout.LayoutParams(dp(24), dp(24)));
-            TextView t = text(x.breve(adesso), 14, Prefs.FG, Prefs.LIGHT);
-            t.setPadding(dp(6), 0, 0, 0);
-            voce.addView(t);
+            Gettone voce = new Gettone(this, x);
             voce.setOnClickListener(v -> {
                 java.time.LocalDate o = java.time.LocalDate.now();
                 long g = x.giorni(o);
@@ -617,7 +607,7 @@ public class LockActivity extends Base {
                 contoInfo.postDelayed(nascondiInfo, 5000);
             });
             voce.setOnLongClickListener(modifica);
-            LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)); // alta come un'app: le righe si corrispondono
+            LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(dp(42), dp(42)); // come un'app: le due colonne si corrispondono
             if (i > 0) vlp.topMargin = dp(PASSO_DP - 42);
             contiBox.addView(voce, vlp);
         }

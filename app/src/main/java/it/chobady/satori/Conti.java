@@ -90,7 +90,6 @@ final class Conti {
     static final class Cerchio extends View {
         private Conto conto;
         boolean soloEmoji; // nell'elenco i giorni sono già a destra, grandi
-        boolean vetro;     // sulla schermata di blocco: anello più sottile e chiaro, sopra il vetro
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
 
@@ -108,7 +107,7 @@ final class Conti {
             if (conto == null) return;
             float s = Math.min(getWidth(), getHeight());
             float cx = getWidth() / 2f, cy = getHeight() / 2f;
-            float sp = vetro ? Math.max(2f, s * 0.085f) : Math.max(2f, s * 0.045f);
+            float sp = Math.max(2f, s * 0.045f);
             LocalDate oggi = LocalDate.now();
             long g = conto.giorni(oggi);
             r.set(cx - s / 2 + sp, cy - s / 2 + sp, cx + s / 2 - sp, cy + s / 2 - sp);
@@ -116,7 +115,7 @@ final class Conti {
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(sp);
             p.setStrokeCap(Paint.Cap.ROUND);
-            p.setColor(vetro ? 0x40FFFFFF : 0xFF2C2C2C);
+            p.setColor(0xFF2C2C2C);
             c.drawOval(r, p);
             float a = g <= 0 ? 1f : conto.avanzamento(oggi);
             if (a > 0.005f) {
@@ -129,7 +128,7 @@ final class Conti {
             p.setTypeface(Prefs.LIGHT);
             p.setColor(Prefs.FG);
             if (soloEmoji) {
-                p.setTextSize(s * (vetro ? 0.54f : 0.4f));
+                p.setTextSize(s * 0.4f);
                 Paint.FontMetrics fm = p.getFontMetrics();
                 emoji(p);
                 c.drawText(conto.emoji, cx, cy - (fm.ascent + fm.descent) / 2, p);
