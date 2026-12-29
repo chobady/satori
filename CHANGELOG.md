@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.38.1
+- Schermata di blocco: le emoji dei conti alla rovescia sono grandi come le app, senza il cerchio dietro; resta la targhetta con quanto manca.
+
 ## 1.38.0
 - Orologio (con Gadgetbridge), in Impostazioni › Le tue app:
   - i dati dell'orologio si aggiornano da soli quando accendi lo schermo, al massimo ogni 15 minuti;

@@ -6,8 +6,8 @@ import android.graphics.Paint;
 import android.view.View;
 
 /**
- * Un conto alla rovescia nella schermata di blocco: un cerchio grande come un'app con la sua emoji e,
- * a cavallo del bordo in basso, una targhetta con quanto manca ("7g", "6h", "oggi"). Nelle ultime 24 ore la targhetta è bianca.
+ * Un conto alla rovescia nella schermata di blocco: l'emoji grande come un'app e, a cavallo del bordo in basso,
+ * una targhetta con quanto manca ("7g", "6h", "oggi"). Nelle ultime 24 ore la targhetta è bianca.
  */
 final class Gettone extends View {
     private final Conto conto;
@@ -30,20 +30,15 @@ final class Gettone extends View {
     protected void onDraw(Canvas c) {
         float d = getResources().getDisplayMetrics().density, s = getWidth(), m = s / 2;
         p.setStyle(Paint.Style.FILL);
-        p.setColor(0xFF1B1B1D);
-        c.drawCircle(m, m, m, p);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(Math.max(1, d));
-        p.setColor(0xFF2E2E2E); // lo stesso anello delle app
-        c.drawCircle(m, m, m - d / 2, p);
-
-        p.setStyle(Paint.Style.FILL);
         p.setTextAlign(Paint.Align.CENTER);
         p.setColor(Prefs.FG);
         p.setTypeface(EmojiFont.typeface() != null ? EmojiFont.typeface() : Prefs.LIGHT);
-        p.setTextSize(s * 0.44f);
+        // l'emoji riempie la stessa larghezza di un'app, qualunque sia il carattere
+        p.setTextSize(s);
+        float larghezza = p.measureText(conto.emoji);
+        if (larghezza > 0) p.setTextSize(s * s / larghezza);
         Paint.FontMetrics f = p.getFontMetrics();
-        c.drawText(conto.emoji, m, m - s * 0.115f - (f.ascent + f.descent) / 2, p);
+        c.drawText(conto.emoji, m, m - (f.ascent + f.descent) / 2, p);
 
         java.time.LocalDateTime adesso = java.time.LocalDateTime.now();
         String t = conto.breve(adesso);
@@ -54,8 +49,8 @@ final class Gettone extends View {
         p.setTypeface(Prefs.MEDIUM);
         p.setTextSize(12 * d);
         float ln = p.measureText(num), lu = unita.isEmpty() ? 0 : p.measureText(unita) + 0.8f * d;
-        float alta = 17 * d, larga = Math.max(26 * d, ln + lu + 12 * d), y = s - 2.5f * d;
-        // un filo nero intorno la stacca dal cerchio
+        float alta = 17 * d, larga = Math.max(26 * d, ln + lu + 12 * d), y = s + 3 * d;
+        // un filo nero intorno la stacca dall'emoji
         p.setColor(Prefs.BG);
         c.drawRoundRect(m - larga / 2 - 2 * d, y - alta / 2 - 2 * d, m + larga / 2 + 2 * d, y + alta / 2 + 2 * d, alta, alta, p);
         p.setColor(presto ? Prefs.FG : 0xFF2C2C2F);
