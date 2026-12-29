@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.36.1
+- Schermata di blocco: a volte dell'ora si vedeva solo la prima cifra («0» invece di «08»). Corretto.
+
 ## 1.36.0
 - **Attività intorno all'ora** (Impostazioni › Schermata di blocco): quattro linee colorate per passi, distanza, calorie attive e sonno, con obiettivi e colori scelti da te, e sotto il meteo i numeri (si possono nascondere). I dati arrivano da Connessione Salute, dove li scrive per esempio Gadgetbridge; Satori li legge soltanto, non li invia e non li mette nel backup. All'inizio è spento.
 - Schermata di blocco: il lampo ⚡ accanto alla batteria quando il telefono è in carica.

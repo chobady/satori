@@ -56,20 +56,6 @@ public class LockActivity extends Base {
         @Override public void onFocusChanged(View v, CharSequence s, boolean f, int d, android.graphics.Rect r) { }
     };
 
-    /** Le ore o i minuti, grandi e un po' strette. In dp: non cambiano con la dimensione dei caratteri scelta in Android. */
-    private TextClock cifre(String formato, int corpo) {
-        TextClock c = new TextClock(this);
-        c.setFormat24Hour(formato);
-        c.setFormat12Hour(formato);
-        c.setTypeface(Prefs.CLOCK_HOME);
-        c.setTextColor(Prefs.FG);
-        c.setIncludeFontPadding(false);
-        c.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, corpo);
-        c.setTextScaleX(0.84f);
-        c.setLetterSpacing(-0.035f);
-        return c;
-    }
-
     /** Il meteo senza la descrizione, che la dice già il disegno: "8° · poco nuvoloso · ↑11° ↓3°" → "8°  ↑11° ↓3°". */
     static String corto(String meteo) {
         String[] p = meteo.split(" · ");
@@ -128,8 +114,8 @@ public class LockActivity extends Base {
         ora.setClipChildren(false);
         LinearLayout.LayoutParams minuti = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         minuti.topMargin = -Math.round(corpo * 0.37f); // le due righe vicine: il carattere ha molto vuoto sopra e sotto
-        ora.addView(cifre("HH", corpo));
-        ora.addView(cifre("mm", corpo), minuti);
+        ora.addView(new Cifre(this, "HH", corpo));
+        ora.addView(new Cifre(this, "mm", corpo), minuti);
         zona.addView(ora, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         // i conti: emoji nel suo anello e "7g" (tocco: nome e data · pressione lunga: modifica)

@@ -195,6 +195,36 @@ public class ScreenshotTest {
         Salute.prova = false;
     }
 
+    /** Tutte le coppie di cifre si vedono intere, nessuna tagliata ai bordi. */
+    @Test public void cifreIntere() throws Exception {
+        prepare("classico");
+        Prefs.caratteri(RuntimeEnvironment.getApplication());
+        Cifre v = new Cifre(RuntimeEnvironment.getApplication(), "HH", 376);
+        for (int n = 0; n < 60; n++) {
+            String t = String.format("%02d", n);
+            v.setText(t);
+            v.measure(View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.AT_MOST));
+            v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
+            int w = v.getWidth(), h = v.getHeight();
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            v.draw(new Canvas(b));
+            int[] px = new int[w * h];
+            b.getPixels(px, 0, w, 0, 0, w, h);
+            int sin = 0, des = 0, bordo = 0;
+            for (int i = 0; i < px.length; i++) {
+                if (px[i] >>> 24 < 128) continue;
+                int x = i % w;
+                if (x < w / 2) sin++; else des++;
+                if (x == 0 || x == w - 1) bordo++;
+            }
+            org.junit.Assert.assertTrue(t + ": manca una cifra (" + sin + ", " + des + ")", sin > 8000 && des > 8000);
+            org.junit.Assert.assertEquals(t + ": tagliata al bordo", 0, bordo);
+            if (n == 8) try (FileOutputStream o = new FileOutputStream(new File(cartella(), "cifre-08.png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        }
+    }
+
+    private static File cartella() { File d = new File("build/screens"); d.mkdirs(); return d; }
+
     /** Il riquadro musica da solo, con una copertina finta. */
     private void music(String theme) throws Exception {
         prepare(theme);
