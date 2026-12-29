@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.38.2
+- Orologio: il meteo si aggiorna ogni mezz'ora circa anche con il telefono in tasca (prima solo guardando la schermata di blocco), e se un invio non riesce viene ripetuto. In Impostazioni › Le tue app si vede l'ora dell'ultimo invio.
+
 ## 1.38.1
 - Schermata di blocco: le emoji dei conti alla rovescia sono grandi come le app, senza il cerchio dietro; resta la targhetta con quanto manca.
 

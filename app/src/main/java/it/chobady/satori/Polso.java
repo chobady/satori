@@ -1,6 +1,9 @@
 package it.chobady.satori;
 
 import android.Manifest;
+import android.app.job.JobInfo;
+import android.app.job.JobScheduler;
+import android.content.ComponentName;
 import android.content.ContentProviderOperation;
 import android.content.ContentUris;
 import android.content.ContentValues;
@@ -40,7 +43,7 @@ final class Polso {
 
     static final String CALENDARIO = "Satori";
     static final String[] PERMESSI = {Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR};
-    private static final long OGNI_SYNC = 15 * 60_000L, OGNI_OPIFEX = 30 * 60_000L;
+    private static final long OGNI_SYNC = 15 * 60_000L, OGNI_OPIFEX = 30 * 60_000L, OGNI_METEO = 30 * 60_000L;
 
     /** Quando ha fatto cosa: fuori dal backup. */
     private static SharedPreferences stato(Context c) { return c.getSharedPreferences("polso", Context.MODE_PRIVATE); }
@@ -59,7 +62,7 @@ final class Polso {
     static void setSync(Context c, boolean on) { Prefs.sp(c).edit().putBoolean("polsoSync", on).apply(); }
 
     static boolean meteo(Context c) { return Prefs.sp(c).getBoolean("polsoMeteo", true); }
-    static void setMeteo(Context c, boolean on) { Prefs.sp(c).edit().putBoolean("polsoMeteo", on).apply(); }
+    static void setMeteo(Context c, boolean on) { Prefs.sp(c).edit().putBoolean("polsoMeteo", on).apply(); programmaMeteo(c); }
 
     static boolean permesso(Context c) {
         for (String p : PERMESSI) if (c.checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) return false;
@@ -84,6 +87,7 @@ final class Polso {
             try {
                 if (sync(app)) sincronizza(app, false);
                 if (calendario(app)) scrivi(app, false);
+                aggiornaMeteo(app);
             } catch (Exception ignored) { }
         }).start();
     }
@@ -108,6 +112,36 @@ final class Polso {
     }
 
     // ------------------------------------------------------------------ 2. meteo
+
+    /** L'ultimo meteo è partito da più di mezz'ora (o non è mai partito)? */
+    static boolean meteoVecchio(Context c, long ora) {
+        long ultimo = stato(c).getLong("meteo", 0);
+        return ora < ultimo || ora - ultimo >= OGNI_METEO;
+    }
+
+    /** Quando è partito l'ultimo meteo, 0 se mai. */
+    static long ultimoMeteo(Context c) { return stato(c).getLong("meteo", 0); }
+
+    /** Manda all'orologio un meteo fresco anche se nessuno guarda il telefono. Fuori dal thread UI. */
+    static synchronized void aggiornaMeteo(Context c) {
+        if (gadgetbridge(c) == null || !meteo(c) || !Glance.weatherOn(c) || !meteoVecchio(c, System.currentTimeMillis())) return;
+        if (Glance.weatherStale(c)) Glance.scaricaMeteo(c);
+        mandaMeteo(c);
+    }
+
+    /** Ogni mezz'ora circa (decide Android), con la rete e anche a schermo spento. Senza Gadgetbridge non c'è nessun lavoro. */
+    static void programmaMeteo(Context c) {
+        try {
+            JobScheduler js = c.getSystemService(JobScheduler.class);
+            if (js == null) return;
+            if (gadgetbridge(c) == null || !meteo(c)) { js.cancel(LAVORO); return; }
+            if (js.getPendingJob(LAVORO) != null) return;
+            js.schedule(new JobInfo.Builder(LAVORO, new ComponentName(c, MeteoJob.class))
+                    .setPeriodic(OGNI_METEO).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).build());
+        } catch (Exception ignored) { }
+    }
+
+    private static final int LAVORO = 4201;
 
     /** Da chiamare fuori dal thread UI, dopo che Satori ha aggiornato il suo meteo. true se è partito. */
     static boolean mandaMeteo(Context c) {

@@ -119,6 +119,7 @@ public class NotifService extends NotificationListenerService {
         }
         Ondate.applica(this);
         Ondate.programma(this);
+        Polso.programmaMeteo(this);
         changed();
     }
 

@@ -162,6 +162,17 @@ final class Glance {
      * Fuori dall'Italia il modello italiano non ha dati e si usa solo la seconda.
      */
     static String refreshWeather(Context c) {
+        long prima = sp(c).getLong("weatherAt", 0);
+        String s = scaricaMeteo(c);
+        if (sp(c).getLong("weatherAt", 0) != prima) {
+            Context app = c.getApplicationContext();
+            new Thread(() -> Polso.mandaMeteo(app)).start(); // lo stesso meteo va all'orologio, senza far aspettare lo schermo
+        }
+        return s;
+    }
+
+    /** Solo lo scaricamento, senza passarlo all'orologio. */
+    static String scaricaMeteo(Context c) {
         if (!weatherOn(c)) return "";
         try {
             float lat = sp(c).getFloat("lat", 0), lon = sp(c).getFloat("lon", 0);
@@ -216,8 +227,6 @@ final class Glance {
             sp(c).edit().putString("weather", s).putInt("weatherCode", cur.optInt("weather_code", -1)).putString("sun", sun).putString("sunDay", today.getString("date"))
                     .putString("week", days.toString()).putInt("weekItalian", itNow ? Math.max(1, italian) : italian)
                     .putLong("weatherAt", System.currentTimeMillis()).apply();
-            Context app = c.getApplicationContext();
-            new Thread(() -> Polso.mandaMeteo(app)).start(); // lo stesso meteo va all'orologio, senza far aspettare lo schermo
             return s;
         } catch (Exception e) {
             return cachedWeather(c);

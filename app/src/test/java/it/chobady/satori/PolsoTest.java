@@ -89,4 +89,25 @@ public class PolsoTest {
         assertEquals("nodomain.freeyourgadget.gadgetbridge.command.ACTIVITY_SYNC", l.get(0).getAction());
         assertEquals("nodomain.freeyourgadget.gadgetbridge", l.get(0).getPackage());
     }
+
+    @Test public void meteoOgniMezzOraAncheInTasca() {
+        Context c = RuntimeEnvironment.getApplication();
+        android.app.job.JobScheduler js = c.getSystemService(android.app.job.JobScheduler.class);
+        Polso.programmaMeteo(c);
+        assertEquals(0, js.getAllPendingJobs().size()); // senza Gadgetbridge niente lavoro
+        PackageInfo p = new PackageInfo();
+        p.packageName = "nodomain.freeyourgadget.gadgetbridge";
+        Shadows.shadowOf(c.getPackageManager()).installPackage(p);
+        Polso.programmaMeteo(c);
+        Polso.programmaMeteo(c);
+        assertEquals(1, js.getAllPendingJobs().size());
+        assertTrue(js.getAllPendingJobs().get(0).isPeriodic());
+        Polso.setMeteo(c, false);
+        assertEquals(0, js.getAllPendingJobs().size());
+        long ora = 1_000_000_000L;
+        assertTrue(Polso.meteoVecchio(c, ora)); // mai mandato
+        c.getSharedPreferences("polso", 0).edit().putLong("meteo", ora - 10 * 60_000L).commit();
+        assertFalse(Polso.meteoVecchio(c, ora));
+        assertTrue(Polso.meteoVecchio(c, ora + 20 * 60_000L));
+    }
 }

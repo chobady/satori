@@ -766,7 +766,8 @@ public class SettingsActivity extends Base {
             Polso.setMeteo(this, on);
             if (on) new Thread(() -> Polso.mandaMeteo(getApplicationContext())).start();
         });
-        nota(col, Glance.city(this).isEmpty() ? "Prima scegli la città, in Schermata di blocco." : "Le previsioni di " + Glance.city(this) + ", aggiornate insieme a quelle di Satori.");
+        nota(col, Glance.city(this).isEmpty() ? "Prima scegli la città, in Schermata di blocco." : "Le previsioni di " + Glance.city(this) + ", ogni mezz'ora circa anche con il telefono in tasca."
+                + (Polso.ultimoMeteo(this) == 0 ? "" : " Ultimo invio: " + new java.text.SimpleDateFormat("d/M HH:mm", java.util.Locale.ITALY).format(new java.util.Date(Polso.ultimoMeteo(this))) + "."));
         interruttore(col, "Conti e impegni sull'orologio", Polso.calendario(this), (sw, on) -> {
             if (on && !Polso.permesso(this)) requestPermissions(Polso.PERMESSI, REQ_POLSO);
             else Polso.setCalendario(this, on);
