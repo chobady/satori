@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.39.0
+- Tieni premuta l'icona di Salvadanaio: scegli «nuova spesa» oppure «carte fedeltà», che apre Salvadanaio direttamente sulle carte da mostrare alla cassa.
+
 ## 1.38.4
 - Schermata di blocco: più spazio tra i conti alla rovescia (e tra le app, così le righe restano allineate).
 

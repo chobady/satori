@@ -49,7 +49,7 @@ final class Integrations {
     static void longPress(Activity a, String pkg) {
         if (Prefs.OPIFEX.equals(pkg)) opifexThought(a);
         else if (Prefs.DIMMISPENSA.equals(pkg)) dimmispensaMenu(a);
-        else if (Prefs.SALVADANAIO.equals(pkg)) salvadanaioExpense(a);
+        else if (Prefs.SALVADANAIO.equals(pkg)) salvadanaioMenu(a);
     }
 
     // ---------- finestre ----------
@@ -311,6 +311,21 @@ final class Integrations {
     /** Apre Salvadanaio direttamente sulla sua finestra "nuova spesa". */
     static void salvadanaioExpense(Activity a) {
         openWithUrl(a, Prefs.SALVADANAIO, SALVADANAIO_URL + "?nuova=1&da=Satori&t=" + nonce());
+    }
+
+    /** Pressione lunga su Salvadanaio: spesa veloce oppure le carte fedeltà. */
+    static void salvadanaioMenu(Activity a) {
+        dialog(a).setTitle("Salvadanaio")
+                .setItems(new String[]{"nuova spesa", "carte fedeltà"}, (d, which) -> {
+                    if (which == 0) salvadanaioExpense(a);
+                    else salvadanaioCards(a);
+                })
+                .show();
+    }
+
+    /** Apre Salvadanaio sulle carte fedeltà (codici a barre di Coop, Esselunga…). */
+    static void salvadanaioCards(Activity a) {
+        openWithUrl(a, Prefs.SALVADANAIO, SALVADANAIO_URL + "?carte=1&t=" + nonce());
     }
 
     // ---------- apertura dell'app con un indirizzo ----------
