@@ -2,6 +2,9 @@
 
 Numerazione `MAJOR.MINOR.PATCH`: correzioni → PATCH, funzioni nuove → MINOR. Il numero sta nel file `VERSION`.
 
+## 1.38.4
+- Schermata di blocco: più spazio tra i conti alla rovescia (e tra le app, così le righe restano allineate).
+
 ## 1.38.3
 - Home: il riquadro di Opifex diventa d'oro a giornata completa anche se restano impegni «prima possibile» (in Opifex non contano per gli anelli); quelli rimasti si vedono sotto.
 - Tornando da Opifex il riquadro si aggiorna una seconda volta dopo qualche secondo, per prendere anche l'ultima spunta.

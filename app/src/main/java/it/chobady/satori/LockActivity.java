@@ -46,7 +46,7 @@ public class LockActivity extends Base {
     };
     private boolean ascolta;
     private static final int ORA_DP = 166, ORA_ANELLO_DP = 143; // corpo dell'ora, senza e con le linee delle attività intorno
-    private static final int PASSO_DP = 68; // distanza fra un conto (o un'app) e il successivo
+    private static final int PASSO_DP = 77; // distanza fra un conto (o un'app) e il successivo
 
     /** "mar 29 dic" → "Mar 29 dic". */
     private static final android.text.method.TransformationMethod INIZIALE_GRANDE = new android.text.method.TransformationMethod() {
