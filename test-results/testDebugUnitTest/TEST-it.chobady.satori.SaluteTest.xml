@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="it.chobady.satori.SaluteTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-30T10:27:53" hostname="runnervmee2he" time="0.006">
+  <properties/>
+  <testcase name="scriveIValori" classname="it.chobady.satori.SaluteTest" time="0.005"/>
+  <testcase name="iPassiInCasaNonContano" classname="it.chobady.satori.SaluteTest" time="0.0"/>
+  <testcase name="parteDellObiettivo" classname="it.chobady.satori.SaluteTest" time="0.0"/>
+  <testcase name="duePasseggiateDistinte" classname="it.chobady.satori.SaluteTest" time="0.0"/>
+  <testcase name="passiSegnatiTuttiInsieme" classname="it.chobady.satori.SaluteTest" time="0.0"/>
+  <testcase name="leggeGliObiettivi" classname="it.chobady.satori.SaluteTest" time="0.0"/>
+  <testcase name="riconosceUnaPasseggiata" classname="it.chobady.satori.SaluteTest" time="0.0"/>
+  <testcase name="colCaneCheSiFerma" classname="it.chobady.satori.SaluteTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

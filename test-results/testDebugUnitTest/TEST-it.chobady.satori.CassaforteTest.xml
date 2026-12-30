@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="it.chobady.satori.CassaforteTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-30T10:27:48" hostname="runnervmee2he" time="1.202">
+  <properties/>
+  <testcase name="blocco" classname="it.chobady.satori.CassaforteTest" time="0.01"/>
+  <testcase name="sbagliata" classname="it.chobady.satori.CassaforteTest" time="0.745"/>
+  <testcase name="vaEviene" classname="it.chobady.satori.CassaforteTest" time="0.446"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,56 @@
+[
+  {
+    "id": "dig22n",
+    "amount": 12.5,
+    "merchant": "Esselunga",
+    "date": "2026-12-30",
+    "time": "10:29",
+    "dir": "out",
+    "raw": "Curve\nHai speso 12,50 € da Esselunga"
+  },
+  {
+    "id": "mchtev",
+    "amount": 8.4,
+    "merchant": "TESCO EXPRESS",
+    "date": "2026-12-30",
+    "time": "10:31",
+    "dir": "out",
+    "raw": "Pagamento effettuato\n€8.40 at TESCO EXPRESS"
+  },
+  {
+    "id": "ek7tjx",
+    "amount": 1234.56,
+    "merchant": "Apple Store",
+    "date": "2026-12-30",
+    "time": "10:33",
+    "dir": "out",
+    "raw": "Curve Pay\nYou spent €1,234.56 at Apple Store"
+  },
+  {
+    "id": "eydne0",
+    "amount": 7.2,
+    "merchant": "BAR SPORT",
+    "date": "2026-12-30",
+    "time": "10:35",
+    "dir": "out",
+    "raw": "Curve\nPagamento di 7,20 EUR presso BAR SPORT"
+  },
+  {
+    "id": "vcswkb",
+    "amount": 12,
+    "merchant": "Esselunga",
+    "date": "2026-12-30",
+    "time": "10:37",
+    "dir": "out",
+    "raw": "Esselunga\n12,00 € · Carta MPS"
+  },
+  {
+    "id": "goniau",
+    "amount": 5,
+    "merchant": "Amazon",
+    "date": "2026-12-30",
+    "time": "10:39",
+    "dir": "in",
+    "raw": "Curve\nRimborso di 5,00 € da Amazon"
+  }
+]
